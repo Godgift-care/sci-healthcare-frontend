@@ -199,8 +199,8 @@ jobs:
             test-results/
             playwright-report/
 
-  e2e:
-    name: e2e
+  bundle-budget:
+    name: bundle budget
     runs-on: ubuntu-24.04
     # Same build-time env as the build job: the budget is measured on an
     # identical production build.
