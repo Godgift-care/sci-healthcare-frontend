@@ -403,6 +403,6 @@ export function useLocalRate(): {
   }, [currency]);
 
   if (!currency || !snapshot) return null;
-  const [rate, date] = snapshot.split('@');
+  const [rate = '', date = ''] = snapshot.split('@');
   return { currency, rate, date };
 }

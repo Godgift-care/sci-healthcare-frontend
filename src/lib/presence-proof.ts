@@ -55,7 +55,7 @@ export function parsePresenceQrPayload(
     value.trim(),
   );
   if (!match) return null;
-  return { voucherId: match[1], secret: match[2].toLowerCase() };
+  return { voucherId: match[1]!, secret: match[2]!.toLowerCase() };
 }
 
 /** Remember a secret locally so its funder can print the pass again. */
