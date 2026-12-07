@@ -33,6 +33,12 @@ import {
   walletConnectChainId,
   walletConnectMetadata,
 } from './wallet-connect';
+import {
+  STORAGE_KEYS,
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from './storage';
 
 /**
  * Wallet connection.
