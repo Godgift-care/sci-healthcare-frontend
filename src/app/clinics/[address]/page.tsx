@@ -6,8 +6,6 @@ import { DetailLink } from '@/components/DetailLink';
 import { use, useEffect, useMemo, useState } from 'react';
 
 import { notFound, useSearchParams } from 'next/navigation';
-import { use, useMemo, useState } from 'react';
-import { StrKey } from '@stellar/stellar-sdk';
 
 import { ApiError, type Service } from '@/lib/api';
 import {
@@ -50,6 +48,16 @@ import { SkeletonDetail } from '@/components/Skeleton';
 import { FavouriteButton } from '@/components/FavouriteButton';
 import { ClinicMetadataLink } from '@/components/ClinicMetadataLink';
 import { clinicMetadataUrl } from '@/lib/clinic-metadata';
+import {
+  saveCheckoutDraft,
+  loadCheckoutDraft,
+  clearCheckoutDraft,
+  type CheckoutDraft,
+} from '@/lib/checkout-draft';
+import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
+import { useLocaleContext } from '@/i18n/LocaleContext';
+import { clinicDirectionsLinks } from '@/lib/maps';
+import type { RestoreFootprintSignContext } from '@/lib/stellar';
 
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   Active: {
@@ -515,11 +523,14 @@ export default function ClinicPage({
       };
 
       for (let i = 0; i < requests.length; i++) {
-        const request = { ...requests[i], beneficiaryRef: ref };
+        const base = requests[i];
+        const service = selectedServices[i];
+        if (!base || !service) continue;
+        const request = { ...base, beneficiaryRef: ref };
         setBatchProgress({
           current: i + 1,
           total: requests.length,
-          label: selectedServices[i].label,
+          label: service.label,
         });
 
         try {
@@ -587,20 +598,21 @@ export default function ClinicPage({
               continue;
             } catch (retryErr) {
               failed.push({
-                label: selectedServices[i].label,
+                label: service.label,
                 error: humaniseError(retryErr, VOUCHER_ERRORS),
               });
             }
           }
 
+          const message = humaniseError(err, VOUCHER_ERRORS);
           failed.push({
-            label: selectedServices[i].label,
-            error: humaniseError(err, VOUCHER_ERRORS),
+            label: service.label,
+            error: message,
           });
           setBatchProgress(null);
           setBatchSummary({ succeeded, failed });
           toast.error(
-            `Funded ${succeeded.length} of ${requests.length} service${requests.length === 1 ? '' : 's'} before ${selectedServices[i].label} failed: ${failed[failed.length - 1].error}`,
+            `Funded ${succeeded.length} of ${requests.length} service${requests.length === 1 ? '' : 's'} before ${service.label} failed: ${message}`,
           );
           return;
         }
