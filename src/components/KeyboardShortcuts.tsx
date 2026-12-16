@@ -108,6 +108,8 @@ export function KeyboardShortcuts() {
           <dd>Go to Clinics</dd>
           <dt><kbd>g</kbd> then <kbd>m</kbd></dt>
           <dd>Go to My vouchers</dd>
+          <dt><kbd>c</kbd></dt>
+          <dd>Clinic desk: start a patient check-in</dd>
           <dt><kbd>?</kbd></dt>
           <dd>Open this help</dd>
         </dl>
