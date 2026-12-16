@@ -25,9 +25,11 @@ test('previews the voucher and saves it as a PNG without any request', async ({
   await page.goto('/vouchers/7');
   await page.waitForLoadState('networkidle');
 
+  // Link prefetches and contract reads belong to the page and can land late.
+  const background = /[?&]_rsc=|^https:\/\/soroban-testnet\.stellar\.org\/|^blob:/;
   const requests: string[] = [];
   page.on('request', (request) => {
-    if (!request.url().startsWith('blob:')) requests.push(request.url());
+    if (!background.test(request.url())) requests.push(request.url());
   });
 
   await page.getByRole('button', { name: 'Image', exact: true }).click();

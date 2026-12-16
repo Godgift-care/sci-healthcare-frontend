@@ -31,7 +31,7 @@ test('scanner discovers cameras only after explicit opt-in and handles no camera
   await page.addInitScript(() => {
     const state = window as unknown as { cameraLookups: number };
     state.cameraLookups = 0;
-    Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', {
+    Object.defineProperty(MediaDevices.prototype, 'enumerateDevices', {
       configurable: true,
       value: async () => {
         state.cameraLookups += 1;

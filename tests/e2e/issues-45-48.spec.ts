@@ -270,7 +270,13 @@ test.describe('Copy link on voucher page (#48)', () => {
   test('copy link button copies voucher URL with confirmation message', async ({
     page,
     context,
+    browserName,
   }) => {
+    // clipboard-read is not a grantable permission outside Chromium (#345).
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
     const voucher = {
