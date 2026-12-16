@@ -47,7 +47,10 @@
         "faq": "Frequently asked questions",
         "privacy": "Privacy information",
         "adminLabel": "Admin",
-        "admin": "Administration"
+        "admin": "Administration",
+        "help": "Fix wallet and transaction problems",
+        "inbox": "What needs your attention",
+        "import": "Fund vouchers from a CSV or JSON file"
       }
     },
     "demoTour": {
@@ -229,7 +232,10 @@
     "attesters": "Attesters",
     "privacy": "Privacy",
     "docs": "Docs",
-    "sponsor": "Sponsor"
+    "sponsor": "Sponsor",
+    "help": "Help",
+    "inbox": "Inbox",
+    "import": "Fund from a list"
   },
   "language": {
     "en": "English",
@@ -750,5 +756,290 @@
     "updatedAt": "Last indexed",
     "loadingError": "Could not load governance data. The indexer may be unavailable.",
     "contract": "Contract"
+  },
+  "glossary": {
+    "title": "Glossary",
+    "intro": "The terms used across the app, in one place. The same definitions appear when you hover over, focus or tap a term with a dotted underline.",
+    "terms": {
+      "voucher": {
+        "term": "Voucher",
+        "definition": "A prepaid, purpose-bound payment for one service at one named clinic. The money waits in escrow until care is confirmed, or goes back to the funder."
+      },
+      "escrow": {
+        "term": "Escrow",
+        "definition": "USDC held by the voucher contract itself, not by the clinic or by this app. It can only leave as payment to the clinic after care is confirmed, or as a refund to the funder."
+      },
+      "claim": {
+        "term": "Claim",
+        "definition": "The clinic's statement, signed with its wallet, that it has seen the patient for the funded service. A claim on its own releases no money."
+      },
+      "attestation": {
+        "term": "Attestation",
+        "definition": "An independent attester's on-chain confirmation that the claimed care was delivered. It opens the dispute window before payment."
+      },
+      "attester": {
+        "term": "Attester",
+        "definition": "A reviewer on the protocol's allowlist who confirms care. The contract refuses an attestation from the clinic that would be paid."
+      },
+      "disputeWindow": {
+        "term": "Dispute window",
+        "definition": "A fixed period after attestation during which the funder can dispute the claim. Payment settles only once it has closed without a dispute."
+      },
+      "settlement": {
+        "term": "Settlement",
+        "definition": "Releasing the escrowed funds to the clinic, minus the protocol fee, once the dispute window has closed. Anyone can trigger it."
+      },
+      "refund": {
+        "term": "Refund",
+        "definition": "Returning the escrowed USDC to the funder in full, when the voucher expires unclaimed or the care is not confirmed in time."
+      },
+      "beneficiaryRef": {
+        "term": "Beneficiary reference",
+        "definition": "An opaque value derived on your device from the patient reference and a secret key. Only this value goes on chain, so no one can tell who the patient is from it."
+      },
+      "trustline": {
+        "term": "Trustline",
+        "definition": "A Stellar wallet setting that lets the wallet hold USDC. It is added once per wallet and locks a small XLM reserve."
+      }
+    }
+  },
+  "help": {
+    "title": "Help and troubleshooting",
+    "intro": "Fixes for the problems people most often hit with wallets and transactions. Each section says what you will see and what to do about it.",
+    "contents": "On this page",
+    "symptomLabel": "What you see:",
+    "fixLabel": "What to do",
+    "fixLink": "How to fix this",
+    "stillStuckTitle": "Still stuck?",
+    "stillStuckBody": "Check whether the service is running, or read the answers to common questions. Nothing here asks for your secret key, and no one helping you should either.",
+    "statusLink": "Service status",
+    "faqLink": "FAQ",
+    "howItWorksLink": "How it works",
+    "topics": {
+      "noWallet": {
+        "title": "No wallet found",
+        "symptom": "Connecting shows no wallets, or says none is installed.",
+        "steps": {
+          "1": "Install a Stellar wallet: Freighter in a desktop browser, or LOBSTR on a phone. Reload this page afterwards.",
+          "2": "Or use the passkey wallet, which lives in your browser and needs no install.",
+          "3": "If a wallet is installed but not listed, unlock it and check that it allows this site."
+        }
+      },
+      "lowXlm": {
+        "title": "Not enough XLM",
+        "symptom": "The wallet menu says the account is unfunded or low on XLM, or a transaction fails with “underfunded” or “account not found”.",
+        "steps": {
+          "1": "Every Stellar account needs a little XLM: a minimum balance to exist, plus a small network fee for each transaction.",
+          "2": "Send XLM to the wallet from an exchange or another wallet. On testnet, use the Friendbot link in the wallet menu.",
+          "3": "Try again once the balance shows in your wallet."
+        }
+      },
+      "noTrustline": {
+        "title": "Wallet cannot hold USDC",
+        "symptom": "You are asked to add USDC, or an error mentions a trustline.",
+        "steps": {
+          "1": "Press Add USDC and approve the request in your wallet. This adds a trustline, which lets the wallet hold USDC.",
+          "2": "A trustline locks 0.5 XLM as a reserve, so make sure the wallet has a little XLM first."
+        }
+      },
+      "lowUsdc": {
+        "title": "Not enough USDC",
+        "symptom": "Funding fails with “Not enough USDC”, or the balance shown is below the amount.",
+        "steps": {
+          "1": "Check the USDC balance in your wallet.",
+          "2": "Top up USDC, or lower the amount or the number of vouchers.",
+          "3": "On testnet, draw test USDC from the faucet on My vouchers."
+        }
+      },
+      "rejectedSignature": {
+        "title": "Signature declined",
+        "symptom": "Nothing happens after you press a button, or the wallet says the request was declined or cancelled.",
+        "steps": {
+          "1": "Look for the wallet's window: it may be behind this one, or waiting under the extension's icon.",
+          "2": "If you declined by mistake, press the button again and approve. Nothing was submitted while the request was declined.",
+          "3": "Check that the request matches what you expect before approving. This app checks every transaction before asking, and never asks for your secret key."
+        }
+      },
+      "wrongNetwork": {
+        "title": "Wallet on the wrong network",
+        "symptom": "Transactions fail straight away, or balances differ from what your wallet shows.",
+        "steps": {
+          "1": "Compare the network badge in the header (testnet or mainnet) with the network selected in your wallet.",
+          "2": "Switch the wallet to the same network, then reload this page."
+        }
+      },
+      "apiDown": {
+        "title": "Data not loading",
+        "symptom": "Lists stay empty, or show “Cannot reach the API” or “Failed to fetch”.",
+        "steps": {
+          "1": "Check your internet connection, then reload the page.",
+          "2": "Open the Status page to see whether the indexer is up and in sync. A sleeping server can take a minute to wake.",
+          "3": "Your funds are safe meanwhile: vouchers live on chain, and a voucher page can read its voucher straight from the chain."
+        }
+      },
+      "transactionFailed": {
+        "title": "Transaction rejected",
+        "symptom": "The network or the contract rejected a request, often with an error code.",
+        "steps": {
+          "1": "Read the message: most contract errors say exactly what is not allowed yet, such as a dispute window that is still open.",
+          "2": "Reload the page, since the voucher may have changed since it loaded, then try again.",
+          "3": "If it keeps failing, note the error code and check the FAQ or the Status page."
+        }
+      }
+    }
+  },
+  "inbox": {
+    "title": "Needs attention",
+    "intro": "Everything waiting on the connected wallet, as a funder, a clinic or an attester. Open an item to act on it.",
+    "connectTitle": "Connect a wallet to see what needs your attention",
+    "connectBody": "The inbox lists the vouchers waiting on this wallet, across every role it holds.",
+    "connect": "Connect wallet",
+    "allClear": "Nothing needs your attention right now.",
+    "count": {
+      "one": "{count} item needs your attention.",
+      "other": "{count} items need your attention."
+    },
+    "badge": "{count}",
+    "allRolesLink": "See everything waiting on this wallet.",
+    "serviceCode": "Service {code}",
+    "summary": "#{id} · {service} at {clinic} · ${amount}",
+    "roles": {
+      "funder": "As a funder",
+      "clinic": "As a clinic",
+      "attester": "As an attester"
+    },
+    "rolePages": {
+      "funder": "My vouchers",
+      "clinic": "Clinic desk",
+      "attester": "Attest queue"
+    },
+    "empty": {
+      "funder": "No voucher you funded needs you right now.",
+      "clinic": "Nothing for this wallet to claim or settle.",
+      "attester": "No claims are waiting for confirmation."
+    },
+    "kinds": {
+      "refund": "Refund available",
+      "reviewClaim": "Claim to review before it settles",
+      "expiringSoon": "Expiring soon — remind the patient",
+      "claim": "Claim once the patient is seen",
+      "settle": "Ready to settle — collect payment",
+      "attest": "Claim awaiting your confirmation"
+    },
+    "due": {
+      "refund": "Due {time}",
+      "reviewClaim": "Dispute window closes {time}",
+      "expiringSoon": "Expires {time}",
+      "claim": "Expires {time}",
+      "settle": "Due {time}",
+      "attest": "Refundable to the funder {time}"
+    }
+  },
+  "import": {
+    "entry": "Fund from a list",
+    "back": "Back to My vouchers",
+    "title": "Fund vouchers from a list",
+    "intro": "Load a CSV or JSON file of patients, clinics and services to prepare up to {max} vouchers at once. Every row is checked here first, and nothing is signed until you have reviewed the batch and pressed Fund.",
+    "privacy": "The file is read on this device and never uploaded. Patient references and keys reach the chain only as a",
+    "step1": "1. Load the recipients",
+    "formatTitle": "File format",
+    "columns": {
+      "patient": "patient — the patient reference you use (required; stays on this device)",
+      "clinic": "clinic — the clinic's Stellar address, starting with G (required)",
+      "service": "service — a service code the clinic lists (required)",
+      "amount": "amount — in USDC; leave empty for the listed price, never below it",
+      "expires": "expires_on (YYYY-MM-DD) or expires_in_days — when the patient must attend by; 30 days if empty",
+      "key": "key — this patient's own secret key, at least 32 characters; leave empty to use the batch key below"
+    },
+    "formatJson": "JSON works too: a list of objects with the same names, or an object with a “recipients” list.",
+    "chooseFile": "Choose a file",
+    "template": "Download a template",
+    "pasteLabel": "Or paste CSV or JSON",
+    "check": "Check pasted text",
+    "step2": "2. Patient key",
+    "keyHelp": "Rows without their own key use this one to derive each patient's beneficiary reference. Use the key you already use for these patients, or generate a new one.",
+    "keyLabel": "Batch key",
+    "generateKey": "Generate",
+    "keyShort": "The key must be at least {min} characters.",
+    "keyKeep": "Keep this key safe. You need it, with each patient reference, to look up that patient's care later.",
+    "copyKey": "Copy batch key",
+    "step3": "3. Review",
+    "summary": "Rows ready: {ready} of {rows}. Problems found: {issues}.",
+    "issuesTitle": {
+      "one": "{count} problem to fix. These rows will not be funded:",
+      "other": "{count} problems to fix. These rows will not be funded:"
+    },
+    "lineLabel": "Line {line}:",
+    "tableCaption": "Vouchers that will be created",
+    "fields": {
+      "line": "Line",
+      "patient": "Patient",
+      "clinic": "Clinic",
+      "service": "Service",
+      "amount": "Amount",
+      "expiresOn": "Attend by",
+      "expiresInDays": "Days",
+      "key": "Key",
+      "status": "Status"
+    },
+    "include": "Include",
+    "funded": "Funded",
+    "fundedAs": "Voucher #{id}",
+    "failed": "Failed",
+    "step4": "4. Fund",
+    "toFund": "Vouchers",
+    "vouchersCount": {
+      "one": "{count} voucher",
+      "other": "{count} vouchers"
+    },
+    "total": "Total into escrow",
+    "signNote": "Your wallet asks you to approve each voucher separately ({count} in all). Each one is checked against the contract before you are asked.",
+    "lowBalance": "Your wallet holds ${balance} USDC, less than the ${total} this batch needs.",
+    "noTrustline": "This wallet cannot hold USDC yet. Add USDC from a clinic's page first.",
+    "needKey": "Enter or generate a batch key, or give every row its own key, before funding.",
+    "progress": "Funding voucher {current} of {total}. Check your wallet.",
+    "connect": "Connect wallet to fund",
+    "funding": "Funding…",
+    "fund": {
+      "one": "Fund {count} voucher",
+      "other": "Fund {count} vouchers"
+    },
+    "retry": {
+      "one": "Retry the remaining {count} voucher",
+      "other": "Retry the remaining {count} vouchers"
+    },
+    "fundedSummary": {
+      "one": "{count} voucher funded.",
+      "other": "{count} vouchers funded."
+    },
+    "viewFunded": "View them in My vouchers",
+    "failedRow": "Stopped at line {line}: {error} Later rows were not attempted.",
+    "issues": {
+      "emptyFile": "The file has no recipient rows.",
+      "tooLarge": "The file is larger than {max}. Split it into smaller files.",
+      "tooManyRows": "The file has {count} rows; one batch can hold at most {max}. Split it into smaller files.",
+      "unreadableJson": "This is not valid JSON.",
+      "notAList": "The JSON must be a list of recipients, or an object with a “recipients” list.",
+      "notAnObject": "This item is not an object with recipient fields.",
+      "unclosedQuote": "A quoted value starts here but never ends.",
+      "missingColumn": "The header has no “{column}” column.",
+      "missingValue": "“{column}” is empty.",
+      "invalidClinic": "“{value}” is not a Stellar address (56 characters, starting with G).",
+      "unknownClinic": "No verified clinic has the address {value}.",
+      "inactiveClinic": "{clinic} is not active, so it cannot receive vouchers.",
+      "invalidService": "“{value}” is not a service code (a whole number).",
+      "unknownService": "{clinic} does not list service {code}.",
+      "inactiveService": "{service} is not offered at the moment.",
+      "invalidAmount": "“{value}” is not an amount in USDC.",
+      "tooManyDecimals": "{value} has more than 7 decimal places.",
+      "belowPrice": "The amount is below the listed price of ${price}.",
+      "invalidDate": "“{value}” is not a date in YYYY-MM-DD form.",
+      "pastDate": "{value} has already passed.",
+      "invalidDays": "“{value}” must be a whole number of days from 1 to {max}.",
+      "bothExpiries": "Give expires_on or expires_in_days, not both.",
+      "shortKey": "The key must be at least {min} characters.",
+      "noKey": "This row has no key and there is no batch key.",
+      "duplicate": "Same patient, clinic and service as line {line}."
+    }
   }
 }

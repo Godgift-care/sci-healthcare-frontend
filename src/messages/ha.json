@@ -6,5 +6,304 @@
   "voucher.history": "Tarihi",
   "common.loading": "Ana lodawa...",
   "common.error": "An sami kuskure.",
-  "clinic.desk": "Ofishin asibiti"
+  "clinic.desk": "Ofishin asibiti",
+  "nav": {
+    "help": "Taimako",
+    "inbox": "Abubuwan da ke jira",
+    "import": "Biya daga jeri"
+  },
+  "components": {
+    "commandPalette": {
+      "pages": {
+        "help": "Gyara matsalolin walat da ma'amaloli",
+        "inbox": "Abin da ke bukatar kulawarka",
+        "import": "Biya takardun shaida daga fayil na CSV ko JSON"
+      }
+    }
+  },
+  "glossary": {
+    "title": "Kamus",
+    "intro": "Kalmomin da ake amfani da su a manhajar, a wuri guda. Bayani iri ɗaya yana bayyana idan ka ɗora linzami, ka zaɓa ko ka taɓa kalma mai layin ɗigo a ƙasa.",
+    "terms": {
+      "voucher": {
+        "term": "Takardar shaida",
+        "definition": "Biyan kuɗi da aka riga aka yi don hidima ɗaya a asibiti ɗaya da aka ambata. Kuɗin suna jira a escrow har sai an tabbatar da kulawa, ko su koma ga mai biya."
+      },
+      "escrow": {
+        "term": "Escrow",
+        "definition": "USDC da kwangilar takardar shaida ita kanta ke riƙe da su, ba asibiti ba kuma ba wannan manhajar ba. Za su iya fita ne kawai a matsayin biya ga asibiti bayan an tabbatar da kulawa, ko a matsayin mayar da kuɗi ga mai biya."
+      },
+      "claim": {
+        "term": "Buƙatar biya",
+        "definition": "Bayanin asibiti, wanda aka sa hannu da walat ɗinsa, cewa ya ga majiyyaci don hidimar da aka biya. Buƙata kaɗai ba ta saki kuɗi."
+      },
+      "attestation": {
+        "term": "Shaida",
+        "definition": "Tabbatarwa a kan chain daga mai shaida mai zaman kansa cewa an ba da kulawar da aka nema. Tana buɗe lokacin ƙalubale kafin biya."
+      },
+      "attester": {
+        "term": "Mai shaida",
+        "definition": "Mai bincike da ke cikin jerin da yarjejeniyar ta amince da shi, wanda ke tabbatar da kulawa. Kwangilar tana ƙin shaida daga asibitin da za a biya."
+      },
+      "disputeWindow": {
+        "term": "Lokacin ƙalubale",
+        "definition": "Wani ƙayyadadden lokaci bayan shaida wanda mai biya zai iya ƙalubalantar buƙatar. Biya yana kammala ne kawai bayan lokacin ya ƙare ba tare da ƙalubale ba."
+      },
+      "settlement": {
+        "term": "Kammala biya",
+        "definition": "Sakin kuɗin escrow ga asibiti, bayan cire kuɗin yarjejeniya, da zarar lokacin ƙalubale ya ƙare. Kowa zai iya fara shi."
+      },
+      "refund": {
+        "term": "Mayar da kuɗi",
+        "definition": "Mayar da dukkan USDC na escrow ga mai biya, idan takardar shaida ta ƙare ba a nema ba ko ba a tabbatar da kulawa a kan lokaci ba."
+      },
+      "beneficiaryRef": {
+        "term": "Lambar mai amfana",
+        "definition": "Wata ƙima da ba a iya karantawa, wadda ake samarwa a na'urarka daga lambar majiyyaci da maɓalli na sirri. Wannan ƙimar kaɗai ke zuwa chain, don haka babu wanda zai iya gane majiyyacin daga gare ta."
+      },
+      "trustline": {
+        "term": "Trustline",
+        "definition": "Saitin walat na Stellar da ke ba walat damar riƙe USDC. Ana ƙara shi sau ɗaya ga kowane walat, kuma yana riƙe ɗan ajiyar XLM."
+      }
+    }
+  },
+  "help": {
+    "title": "Taimako da gyara matsala",
+    "intro": "Mafita ga matsalolin da aka fi fuskanta da walat da ma'amaloli. Kowane sashe yana faɗin abin da za ka gani da abin da za ka yi.",
+    "contents": "A wannan shafin",
+    "symptomLabel": "Abin da kake gani:",
+    "fixLabel": "Abin da za ka yi",
+    "fixLink": "Yadda za a gyara wannan",
+    "stillStuckTitle": "Har yanzu ka makale?",
+    "stillStuckBody": "Duba ko sabis ɗin yana aiki, ko ka karanta amsoshin tambayoyin da aka saba yi. Babu abin da ke nan da ke neman maɓallinka na sirri, kuma bai kamata wanda ke taimaka maka ya nema ba.",
+    "statusLink": "Matsayin sabis",
+    "faqLink": "Tambayoyi",
+    "howItWorksLink": "Yadda yake aiki",
+    "topics": {
+      "noWallet": {
+        "title": "Ba a sami walat ba",
+        "symptom": "Haɗawa ba ta nuna walat ko ɗaya, ko ta ce ba a saka ko ɗaya ba.",
+        "steps": {
+          "1": "Saka walat na Stellar: Freighter a burauzar kwamfuta, ko LOBSTR a waya. Sannan ka sake loda wannan shafin.",
+          "2": "Ko ka yi amfani da walat na passkey, wanda ke cikin burauzarka kuma baya buƙatar saka shi.",
+          "3": "Idan an saka walat amma ba ya bayyana, buɗe shi ka tabbatar ya ba wannan shafin izini."
+        }
+      },
+      "lowXlm": {
+        "title": "XLM bai isa ba",
+        "symptom": "Menu na walat ya ce asusun ba shi da kuɗi ko XLM ya yi ƙasa, ko ma'amala ta gaza da “underfunded” ko “account not found”.",
+        "steps": {
+          "1": "Kowane asusun Stellar yana buƙatar ɗan XLM: mafi ƙarancin ma'auni don ya kasance, da ƙaramin kuɗin hanyar sadarwa ga kowace ma'amala.",
+          "2": "Aika XLM zuwa walat daga kasuwar musaya ko wani walat. A testnet, yi amfani da mahaɗin Friendbot a menu na walat.",
+          "3": "Sake gwadawa da zarar ma'aunin ya bayyana a walat ɗinka."
+        }
+      },
+      "noTrustline": {
+        "title": "Walat ba zai iya riƙe USDC ba",
+        "symptom": "Ana neman ka ƙara USDC, ko kuskure ya ambaci trustline.",
+        "steps": {
+          "1": "Danna Ƙara USDC ka amince da buƙatar a walat ɗinka. Wannan yana ƙara trustline, wanda ke ba walat damar riƙe USDC.",
+          "2": "Trustline yana riƙe XLM 0.5 a matsayin ajiya, don haka tabbatar walat yana da ɗan XLM tukuna."
+        }
+      },
+      "lowUsdc": {
+        "title": "USDC bai isa ba",
+        "symptom": "Biya ya gaza da “USDC bai isa ba”, ko ma'aunin da aka nuna ya yi ƙasa da adadin.",
+        "steps": {
+          "1": "Duba ma'aunin USDC a walat ɗinka.",
+          "2": "Ƙara USDC, ko ka rage adadin ko yawan takardun shaida.",
+          "3": "A testnet, karɓi USDC na gwaji daga famfo a Takardun shaida na."
+        }
+      },
+      "rejectedSignature": {
+        "title": "An ƙi sa hannu",
+        "symptom": "Babu abin da ya faru bayan ka danna maɓalli, ko walat ya ce an ƙi buƙatar ko an soke ta.",
+        "steps": {
+          "1": "Nemi tagar walat: tana iya kasancewa a bayan wannan, ko tana jira a ƙarƙashin alamar ƙarin burauza.",
+          "2": "Idan ka ƙi bisa kuskure, sake danna maɓallin ka amince. Ba a aika komai ba lokacin da aka ƙi buƙatar.",
+          "3": "Tabbatar buƙatar ta yi daidai da abin da kake tsammani kafin ka amince. Wannan manhajar tana duba kowace ma'amala kafin ta nemi izininka, kuma ba za ta taɓa neman maɓallinka na sirri ba."
+        }
+      },
+      "wrongNetwork": {
+        "title": "Walat yana kan wata hanyar sadarwa",
+        "symptom": "Ma'amaloli suna gazawa nan take, ko ma'auni ya bambanta da abin da walat ɗinka ke nunawa.",
+        "steps": {
+          "1": "Kwatanta alamar hanyar sadarwa a saman shafi (testnet ko mainnet) da hanyar sadarwar da aka zaɓa a walat ɗinka.",
+          "2": "Mayar da walat zuwa hanyar sadarwa ɗaya, sannan ka sake loda wannan shafin."
+        }
+      },
+      "apiDown": {
+        "title": "Bayanai ba sa lodawa",
+        "symptom": "Jerin abubuwa suna nan babu komai, ko suna nuna “Cannot reach the API” ko “Failed to fetch”.",
+        "steps": {
+          "1": "Duba haɗin intanet ɗinka, sannan ka sake loda shafin.",
+          "2": "Buɗe shafin Matsayi don ganin ko indexer yana aiki kuma yana daidai. Sabar da ke barci na iya ɗaukar minti ɗaya kafin ta farka.",
+          "3": "Kuɗinka suna cikin aminci a wannan lokaci: takardun shaida suna kan chain, kuma shafin takardar shaida zai iya karanta ta kai tsaye daga chain."
+        }
+      },
+      "transactionFailed": {
+        "title": "An ƙi ma'amala",
+        "symptom": "Hanyar sadarwa ko kwangila ta ƙi buƙata, sau da yawa tare da lambar kuskure.",
+        "steps": {
+          "1": "Karanta saƙon: yawancin kurakuran kwangila suna faɗin ainihin abin da ba a yarda da shi ba tukuna, kamar lokacin ƙalubale da ke buɗe har yanzu.",
+          "2": "Sake loda shafin, saboda takardar shaida na iya canzawa tun da aka loda ta, sannan ka sake gwadawa.",
+          "3": "Idan ta ci gaba da gazawa, rubuta lambar kuskuren ka duba Tambayoyi ko shafin Matsayi."
+        }
+      }
+    }
+  },
+  "inbox": {
+    "title": "Abubuwan da ke bukatar kulawa",
+    "intro": "Duk abin da ke jiran walat ɗin da aka haɗa, a matsayin mai biya, asibiti ko mai shaida. Buɗe abu don ɗaukar mataki.",
+    "connectTitle": "Haɗa walat don ganin abin da ke bukatar kulawarka",
+    "connectBody": "Akwatin yana jera takardun shaida da ke jiran wannan walat, a kowane matsayi da yake da shi.",
+    "connect": "Haɗa walat",
+    "allClear": "Babu abin da ke bukatar kulawarka a yanzu.",
+    "count": {
+      "one": "Abu {count} yana bukatar kulawarka.",
+      "other": "Abubuwa {count} suna bukatar kulawarka."
+    },
+    "badge": "{count}",
+    "allRolesLink": "Duba duk abin da ke jiran wannan walat.",
+    "serviceCode": "Hidima {code}",
+    "summary": "#{id} · {service} a {clinic} · ${amount}",
+    "roles": {
+      "funder": "A matsayin mai biya",
+      "clinic": "A matsayin asibiti",
+      "attester": "A matsayin mai shaida"
+    },
+    "rolePages": {
+      "funder": "Takardun shaida na",
+      "clinic": "Ofishin asibiti",
+      "attester": "Layin shaida"
+    },
+    "empty": {
+      "funder": "Babu takardar shaida da ka biya da ke bukatarka a yanzu.",
+      "clinic": "Babu abin da wannan walat zai nema ko kammala biya.",
+      "attester": "Babu buƙatun da ke jiran tabbatarwa."
+    },
+    "kinds": {
+      "refund": "Akwai mayar da kuɗi",
+      "reviewClaim": "Buƙata da za a duba kafin biya",
+      "expiringSoon": "Tana gab da ƙarewa — tunatar da majiyyaci",
+      "claim": "Nemi biya bayan an ga majiyyaci",
+      "settle": "A shirye don kammala biya — karɓi kuɗi",
+      "attest": "Buƙata tana jiran tabbatarwarka"
+    },
+    "due": {
+      "refund": "Lokaci {time}",
+      "reviewClaim": "Lokacin ƙalubale zai ƙare {time}",
+      "expiringSoon": "Za ta ƙare {time}",
+      "claim": "Za ta ƙare {time}",
+      "settle": "Lokaci {time}",
+      "attest": "Za a iya mayar wa mai biya {time}"
+    }
+  },
+  "import": {
+    "entry": "Biya daga jeri",
+    "back": "Koma zuwa Takardun shaida na",
+    "title": "Biya takardun shaida daga jeri",
+    "intro": "Loda fayil na CSV ko JSON na majiyyata, asibitoci da hidimomi don shirya har takardun shaida {max} a lokaci ɗaya. Ana duba kowane layi a nan tukuna, kuma ba a sa hannu kan komai ba sai ka duba rukunin ka danna Biya.",
+    "privacy": "Ana karanta fayil ɗin a wannan na'urar kuma ba a taɓa aika shi ba. Lambobin majiyyata da maɓallansu suna isa chain ne kawai a matsayin",
+    "step1": "1. Loda masu amfana",
+    "formatTitle": "Tsarin fayil",
+    "columns": {
+      "patient": "patient — lambar majiyyaci da kake amfani da ita (wajibi; tana zama a wannan na'urar)",
+      "clinic": "clinic — adireshin Stellar na asibiti, mai farawa da G (wajibi)",
+      "service": "service — lambar hidima da asibitin ya jera (wajibi)",
+      "amount": "amount — a USDC; bar shi babu komai don farashin da aka jera, kada ya yi ƙasa da shi",
+      "expires": "expires_on (YYYY-MM-DD) ko expires_in_days — kafin yaushe majiyyaci zai zo; kwanaki 30 idan babu komai",
+      "key": "key — maɓallin sirri na wannan majiyyaci, aƙalla haruffa 32; bar shi babu komai don amfani da maɓallin rukuni da ke ƙasa"
+    },
+    "formatJson": "JSON ma yana aiki: jerin abubuwa masu sunaye iri ɗaya, ko abu mai jerin “recipients”.",
+    "chooseFile": "Zaɓi fayil",
+    "template": "Sauke samfuri",
+    "pasteLabel": "Ko liƙa CSV ko JSON",
+    "check": "Duba rubutun da aka liƙa",
+    "step2": "2. Maɓallin majiyyaci",
+    "keyHelp": "Layukan da ba su da nasu maɓalli suna amfani da wannan don samar da lambar mai amfana ta kowane majiyyaci. Yi amfani da maɓallin da kake amfani da shi ga waɗannan majiyyata, ko ka samar da sabo.",
+    "keyLabel": "Maɓallin rukuni",
+    "generateKey": "Samar",
+    "keyShort": "Maɓalli dole ya kasance aƙalla haruffa {min}.",
+    "keyKeep": "Ajiye wannan maɓalli a wuri mai aminci. Za ka buƙace shi, tare da kowace lambar majiyyaci, don duba kulawar majiyyacin daga baya.",
+    "copyKey": "Kwafi maɓallin rukuni",
+    "step3": "3. Duba",
+    "summary": "Layukan da suka shirya: {ready} cikin {rows}. Matsalolin da aka samu: {issues}.",
+    "issuesTitle": {
+      "one": "Matsala {count} da za a gyara. Ba za a biya waɗannan layukan ba:",
+      "other": "Matsaloli {count} da za a gyara. Ba za a biya waɗannan layukan ba:"
+    },
+    "lineLabel": "Layi {line}:",
+    "tableCaption": "Takardun shaida da za a ƙirƙira",
+    "fields": {
+      "line": "Layi",
+      "patient": "Majiyyaci",
+      "clinic": "Asibiti",
+      "service": "Hidima",
+      "amount": "Adadi",
+      "expiresOn": "Zo kafin",
+      "expiresInDays": "Kwanaki",
+      "key": "Maɓalli",
+      "status": "Matsayi"
+    },
+    "include": "Haɗa",
+    "funded": "An biya",
+    "fundedAs": "Takardar shaida #{id}",
+    "failed": "Ya gaza",
+    "step4": "4. Biya",
+    "toFund": "Takardun shaida",
+    "vouchersCount": {
+      "one": "Takardar shaida {count}",
+      "other": "Takardun shaida {count}"
+    },
+    "total": "Jimillar da za ta shiga escrow",
+    "signNote": "Walat ɗinka zai nemi ka amince da kowace takardar shaida daban ({count} gaba ɗaya). Ana duba kowacce da kwangila kafin a nemi izininka.",
+    "lowBalance": "Walat ɗinka yana da USDC ${balance}, ƙasa da ${total} da wannan rukunin ke buƙata.",
+    "noTrustline": "Wannan walat ba zai iya riƙe USDC ba tukuna. Ƙara USDC daga shafin wani asibiti tukuna.",
+    "needKey": "Shigar ko samar da maɓallin rukuni, ko ba kowane layi nasa maɓalli, kafin biya.",
+    "progress": "Ana biyan takardar shaida {current} cikin {total}. Duba walat ɗinka.",
+    "connect": "Haɗa walat don biya",
+    "funding": "Ana biya…",
+    "fund": {
+      "one": "Biya takardar shaida {count}",
+      "other": "Biya takardun shaida {count}"
+    },
+    "retry": {
+      "one": "Sake gwada sauran takardar shaida {count}",
+      "other": "Sake gwada sauran takardun shaida {count}"
+    },
+    "fundedSummary": {
+      "one": "An biya takardar shaida {count}.",
+      "other": "An biya takardun shaida {count}."
+    },
+    "viewFunded": "Duba su a Takardun shaida na",
+    "failedRow": "An tsaya a layi {line}: {error} Ba a gwada layukan da suka biyo baya ba.",
+    "issues": {
+      "emptyFile": "Fayil ɗin ba shi da layukan masu amfana.",
+      "tooLarge": "Fayil ɗin ya fi {max} girma. Raba shi zuwa ƙananan fayiloli.",
+      "tooManyRows": "Fayil ɗin yana da layuka {count}; rukuni ɗaya zai iya ɗaukar {max} kawai. Raba shi zuwa ƙananan fayiloli.",
+      "unreadableJson": "Wannan ba JSON mai inganci ba ne.",
+      "notAList": "JSON dole ya zama jerin masu amfana, ko abu mai jerin “recipients”.",
+      "notAnObject": "Wannan abu ba abu ne mai filayen mai amfana ba.",
+      "unclosedQuote": "Ƙimar da ke cikin alamar zance ta fara a nan amma ba ta ƙare ba.",
+      "missingColumn": "Kanun ba shi da shafi “{column}”.",
+      "missingValue": "“{column}” babu komai.",
+      "invalidClinic": "“{value}” ba adireshin Stellar ba ne (haruffa 56, mai farawa da G).",
+      "unknownClinic": "Babu asibitin da aka tabbatar mai adireshin {value}.",
+      "inactiveClinic": "{clinic} ba ya aiki, don haka ba zai iya karɓar takardun shaida ba.",
+      "invalidService": "“{value}” ba lambar hidima ba ce (cikakkiyar lamba).",
+      "unknownService": "{clinic} bai jera hidima {code} ba.",
+      "inactiveService": "Ba a bayar da {service} a yanzu.",
+      "invalidAmount": "“{value}” ba adadin USDC ba ne.",
+      "tooManyDecimals": "{value} yana da fiye da wurare 7 bayan digo.",
+      "belowPrice": "Adadin ya yi ƙasa da farashin da aka jera na ${price}.",
+      "invalidDate": "“{value}” ba kwanan wata ba ne a tsarin YYYY-MM-DD.",
+      "pastDate": "{value} ya riga ya wuce.",
+      "invalidDays": "“{value}” dole ya zama cikakken adadin kwanaki daga 1 zuwa {max}.",
+      "bothExpiries": "Ba da expires_on ko expires_in_days, ba duka biyun ba.",
+      "shortKey": "Maɓalli dole ya kasance aƙalla haruffa {min}.",
+      "noKey": "Wannan layin ba shi da maɓalli kuma babu maɓallin rukuni.",
+      "duplicate": "Majiyyaci, asibiti da hidima iri ɗaya da layi {line}."
+    }
+  }
 }

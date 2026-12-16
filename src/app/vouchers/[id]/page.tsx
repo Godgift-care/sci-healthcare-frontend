@@ -46,6 +46,7 @@ import {
   StatusBadge,
 } from '@/components/ui';
 import { useToast } from '@/components/Toast';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { buildVoucherExpiryIcs } from '@/lib/ics';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 
@@ -467,7 +468,13 @@ export default function VoucherPage({
             <Field label={t('voucher.careReceipt')}>{t('voucher.minted')} {formatDate(v.receipt.settledAt, locale)}</Field>
           )}
           <div className="space-y-4 print:hidden">
-            <Field label={t('voucher.patientReference')}>
+            <Field
+              label={
+                <GlossaryTerm term="beneficiaryRef">
+                  {t('voucher.patientReference')}
+                </GlossaryTerm>
+              }
+            >
               <CopyValue
                 value={v.beneficiaryRef}
                 display={`${v.beneficiaryRef.slice(0, 16)}…`}
