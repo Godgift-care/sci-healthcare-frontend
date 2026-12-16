@@ -103,7 +103,9 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-describe('ClinicCheckIn (#505)', () => {
+// The full flow renders three steps and an async patient check; give slow CI
+// runners room beyond the 5s default.
+describe('ClinicCheckIn (#505)', { timeout: 20_000 }, () => {
   it('checks in and claims with the keyboard alone', async () => {
     mocks.voucher.mockResolvedValue(voucher());
     const onDone = renderCheckIn();

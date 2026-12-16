@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,10 +76,9 @@ describe('density (#502)', () => {
 });
 
 describe('density init script', () => {
-  const served = readFileSync(
-    new URL('../../public/density-init.js', import.meta.url),
-    'utf8',
-  ).trimEnd();
+  // Resolved from the project root: under jsdom `import.meta.url` is not a
+  // file: URL, so the theme test's `new URL(…, import.meta.url)` cannot be used.
+  const served = readFileSync(join(process.cwd(), 'public/density-init.js'), 'utf8').trimEnd();
 
   it('is served verbatim as public/density-init.js', () => {
     expect(served).toBe(DENSITY_INIT_SCRIPT);

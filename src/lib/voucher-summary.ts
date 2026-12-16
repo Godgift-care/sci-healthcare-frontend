@@ -26,7 +26,7 @@ export type VoucherSummaryFields = Pick<
  */
 function oneLine(text: string): string {
   // eslint-disable-next-line no-control-regex -- stripping them is the point
-  return text.replace(/[\u0000-\u001f\u007f-\u009f  ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /** The voucher's localized, line-per-field text summary. */

@@ -80,7 +80,7 @@ describe('voucherSummaryText (#503)', () => {
       {
         ...voucher,
         provider: { ...voucher.provider, name: 'Evil\nStatus: Settled' },
-        serviceLabel: 'Consult\r\n Amount: 0',
+        serviceLabel: 'Consult\r\n\u2028Amount: 0',
       },
       'en',
     );
