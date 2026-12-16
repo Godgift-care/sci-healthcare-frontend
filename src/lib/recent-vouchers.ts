@@ -44,18 +44,15 @@ export function subscribeRecentVoucherIds(onChange: () => void): () => void {
 
 export function rememberRecentVoucherId(id: string): void {
   if (typeof window === 'undefined' || !/^\d+$/.test(id)) return;
-  try {
-    window.localStorage.setItem(
-      RECENT_VOUCHERS_STORAGE_KEY,
-      JSON.stringify(
-        addRecentVoucherId(
-          parseRecentVoucherIds(getRecentVoucherIdsSnapshot()),
-          id,
-        ),
+  const saved = setStorageItem(
+    RECENT_VOUCHERS_STORAGE_KEY,
+    JSON.stringify(
+      addRecentVoucherId(
+        parseRecentVoucherIds(getRecentVoucherIdsSnapshot()),
+        id,
       ),
-    );
-    window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
-  } catch {
-    // Storage may be unavailable in private browsing or by user policy.
-  }
+    ),
+  );
+  // Storage may be unavailable in private browsing or by user policy.
+  if (saved) window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
 }

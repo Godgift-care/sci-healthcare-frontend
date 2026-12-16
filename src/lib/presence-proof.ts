@@ -10,8 +10,14 @@
  * QR the patient brings) and never leaves it.
  */
 
+import {
+  getStorageItem,
+  setStorageItem,
+  STORAGE_KEY_PREFIXES,
+} from './storage';
+
 const SECRET_BYTES = 16;
-const SECRET_STORAGE_PREFIX = 'sci-presence-secret:';
+const SECRET_STORAGE_PREFIX = STORAGE_KEY_PREFIXES.PRESENCE_SECRET;
 const SCANNED_STORAGE_PREFIX = 'sci-presence-code:';
 
 function toHex(bytes: Uint8Array): string {
@@ -60,19 +66,12 @@ export function parsePresenceQrPayload(
 
 /** Remember a secret locally so its funder can print the pass again. */
 export function savePresenceSecret(voucherId: string, secret: string): void {
-  try {
-    window.localStorage.setItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
-  } catch {
-    // Storage disabled; the QR shown right after funding still works.
-  }
+  // With storage disabled, the QR shown right after funding still works.
+  setStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
 }
 
 export function getPresenceSecret(voucherId: string): string | null {
-  try {
-    return window.localStorage.getItem(`${SECRET_STORAGE_PREFIX}${voucherId}`);
-  } catch {
-    return null;
-  }
+  return getStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`);
 }
 
 /**

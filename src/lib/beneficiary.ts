@@ -480,7 +480,7 @@ async function persist(store: SavedPatientStore): Promise<boolean> {
         unlockedKey,
       );
       const existing = parseEncryptedPatients(
-        localStorage.getItem(PATIENTS_STORAGE),
+        getStorageItem(PATIENTS_STORAGE),
       );
       if (!existing) return false;
       envelope.salt = existing.salt;
@@ -543,7 +543,7 @@ export const localIdentity = {
           removeStorageItem(LEGACY_KEY_STORAGE);
         }
       }
-      const requested = localStorage.getItem(SELECTED_STORAGE) ?? '';
+      const requested = getStorageItem(SELECTED_STORAGE) ?? '';
       const selectedNickname = patients.some(
         (patient) => patient.nickname === requested,
       )
@@ -597,7 +597,7 @@ export const localIdentity = {
     if (typeof window === 'undefined') return false;
     try {
       const envelope = parseEncryptedPatients(
-        localStorage.getItem(PATIENTS_STORAGE),
+        getStorageItem(PATIENTS_STORAGE),
       );
       if (!envelope) return false;
       const result = await decryptPatients(envelope, passphrase);
