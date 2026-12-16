@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { Analytics } from '@/components/Analytics';
 import { AnalyticsToggle } from '@/components/AnalyticsToggle';
+import { DensityToggle } from '@/components/DensityToggle';
 import { BuildVersion } from '@/components/BuildVersion';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ErrorReporter } from '@/components/ErrorReporter';
@@ -85,6 +86,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- runs before
             paint on purpose; deferring it would flash the wrong theme */}
         <script src="/theme-init.js" />
+        {/* List and table density before paint (#502), the same way and for
+            the same reason as the theme: a compact desk must not jump. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- runs before
+            paint on purpose; deferring it would shift every list on load */}
+        <script src="/density-init.js" />
       </head>
       <body>
         {config.plausibleDomain ? (
@@ -130,6 +136,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </p>
                 {/* Language choice for translated text (#5). */}
                 <LanguageSwitcher />
+                {/* List and table spacing (#502), remembered per browser. */}
+                <DensityToggle />
                 {/* Explicit analytics opt-out (#143); hidden when analytics
                     is not configured at build time. */}
                 <AnalyticsToggle />

@@ -35,6 +35,7 @@ import { ClinicChecklist } from '@/components/ClinicChecklist';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
 import {
+  ClinicCheckIn,
   ClinicEarningsSection,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
@@ -411,6 +412,10 @@ export default function ClinicDeskPage() {
           d.router.push(`/vouchers/${voucherId}`);
         }}
       />
+
+      {/* Keyboard-first check-in (#505): code → patient → claim. Only an
+          active clinic can claim, so only it is offered the flow. */}
+      {d.standing === 'Active' && <ClinicCheckIn onDone={d.refreshAll} />}
 
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
@@ -978,7 +983,7 @@ export default function ClinicDeskPage() {
             </button>
           </Empty>
         )}
-        <div className="space-y-3">
+        <div className="density-list space-y-3">
           {visibleVouchers.map((v) => (
             <VoucherRow
               key={v.id}

@@ -2,6 +2,7 @@ import { batchSettleMethod } from './batch-settle';
 import type { xdr } from '@stellar/stellar-sdk';
 
 import { claimOrQueue } from './claim-queue';
+import { rememberFundedClinic } from './recent-clinics';
 import { config, isTestnet } from './config';
 import {
   FaucetClient,
@@ -132,7 +133,7 @@ export const voucher = {
 
   /** create_voucher(funder, beneficiary_ref, provider, service_code, amount, expires_at) -> u64 */
   async create(params: CreateVoucherParams, sign: SignFn, sponsored = false, fee?: bigint) {
-    return invokeContract(
+    const result = await invokeContract(
       config.contracts.voucher,
       'create_voucher',
       createVoucherArgs(params),
@@ -141,6 +142,10 @@ export const voucher = {
       sponsored,
       fee,
     );
+    // Quick picks for the next checkout (#504): only after the write landed,
+    // and only the clinic's public address.
+    rememberFundedClinic(params.provider);
+    return result;
   },
 
   /** Simulates create_voucher without signing or submitting it. */
@@ -180,7 +185,7 @@ export const voucher = {
     slippageBps = 100,
   ) {
     const args = createVoucherArgs(params);
-    return invokePathPaymentThenContract(
+    const result = await invokePathPaymentThenContract(
       config.contracts.voucher,
       'create_voucher',
       args,
@@ -188,6 +193,8 @@ export const voucher = {
       sign,
       { usdcAmount: params.swapAmount, slippageBps },
     );
+    rememberFundedClinic(params.provider);
+    return result;
   },
 
   /**
@@ -254,6 +261,7 @@ export const voucher = {
           const arg = callArgs[i];
           if (arg) {
             onProgress?.(i + 1, arg.params, requests.length);
+            rememberFundedClinic(arg.params.provider);
           }
         }
         return batch;

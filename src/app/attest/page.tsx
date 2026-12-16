@@ -232,7 +232,7 @@ export default function AttestPage() {
           in the dialog.
         </p>
       )}
-      <div className="space-y-3">
+      <div className="density-list space-y-3">
         {claimed.map((v) => (
           <div
             key={v.id}
