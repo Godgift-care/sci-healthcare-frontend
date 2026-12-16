@@ -732,7 +732,27 @@
         "clinic": "Vocha hii ilighairiwa au kurejeshwa kwa mfadhili.",
         "patient": "Vocha hii ilighairiwa au kurejeshwa."
       }
-    }
+    },
+    "redirect": {
+      "action": "Tumia katika kliniki nyingine",
+      "choose": "Chagua kliniki",
+      "confirm": "Hamisha vocha",
+      "confirmIntro": "{clinic} atapokea {price} na vocha itabaki na {amount} zilizowekwa. Hakiki kliniki na bei kabla ya kusaini.",
+      "empty": "Hakuna kliniki nyingine inayotoa huduma hii kwa {amount} au chini yake kwa sasa.",
+      "intro": "Kliniki hai tu zinazotoa huduma hii kwa {amount} au chini yake zimeorodheshwa.",
+      "loading": "Inatafuta kliniki…",
+      "moving": "Inahamisha…",
+      "option": "{clinic} · {price}",
+      "success": "Vocha imehamishwa kwenda {clinic}.",
+      "title": "Hamisha vocha #{id}"
+    },
+    "staffNote": "Kumbukumbu ya wafanyakazi",
+    "staffNoteAdd": "Ongeza kumbukumbu",
+    "staffNoteClear": "Futa kumbukumbu",
+    "staffNoteEdit": "Hariri kumbukumbu",
+    "staffNoteNote": "Inabakwa kwa kifaa hiki pekee. Haichagawi wala kuhesabiwa.",
+    "staffNotePlaceholder": "Mgonjwa alia, Jumanne",
+    "staffNoteSave": "Tahakia kumbukumbu"
   },
   "localCurrency": {
     "select": "Makadirio kwa sarafu ya ndani",
@@ -741,5 +761,32 @@
     "estimateRange": "≈ {min}–{max} takriban",
     "tooltip": "Makadirio kwa kiwango cha ubadilishaji cha {date}. Unalipa, na kliniki inapokea, kiasi cha USDC.",
     "help": "Onyesha kiasi cha takriban kwa sarafu ya ndani karibu na USDC. Kiasi kinachotozwa bado ni USDC."
+  },
+  "my": {
+    "exportSelected": "Pakua CSV zilizochaguliwa",
+    "refundAll": "Rejesha zote ({count})",
+    "refundFailedSummary": "Imeshindwa kurejesha vocha {count}:",
+    "refundProgress": "{current} kati ya {total}",
+    "refundSelected": "Rejesha zilizochaguliwa ({count})",
+    "refundedSummary": "Vocha {count} zimerejeshwa kikamilifu:",
+    "refundingCount": "Inarejesha {current}/{total}…",
+    "refundingVoucher": "Inarejesha vocha #{id}…",
+    "selectAllVisible": "Chagua zote kwenye ukurasa huu ({count})",
+    "selectVoucher": "Chagua vocha #{id}",
+    "selectedCount": "{count} zimechaguliwa"
+  },
+  "offlineQueue": {
+    "discard": "Ondoa",
+    "expired": "Dai lililosubiri liliisha muda kabla ya kutumwa, kwa hiyo liliondolewa. Hakuna kilichotumwa kwa kliniki; dai vocha tena ikiwa mgonjwa bado yuko dirishani.",
+    "expiredTitle": "Dai lililosubiri limeondolewa",
+    "failed": "Haijatumwa: {error}",
+    "note": "Madai haya yalisainiwa kwenye kifaa hiki na yatatumwa kiotomatiki mtandao unaporejea.",
+    "queuedStatus": "Inasubiri",
+    "queuedToast": "Imehifadhiwa kwenye kifaa hiki. Dai litatumwa mtandao unaporejea.",
+    "submitNow": "Tuma sasa",
+    "submitting": "Inatuma…",
+    "title": "Inasubiri kutumwa",
+    "validUntil": "Inatumika hadi {time}",
+    "voucher": "Vocha #{id}"
   }
 }

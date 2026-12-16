@@ -190,7 +190,14 @@
         "clinic": "A ti fagilé vóṣà yìí tàbí da owó padà fún olùrànlọ́wọ́.",
         "patient": "A ti fagilé vóṣà yìí tàbí da owó rẹ̀ padà."
       }
-    }
+    },
+    "staffNote": "Àkíyèsí",
+    "staffNoteAdd": "Fi kún Àkíyèsí",
+    "staffNoteClear": "Gbé Àkíyèsí náà kúrò",
+    "staffNoteEdit": "Ṣàtúnṣe Àkíyèsí",
+    "staffNoteNote": "Wọ́n fi pamọ́ ní ẹ̀rọ yìí nìkan — kì í pín tàbí kí wọ́n pa mọ́.",
+    "staffNotePlaceholder": "Ẹni tí ó tọ́, Ọjọ́ Tuesday",
+    "staffNoteSave": "Gbà Àkíyèsí náà"
   },
   "clinic": {
     "title": "Tábìlì kílíníkì",
