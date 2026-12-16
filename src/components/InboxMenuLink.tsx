@@ -20,7 +20,7 @@ export function InboxMenuLink({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       href="/inbox"
       role="menuitem"
-      onClick={onNavigate}
+      onClick={() => onNavigate?.()}
       className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)] hover:text-[var(--color-brand)]"
     >
       <span>{t('nav.inbox')}</span>
