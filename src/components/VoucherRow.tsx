@@ -159,7 +159,7 @@ export function VoucherRow({
     () => protocol.options(v.id),
   );
   const presenceRequired = Boolean(voucherOptions?.presenceCommitment);
-  // A code scanned from the patient's pass arrives through session storage;
+  // A code scanned from the patient's pass is held in memory;
   // typing replaces it. The fallback avoids a setState-in-effect.
   const { data: scannedPresenceCode } = useSWR(
     actions.includes('claim') ? ['presence-code', v.id] : null,

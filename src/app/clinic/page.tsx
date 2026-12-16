@@ -102,7 +102,7 @@ export default function ClinicDeskPage() {
           onClose={() => d.setScannerOpen(false)}
           onScan={(voucherId, presenceSecret) => {
             d.setScannerOpen(false);
-            // The code stays in session storage; it is never put in a URL.
+            // The code stays in memory; it is never put in a URL or stored.
             if (presenceSecret) {
               saveScannedPresenceCode(voucherId, presenceSecret);
             }
