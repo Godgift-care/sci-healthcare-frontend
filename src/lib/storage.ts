@@ -27,6 +27,8 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  WHATS_NEW_SEEN: 'sci:whats-new-seen',
+  DEVICE_NAME: 'sci:device-name',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -150,6 +152,18 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.STAFF_NOTES,
     purpose: 'Local clinic staff annotations and triage notes per voucher.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.WHATS_NEW_SEEN,
+    purpose: 'Date of the last release notes shown, so each is shown only once.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.DEVICE_NAME,
+    purpose: 'Name you gave this device on the settings page. Never sent anywhere.',
     duration: 'Persistent',
     sensitive: false,
   },

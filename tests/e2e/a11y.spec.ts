@@ -29,6 +29,7 @@ const ROUTES = [
   '/my',
   '/privacy',
   '/services',
+  '/settings',
   '/stats',
   '/status',
   // Dynamic routes exercised with fixture data so every route in src/app
