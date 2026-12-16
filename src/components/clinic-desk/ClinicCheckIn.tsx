@@ -28,7 +28,6 @@ import { explorerTx } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import { invalidateVouchers } from '@/lib/hooks';
 import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
-import { saveScannedPresenceCode } from '@/lib/presence-proof';
 import { voucher as protocol } from '@/lib/protocol';
 import { EXPECTED_STATUS, pollVoucherStatus } from '@/lib/reconcile';
 import type { SignFn } from '@/lib/stellar';
@@ -200,9 +199,8 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
         );
         return;
       }
-      // Same as the camera scanner: a presence code from the pass is kept in
-      // session storage for the claim, never in a URL (#285).
-      if (parsed.presenceSecret) saveScannedPresenceCode(found.id, parsed.presenceSecret);
+      // A presence code on the pass (#285) is read only to find the voucher:
+      // like the camera scanner, the desk never stores it or puts it in a URL.
       setVoucher(found);
       setCode('');
       go('patient');

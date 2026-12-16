@@ -147,15 +147,16 @@ describe('ClinicCheckIn (#505)', { timeout: 20_000 }, () => {
     expect(mocks.claim).not.toHaveBeenCalled();
   });
 
-  it('reads a scanned pass link and keeps a presence code out of the URL', async () => {
+  it('reads a scanned patient pass without storing its presence code', async () => {
     mocks.voucher.mockResolvedValue(voucher());
     renderCheckIn();
     await findVoucher('sci-healthcare:presence:42:00ff00ff00ff00ff00ff00ff00ff00ff');
     await screen.findByLabelText('Patient reference');
     expect(mocks.voucher).toHaveBeenCalledWith('42');
-    expect(window.sessionStorage.getItem('sci-presence-code:42')).toBe(
-      '00ff00ff00ff00ff00ff00ff00ff00ff',
+    const stored = [window.sessionStorage, window.localStorage].flatMap((s) =>
+      Object.keys(s).map((k) => s.getItem(k)),
     );
+    expect(stored.join()).not.toContain('00ff00ff00ff');
   });
 
   it.each([
