@@ -675,7 +675,27 @@
         "clinic": "Ce bon a été annulé ou remboursé au financeur.",
         "patient": "Ce bon a été annulé ou remboursé."
       }
-    }
+    },
+    "redirect": {
+      "action": "Utiliser dans une autre clinique",
+      "choose": "Choisir une clinique",
+      "confirm": "Déplacer le bon",
+      "confirmIntro": "{clinic} recevra {price} et le bon conserve son dépôt de {amount}. Vérifiez la clinique et le prix avant de signer.",
+      "empty": "Aucune autre clinique ne propose actuellement ce service au prix de {amount} ou moins.",
+      "intro": "Seules les cliniques actives proposant ce service au prix de {amount} ou moins sont listées.",
+      "loading": "Recherche des cliniques…",
+      "moving": "Déplacement…",
+      "option": "{clinic} · {price}",
+      "success": "Bon déplacé vers {clinic}.",
+      "title": "Déplacer le bon #{id}"
+    },
+    "staffNote": "Note du personnel",
+    "staffNoteAdd": "Ajouter une note",
+    "staffNoteClear": "Supprimer la note",
+    "staffNoteEdit": "Modifier la note",
+    "staffNoteNote": "Gardée uniquement sur cet appareil. Non partagée et non sauvegardée.",
+    "staffNotePlaceholder": "Le patient a appelé, mardi",
+    "staffNoteSave": "Enregistrer la note"
   },
   "localCurrency": {
     "select": "Estimation en monnaie locale",
@@ -754,5 +774,32 @@
     "claimed": "Bon n° {id} réclamé.",
     "startOver": "Recommencer",
     "lastCheckedIn": "Bon n° {id} enregistré. Prêt pour le patient suivant."
+  },
+  "my": {
+    "exportSelected": "Télécharger le CSV sélectionné",
+    "refundAll": "Tout rembourser ({count})",
+    "refundFailedSummary": "Échec du remboursement de {count} bon(s) :",
+    "refundProgress": "{current} sur {total}",
+    "refundSelected": "Rembourser la sélection ({count})",
+    "refundedSummary": "{count} bon(s) remboursé(s) avec succès :",
+    "refundingCount": "Remboursement {current}/{total}…",
+    "refundingVoucher": "Remboursement du bon nº {id}…",
+    "selectAllVisible": "Tout sélectionner sur cette page ({count})",
+    "selectVoucher": "Sélectionner le bon nº {id}",
+    "selectedCount": "{count} sélectionné(s)"
+  },
+  "offlineQueue": {
+    "discard": "Supprimer",
+    "expired": "Une réclamation en attente a expiré avant d'être envoyée et a été supprimée. Rien n'a été envoyé à la clinique ; réclamez à nouveau le bon si le patient est encore au guichet.",
+    "expiredTitle": "Bon en attente supprimé",
+    "failed": "Non envoyé : {error}",
+    "note": "Ces réclamations ont été signées sur cet appareil et seront envoyées automatiquement dès le retour de la connexion.",
+    "queuedStatus": "En attente",
+    "queuedToast": "Enregistré sur cet appareil. La réclamation sera envoyée dès le retour de la connexion.",
+    "submitNow": "Envoyer maintenant",
+    "submitting": "Envoi…",
+    "title": "En attente d'envoi",
+    "validUntil": "Valable jusqu'au {time}",
+    "voucher": "Bon #{id}"
   }
 }
