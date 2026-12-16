@@ -33,6 +33,7 @@ const ROUTES = [
   '/sponsor',
   '/privacy',
   '/services',
+  '/settings',
   '/stats',
   '/status',
   '/not-found',
