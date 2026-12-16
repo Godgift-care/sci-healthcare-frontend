@@ -25,6 +25,7 @@ import {
   getAccountSpendableBalance,
   type RestoreFootprintSignContext,
 } from './stellar';
+import { prepareWalletStyles } from './wallet-styles';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
 import {
@@ -103,6 +104,8 @@ function ensureInit(): Promise<void> {
   if (initialised) return Promise.resolve();
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    // Before the kit's modules run: they look for this element on load (#508).
+    prepareWalletStyles();
     const [
       { StellarWalletsKit, Networks },
       { FREIGHTER_ID },
@@ -528,7 +531,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           network to continue.
         </div>
       )}
-      <div inert={networkMismatch} style={{ display: 'contents' }}>
+      <div inert={networkMismatch} className="contents">
         {children}
       </div>
     </WalletContext.Provider>
