@@ -36,6 +36,8 @@ import { useLocaleContext } from '@/i18n/LocaleContext';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { TestUsdc } from '@/components/TestUsdc';
+import { Alert, Button, Card, Empty, Field } from '@/components/ui';
+import { VoucherRow } from '@/components/VoucherRow';
 import {
   PatientCareHistory,
   VoucherBulkActions,
@@ -135,8 +137,6 @@ export default function MyPage() {
     succeeded: string[];
     failed: { id: string; error: string }[];
   } | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const selectVisibleRef = useRef<HTMLInputElement>(null);
 
   // SWR cached reads (#63)
   const {

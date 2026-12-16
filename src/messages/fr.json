@@ -264,7 +264,17 @@
     "restoreRequired": "Cette transaction nécessite la restauration de données archivées du contrat. Utilisez le portefeuille connecté pour continuer.",
     "restoreStillRequired": "Le contrat nécessite toujours des données archivées après la restauration. Rien d'autre n'a été envoyé. Réessayez plus tard.",
     "restorePreparationError": "Impossible de préparer la restauration des données archivées du contrat : {error}",
-    "restoreRejected": "La transaction de restauration des données archivées a été rejetée : {error}"
+    "restoreRejected": "La transaction de restauration des données archivées a été rejetée : {error}",
+    "connect": "Connecter un portefeuille",
+    "checking": "Recherche d'un portefeuille…",
+    "noWalletTitle": "Aucun portefeuille Stellar trouvé",
+    "noWalletBody": "Ce navigateur n'a pas de portefeuille Stellar installé. Il en faut un pour signer les transactions — aucun financement n'est possible sans lui.",
+    "recommendedDesktop": "Sur ordinateur, installez Freighter, une extension de navigateur.",
+    "recommendedMobile": "Sur téléphone, installez LOBSTR, une application de portefeuille Stellar.",
+    "installWallet": "Installer {wallet}",
+    "passkey": "Créer un portefeuille à clé d'accès",
+    "passkeyNote": "Sans installation ni application : ce navigateur signe avec une clé d'accès (Face ID, Touch ID ou le code de votre appareil).",
+    "allWallets": "Voir toutes les options de portefeuille"
   },
   "footer": {
     "testnetDisclaimer": "Déploiement Testnet. Aucun fonds réel, et aucune information médicale sur le patient n'est stockée sur la chaîne — les bons font référence uniquement à une catégorie de service et à une référence de benéficiaire opaque.",
@@ -471,7 +481,6 @@
     },
     "noMatchingVouchers": "Aucun bon ne correspond à cette recherche.",
     "clearFilters": "Effacer les filtres",
-    "connectWallet": "Connectez le portefeuille de la clinique pour gérer ce bureau.",
     "capacity": "Capacité de bons",
     "capacityNote": "Combien de bons financés la clinique peut avoir ouverts en même temps. Les bailleurs sont arrêtés lorsque ce nombre est atteint.",
     "capacityPlaceholder": "Nombre de bons ouverts",
@@ -520,6 +529,31 @@
         "waitingDisputeWindow": "Les soins sont confirmés. Le paiement est libéré à la fin de la période de contestation.",
         "disputed": "Une contestation est ouverte : le paiement est gelé jusqu'à la décision d'un administrateur.",
         "releasePayment": "Un bon confirmé est prêt ci-dessous. Libérez le paiement pour recevoir les fonds."
+      },
+      "Claimed": {
+        "funder": "La clinique a confirmé que les soins ont été fournis ; la vérification est en attente.",
+        "clinic": "Demande envoyée. En attente de l'attestation d'un vérificateur de confiance.",
+        "patient": "Les soins ont été reçus à la clinique et sont en cours de traitement."
+      },
+      "Attested": {
+        "funder": "Les soins ont été vérifiés par un vérificateur indépendant et sont prêts à être réglés.",
+        "clinic": "Service vérifié. Les fonds peuvent maintenant être versés à la clinique.",
+        "patient": "Les soins ont été vérifiés et sont terminés."
+      },
+      "Settled": {
+        "funder": "Le paiement a été versé à la clinique.",
+        "clinic": "Le paiement a été versé sur votre portefeuille.",
+        "patient": "Soins terminés et paiement réglé."
+      },
+      "Disputed": {
+        "funder": "Un litige a été ouvert ; le paiement est suspendu jusqu'à sa résolution.",
+        "clinic": "Un litige a été ouvert pour ce bon. Le paiement est suspendu jusqu'à sa résolution.",
+        "patient": "Ce bon fait l'objet d'une réclamation en cours et est suspendu."
+      },
+      "Refunded": {
+        "funder": "Les fonds séquestrés ont été restitués sur votre portefeuille.",
+        "clinic": "Ce bon a été annulé ou remboursé au financeur.",
+        "patient": "Ce bon a été annulé ou remboursé."
       }
     }
   },
@@ -567,33 +601,6 @@
       "countries": "Utilisez des codes pays ISO à deux lettres, sans doublons.",
       "services": "Utilisez des codes de service entiers, sans doublons."
     }
-  },
-  "scanner": {
-    "title": "Scanner le QR du bon patient",
-    "instructions": "Pointez la caméra vers le code QR du bon du patient pour l'ouvrir automatiquement.",
-    "requestingCamera": "Demande de caméra",
-    "cameraUnavailable": "Camera indisponible",
-    "manualPrompt": "Ou entrez le numéro de bon manuellement",
-    "manualPlaceholder": "ex. 42 ou collez l'URL",
-    "open": "Ouvrir"
-  },
-  "wallet": {
-    "connect": "Connecter un portefeuille",
-    "checking": "Recherche d'un portefeuille…",
-    "noWalletTitle": "Aucun portefeuille Stellar trouvé",
-    "noWalletBody": "Ce navigateur n'a pas de portefeuille Stellar installé. Il en faut un pour signer les transactions — aucun financement n'est possible sans lui.",
-    "recommendedDesktop": "Sur ordinateur, installez Freighter, une extension de navigateur.",
-    "recommendedMobile": "Sur téléphone, installez LOBSTR, une application de portefeuille Stellar.",
-    "installWallet": "Installer {wallet}",
-    "passkey": "Créer un portefeuille à clé d'accès",
-    "passkeyNote": "Sans installation ni application : ce navigateur signe avec une clé d'accès (Face ID, Touch ID ou le code de votre appareil).",
-    "allWallets": "Voir toutes les options de portefeuille"
-  },
-  "language": {
-    "en": "English",
-    "fr": "Français",
-    "sw": "Kiswahili",
-    "select": "Choisir la langue"
   },
   "governance": {
     "title": "Gouvernance des contrats",
@@ -901,5 +908,63 @@
       "noKey": "Cette ligne n'a pas de clé et aucune clé du lot n'est saisie.",
       "duplicate": "Même patient, clinique et service qu'à la ligne {line}."
     }
+  },
+  "admin": {
+    "split": {
+      "button": "Partager le séquestre",
+      "amountLabel": "Montant attribué à la clinique (USDC)",
+      "amountHint": "Montant brut avant les frais du protocole, entre 0 et {amount}. Le reste revient au financeur.",
+      "invalid": "Saisissez un montant entre 0 et {amount}.",
+      "loading": "Calcul des frais…",
+      "error": "Impossible de calculer les frais : {message}",
+      "clinicReceives": "{clinic} reçoit {net} après {fee} de frais.",
+      "funderReceives": "Le financeur reçoit {amount}.",
+      "sum": "Le net de la clinique, les frais et le remboursement du financeur totalisent le séquestre de {amount}."
+    }
+  },
+  "voucher": {
+    "chainDataBannerTitle": "Données en direct de la blockchain",
+    "chainDataBadge": "Registre Stellar",
+    "chainDataBannerText": "L'API d'indexation est indisponible pour le moment. Le statut du bon, les détails de la clinique et les actions sont chargés directement depuis la blockchain Stellar.",
+    "voucherNumber": "Bon n° {id}",
+    "recentlyViewed": "Consultés récemment",
+    "at": "chez",
+    "fundedBy": "Financé par",
+    "expires": "Expire le",
+    "clinicReceived": "Reçu par la clinique",
+    "fee": "frais",
+    "disputeOutcome": "Issue du litige",
+    "careReceipt": "Reçu de soins",
+    "minted": "Émis",
+    "patientReference": "Référence du patient",
+    "patientReferenceNote": "La référence du patient est une empreinte opaque. Elle ne permet pas de retrouver un nom ou un numéro de dossier.",
+    "viewContract": "Voir le contrat des bons",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié !",
+    "addToCalendar": "Ajouter au calendrier",
+    "presentAtDesk": "Présenter à l'accueil de la clinique",
+    "presentNote": "Montrez ce code QR à votre arrivée à la clinique. L'accueil peut le scanner pour retrouver et réclamer votre bon immédiatement.",
+    "scanToView": "Scanner pour voir le n° {id}",
+    "printPass": "Imprimer le pass du bon",
+    "patientPass": "Pass patient",
+    "voucherPassTitle": "Bon de soins du patient",
+    "voucherNumberUpper": "Numéro du bon",
+    "presentNotice": "Présentez ce numéro ou ce code QR à l'accueil de la clinique.",
+    "service": "Service",
+    "clinic": "Clinique",
+    "voucherContract": "Contrat des bons",
+    "scanWithClinicScanner": "Scanner avec le lecteur de la clinique",
+    "ledgerNote": "Ce bon représente un engagement séquestré sur le registre Stellar. Il ne contient aucune donnée médicale ni d'identité permettant d'identifier une personne.",
+    "reportProblem": "Signaler un problème",
+    "reportProblemIntro": "Seul le financeur peut ouvrir un litige. Si vous êtes le patient, un proche ou toute autre personne ayant remarqué un problème avec ce bon, ouvrez un signalement. Il est prérempli uniquement avec le numéro public du bon, son statut, le service et la clinique — jamais la référence du patient.",
+    "reportProblemAction": "Signaler un problème",
+    "matchedBy": "Abondé par {sponsor}",
+    "matchAdded": "{amount} ajoutés comme bon d'abondement n° {id}",
+    "matchOriginal": "Ceci est un bon d'abondement pour le n° {id}",
+    "presenceCode": "Code de présence du patient",
+    "presenceCodeNote": "Ce bon nécessite le code apporté par le patient. Il ne quitte jamais cet appareil.",
+    "presenceRequired": "Saisissez le code apporté par le patient avant de réclamer.",
+    "presenceCodePlaceholder": "ex. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "history": "Historique"
   }
 }
