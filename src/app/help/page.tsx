@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 
-import { useLocaleContext } from '@/i18n/LocaleContext';
+import { helpMessages } from '@/i18n/help-messages';
+import { useFeatureLocale } from '@/i18n/LocaleContext';
 import {
   topicMessageKey,
   TROUBLESHOOTING_STEP_COUNT,
@@ -21,7 +22,7 @@ import {
  * is highlighted when it is the URL's target.
  */
 export default function HelpPage() {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(helpMessages);
 
   return (
     <article className="mx-auto max-w-3xl space-y-8">
@@ -90,7 +91,7 @@ export default function HelpPage() {
 }
 
 function TopicSection({ topic }: { topic: TroubleshootingTopic }) {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(helpMessages);
   const key = `help.topics.${topicMessageKey(topic)}`;
   const steps = Array.from(
     { length: TROUBLESHOOTING_STEP_COUNT[topic] },

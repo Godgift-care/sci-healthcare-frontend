@@ -26,7 +26,7 @@ export function InboxMenuLink({ onNavigate }: { onNavigate?: () => void }) {
       <span>{t('nav.inbox')}</span>
       {!isLoading && count > 0 ? (
         <span className="rounded-full bg-[var(--color-brand)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-brand-text)]">
-          {t('inbox.badge', { count })}
+          {count}
         </span>
       ) : (
         <span aria-hidden="true">&rarr;</span>

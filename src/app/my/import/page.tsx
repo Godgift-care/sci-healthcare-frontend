@@ -9,7 +9,8 @@ import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { HelpLink } from '@/components/HelpLink';
 import { SecretKeyInput } from '@/components/SecretKeyInput';
 import { Alert, Button, Card } from '@/components/ui';
-import { useLocaleContext } from '@/i18n/LocaleContext';
+import { importMessages } from '@/i18n/import-messages';
+import { useFeatureLocale } from '@/i18n/LocaleContext';
 import { formatDate, formatUsdc } from '@/lib/amounts';
 import { trackEvent } from '@/lib/analytics';
 import { beneficiaryRef, generateKey } from '@/lib/beneficiary';
@@ -54,7 +55,7 @@ type Outcome =
  * checkout.
  */
 export default function ImportRecipientsPage() {
-  const { t, locale } = useLocaleContext();
+  const { t, locale } = useFeatureLocale(importMessages);
   const { address, signTransaction, connect } = useWallet();
   const trustline = useUsdcTrustline();
   const {
@@ -471,7 +472,7 @@ export default function ImportRecipientsPage() {
 }
 
 function IssueList({ issues }: { issues: ImportIssue[] }) {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(importMessages);
   return (
     <div
       role="alert"
@@ -514,7 +515,7 @@ function ReviewTable({
   disabled: boolean;
   onToggle: (line: number) => void;
 }) {
-  const { t, locale } = useLocaleContext();
+  const { t, locale } = useFeatureLocale(importMessages);
   return (
     <div className="overflow-x-auto rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)]">
       <table className="w-full text-start text-sm">

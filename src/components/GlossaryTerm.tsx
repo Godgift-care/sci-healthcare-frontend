@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
-import { useLocaleContext } from '@/i18n/LocaleContext';
+import { glossaryMessages } from '@/i18n/glossary-messages';
+import { useFeatureLocale } from '@/i18n/LocaleContext';
 import {
   glossaryDefinitionKey,
   glossaryTermKey,
@@ -29,7 +30,7 @@ export function GlossaryTerm({
   term: GlossaryTermId;
   children?: ReactNode;
 }) {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(glossaryMessages);
   const tooltipId = useId();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -88,7 +89,7 @@ export function GlossaryTerm({
           arrive();
           setPinned((value) => !value);
         }}
-        className="cursor-help rounded-sm text-inherit underline decoration-dotted decoration-1 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)]"
+        className="cursor-help rounded-sm [text-transform:inherit] text-inherit underline decoration-dotted decoration-1 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-brand)]"
       >
         {children ?? t(glossaryTermKey(term))}
       </button>

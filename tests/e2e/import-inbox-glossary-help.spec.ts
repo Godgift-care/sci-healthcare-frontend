@@ -31,7 +31,9 @@ test.describe('recipients import (#494)', () => {
     page,
   }) => {
     await page.goto('/my');
-    await page.getByRole('link', { name: 'Fund from a list' }).click();
+    const importLink = page.getByRole('link', { name: 'Fund from a list' });
+    await hydrated(importLink);
+    await importLink.click();
     await expect(page).toHaveURL(/\/my\/import$/);
     await expect(
       page.getByRole('heading', { name: 'Fund vouchers from a list' }),

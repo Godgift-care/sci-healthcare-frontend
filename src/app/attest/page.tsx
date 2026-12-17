@@ -169,7 +169,7 @@ export default function AttestPage() {
             href="/inbox"
             className="text-[var(--color-brand)] underline underline-offset-2"
           >
-            {t('inbox.allRolesLink')}
+            {t('nav.inboxAllRoles')}
           </Link>
         </p>
       </div>

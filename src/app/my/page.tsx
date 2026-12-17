@@ -629,7 +629,7 @@ export default function MyPage() {
               href="/my/import"
               className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
             >
-              {t('import.entry')}
+              {t('nav.import')}
             </Link>
             {walletFunded.length > 0 && (
               <Button

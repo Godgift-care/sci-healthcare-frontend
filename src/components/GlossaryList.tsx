@@ -1,6 +1,7 @@
 'use client';
 
-import { useLocaleContext } from '@/i18n/LocaleContext';
+import { glossaryMessages } from '@/i18n/glossary-messages';
+import { useFeatureLocale } from '@/i18n/LocaleContext';
 import {
   GLOSSARY_TERMS,
   glossaryAnchor,
@@ -14,7 +15,7 @@ import {
  * disagree. Each entry has an anchor (`#glossary-escrow`) to link to.
  */
 export function GlossaryList() {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(glossaryMessages);
   return (
     <section aria-labelledby="glossary" className="space-y-4">
       <div className="space-y-1">

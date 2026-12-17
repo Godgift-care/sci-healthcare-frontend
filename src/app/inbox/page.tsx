@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { DetailLink } from '@/components/DetailLink';
 import { SkeletonRow } from '@/components/Skeleton';
 import { Alert, Button, Card, Empty } from '@/components/ui';
-import { useLocaleContext } from '@/i18n/LocaleContext';
+import { inboxMessages } from '@/i18n/inbox-messages';
+import { useFeatureLocale } from '@/i18n/LocaleContext';
 import { timeUntil } from '@/lib/amounts';
 import {
   INBOX_ROLES,
@@ -26,7 +27,7 @@ import { useWallet } from '@/lib/wallet';
  */
 export default function InboxPage() {
   const { address, connect } = useWallet();
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(inboxMessages);
   useLiveUpdates();
   const { inbox, count, isLoading, error, isAttester } = useInbox(address);
 
@@ -86,7 +87,7 @@ function RoleSection({
   items: InboxItem[];
   loading: boolean;
 }) {
-  const { t } = useLocaleContext();
+  const { t } = useFeatureLocale(inboxMessages);
   const headingId = `inbox-${role}`;
 
   return (
@@ -131,7 +132,7 @@ function RoleSection({
 }
 
 function InboxRow({ item }: { item: InboxItem }) {
-  const { t, locale } = useLocaleContext();
+  const { t, locale } = useFeatureLocale(inboxMessages);
   const now = useNow();
   const service =
     item.serviceLabel ?? t('inbox.serviceCode', { code: item.serviceCode });

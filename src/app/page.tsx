@@ -239,7 +239,7 @@ export default function HomePage() {
                 1
               </span>
               <span>
-                <GlossaryTerm term="escrow">Escrow</GlossaryTerm> (Funders)
+                <GlossaryTerm term="escrow">Escrow (Funders)</GlossaryTerm>
               </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
@@ -254,8 +254,9 @@ export default function HomePage() {
                 2
               </span>
               <span>
-                <GlossaryTerm term="attestation">Attestation</GlossaryTerm>{' '}
-                (Attesters)
+                <GlossaryTerm term="attestation">
+                  Attestation (Attesters)
+                </GlossaryTerm>
               </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
@@ -270,7 +271,7 @@ export default function HomePage() {
                 3
               </span>
               <span>
-                <GlossaryTerm term="refund">Refunds</GlossaryTerm> (Protection)
+                <GlossaryTerm term="refund">Refunds (Protection)</GlossaryTerm>
               </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">

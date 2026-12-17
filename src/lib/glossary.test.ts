@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { translate } from '@/i18n/translate';
 import { locales } from '@/i18n/config';
+import { glossaryMessages } from '@/i18n/glossary-messages';
+import { helpMessages } from '@/i18n/help-messages';
 
 import {
   GLOSSARY_TERMS,
@@ -30,7 +32,7 @@ describe('glossary catalogue', () => {
           glossaryTermKey(term),
           glossaryDefinitionKey(term),
         ]) {
-          const text = translate(locale, key);
+          const text = translate(locale, key, undefined, glossaryMessages);
           expect(text, `${locale}: ${key}`).not.toBe(key);
           expect(text.trim().length, `${locale}: ${key}`).toBeGreaterThan(0);
         }
@@ -59,7 +61,10 @@ describe('help catalogue', () => {
           ),
         ];
         for (const key of keys) {
-          expect(translate(locale, key), `${locale}: ${key}`).not.toBe(key);
+          expect(
+            translate(locale, key, undefined, helpMessages),
+            `${locale}: ${key}`,
+          ).not.toBe(key);
         }
       }
     }

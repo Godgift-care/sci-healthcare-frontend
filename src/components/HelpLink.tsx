@@ -32,7 +32,7 @@ export function HelpLink({
   if (!resolved) return null;
   return (
     <Link href={helpHref(resolved)} className={className}>
-      {t('help.fixLink')}
+      {t('common.howToFix')}
     </Link>
   );
 }
