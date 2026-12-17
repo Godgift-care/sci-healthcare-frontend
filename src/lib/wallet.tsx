@@ -25,6 +25,7 @@ import {
   getAccountSpendableBalance,
   type RestoreFootprintSignContext,
 } from './stellar';
+import { prepareWalletStyles } from './wallet-styles';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
 import {
@@ -33,6 +34,12 @@ import {
   walletConnectChainId,
   walletConnectMetadata,
 } from './wallet-connect';
+import {
+  STORAGE_KEYS,
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from './storage';
 
 /**
  * Wallet connection.
@@ -103,6 +110,8 @@ function ensureInit(): Promise<void> {
   if (initialised) return Promise.resolve();
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    // Before the kit's modules run: they look for this element on load (#508).
+    prepareWalletStyles();
     const [
       { StellarWalletsKit, Networks },
       { FREIGHTER_ID },
@@ -296,9 +305,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const savedWalletId = window.localStorage.getItem(
-          SELECTED_WALLET_ID_KEY,
-        );
+        const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
         if (savedWalletId === PASSKEY_WALLET_ID) {
           clearNetwork();
           return;
@@ -464,13 +471,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const savedWalletId = (() => {
-        try {
-          return window.localStorage.getItem(SELECTED_WALLET_ID_KEY);
-        } catch {
-          return null;
-        }
-      })();
+      const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
 
       if (savedWalletId === PASSKEY_WALLET_ID || address.startsWith('C')) {
         const { signWithPasskey } = await import('./passkey');
@@ -528,7 +529,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           network to continue.
         </div>
       )}
-      <div inert={networkMismatch} style={{ display: 'contents' }}>
+      <div inert={networkMismatch} className="contents">
         {children}
       </div>
     </WalletContext.Provider>

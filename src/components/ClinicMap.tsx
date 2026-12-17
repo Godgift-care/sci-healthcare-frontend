@@ -10,6 +10,7 @@ import { prefetchDetail } from '@/lib/detail-prefetch';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { providerLocation, type Provider, type ProviderLocation } from '@/lib/api';
 import { directionsLinks } from '@/lib/maps';
+import { MAP_ATTRIBUTION } from '@/lib/trusted-types';
 
 /**
  * Map of clinics that have published coordinates.
@@ -26,18 +27,6 @@ import { directionsLinks } from '@/lib/maps';
  */
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-/** Popups are raw HTML, so anything from the API is escaped first. */
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 type Located = { provider: Provider; location: ProviderLocation };
 
@@ -58,9 +47,15 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
       const L = await import('leaflet');
       if (cancelled || !containerRef.current) return;
 
-      map = L.map(containerRef.current, { scrollWheelZoom: false });
+      map = L.map(containerRef.current, {
+        scrollWheelZoom: false,
+        attributionControl: false,
+      });
       mapRef.current = map;
-      L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(
+      // Added by hand to leave out Leaflet's own prefix: the attribution is
+      // then one constant string, which is what Trusted Types allows (#508).
+      L.control.attribution({ prefix: false }).addTo(map);
+      L.tileLayer(TILE_URL, { attribution: MAP_ATTRIBUTION, maxZoom: 19 }).addTo(
         map,
       );
 
@@ -72,7 +67,16 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
       for (const { provider, location } of located) {
         bounds.extend([location.lat, location.lng]);
         const popup = document.createElement('div');
-        popup.innerHTML = `<strong>${escapeHtml(provider.name)}</strong><br>${escapeHtml(provider.country)}<br>`;
+        // Built as nodes, never as a string: the name and country come from
+        // the API, and Trusted Types refuses `innerHTML` for them (#508).
+        const name = document.createElement('strong');
+        name.textContent = provider.name;
+        popup.append(
+          name,
+          document.createElement('br'),
+          provider.country,
+          document.createElement('br'),
+        );
         const link = document.createElement('a');
         link.href = `/clinics/${encodeURIComponent(provider.address)}`;
         link.textContent = 'View clinic';

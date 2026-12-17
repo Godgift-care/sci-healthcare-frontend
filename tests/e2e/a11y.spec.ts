@@ -29,6 +29,7 @@ const ROUTES = [
   '/my',
   '/privacy',
   '/services',
+  '/settings',
   '/stats',
   '/status',
   // Dynamic routes exercised with fixture data so every route in src/app
@@ -42,6 +43,10 @@ const THEMES: Array<{ name: string; value: 'light' | 'dark' }> = [
   { name: 'light', value: 'light' },
   { name: 'dark', value: 'dark' },
 ];
+
+// A button fading between its disabled and enabled colours has neither
+// palette's contrast, so scan the page without transitions.
+test.use({ reducedMotion: 'reduce' });
 
 test.beforeEach(async ({ page }) => {
   await blockAnalytics(page);

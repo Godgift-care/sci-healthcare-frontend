@@ -25,6 +25,7 @@ const REACHABLE_ROUTES = [
   '/faq',
   '/status',
   '/privacy',
+  '/settings',
 ];
 
 test('the home page links every public route', async ({ page }) => {

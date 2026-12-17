@@ -15,6 +15,7 @@ import { MockModeNotice } from '@/components/MockModeNotice';
 import { ToastProvider } from '@/components/Toast';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SkipToContent } from '@/components/SkipToContent';
+import { WhatsNew } from '@/components/WhatsNew';
 import { WalletProvider } from '@/lib/wallet';
 import { config, isTestnet } from '@/lib/config';
 
@@ -116,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   wherever the user is looking (#80). */}
               <ToastProvider>
                 <ServiceWorkerRegistration />
+                <WhatsNew />
                 {children}
               </ToastProvider>
             </main>
@@ -128,11 +130,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     : 'No patient health information is stored on chain — vouchers reference a service category and an opaque beneficiary reference only.'}
                   <BuildVersion />
                 </p>
-                {/* Language choice for translated text (#5). */}
-                <LanguageSwitcher />
-                {/* Explicit analytics opt-out (#143); hidden when analytics
-                    is not configured at build time. */}
-                <AnalyticsToggle />
+                {/* Per-browser preferences, kept together so they wrap as
+                    one group rather than squeezing the footer links. */}
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+                  {/* Language choice for translated text (#5). */}
+                  <LanguageSwitcher />
+                  {/* Optional local-currency estimate beside USDC amounts
+                      (#132); off by default. */}
+                  <LocalCurrencySelect />
+                  {/* Explicit analytics opt-out (#143); hidden when analytics
+                      is not configured at build time. */}
+                  <AnalyticsToggle />
+                </div>
                 <nav aria-label="Footer navigation" className="flex flex-wrap gap-4 font-medium text-[var(--color-ink)]">
                   <Link href="/how-it-works" className="hover:text-[var(--color-brand)]">
                     How it works
@@ -145,6 +154,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </Link>
                   <Link href="/privacy" className="hover:text-[var(--color-brand)]">
                     Privacy
+                  </Link>
+                  <Link href="/settings" className="hover:text-[var(--color-brand)]">
+                    Settings
                   </Link>
                   <Link href="/faq" className="hover:text-[var(--color-brand)]">
                     FAQ
