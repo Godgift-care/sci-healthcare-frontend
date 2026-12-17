@@ -8,7 +8,12 @@ import {
   FUNDER,
   REFUNDABLE_VOUCHER,
 } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import {
+  hydrated,
+  mockBackend,
+  mockInvokes,
+  useMockWallet,
+} from './helpers';
 
 /**
  * #494 bulk import, #495 needs-attention inbox, #496 glossary tooltips and
@@ -39,6 +44,7 @@ test.describe('recipients import (#494)', () => {
       `CARD-3,not-a-clinic,101,`,
       `CARD-4,${CLINIC.address},999,`,
     ].join('\n');
+    await hydrated(page.getByLabel('Choose a file'));
     await page.getByLabel('Choose a file').setInputFiles({
       name: 'recipients.csv',
       mimeType: 'text/csv',
@@ -88,6 +94,7 @@ test.describe('recipients import (#494)', () => {
     page,
   }) => {
     await page.goto('/my/import');
+    await hydrated(page.getByLabel('Or paste CSV or JSON'));
     await page.getByLabel('Or paste CSV or JSON').fill(
       JSON.stringify([
         { patient: 'A', clinic: CLINIC.address, service: 101 },
@@ -165,6 +172,7 @@ test.describe('glossary tooltips (#496)', () => {
     await page.goto('/');
 
     const term = page.getByRole('button', { name: 'Escrow', exact: true });
+    await hydrated(term);
     await term.focus();
     const tooltip = page.getByRole('tooltip');
     await expect(tooltip).toBeVisible();
@@ -208,6 +216,7 @@ test.describe('help and troubleshooting (#497)', () => {
     }
 
     // The same sections follow the visitor's language (footer switcher).
+    await hydrated(page.locator('#language-select'));
     await page.locator('#language-select').selectOption('fr');
     await expect(
       page.getByRole('heading', { name: 'Pas assez de XLM' }),

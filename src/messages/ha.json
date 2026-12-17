@@ -812,31 +812,6 @@
         "waitingDisputeWindow": "An tabbatar da kulawa. Biyan yana sakuwa da zarar lokacin ƙalubale ya rufe.",
         "disputed": "Akwai ƙalubale a buɗe, don haka an daskare biyan har sai mai gudanarwa ya warware shi.",
         "releasePayment": "Takardar shaida da aka tabbatar tana shirye a ƙasa. Saki biyan don karɓar kuɗin."
-      },
-      "Claimed": {
-        "funder": "Asibitin ya tabbatar an bayar da kulawa kuma yana jiran dubawa.",
-        "clinic": "An aika buƙata. Tana jiran shaida daga amintaccen mai dubawa.",
-        "patient": "An karɓi kulawa a asibiti kuma ana aiki a kanta."
-      },
-      "Attested": {
-        "funder": "Mai dubawa mai zaman kansa ya tabbatar da kulawar kuma a shirye take don kammala biya.",
-        "clinic": "An tabbatar da sabis. Yanzu za a iya sakin kuɗi ga asibitin.",
-        "patient": "An tabbatar da kulawa kuma an kammala."
-      },
-      "Settled": {
-        "funder": "An saki biya ga asibitin.",
-        "clinic": "An saki biya zuwa walat ɗinka.",
-        "patient": "An kammala kulawa kuma an biya."
-      },
-      "Disputed": {
-        "funder": "An buɗe ƙalubale kuma an dakatar da biya har sai an warware shi.",
-        "clinic": "An buɗe ƙalubale kan wannan takardar shaida. An dakatar da biya har sai an warware shi.",
-        "patient": "Wannan takardar shaida tana da bincike a buɗe kuma an dakatar da ita."
-      },
-      "Refunded": {
-        "funder": "An mayar da kuɗin da ke cikin escrow zuwa walat ɗinka.",
-        "clinic": "An soke wannan takardar shaida ko an mayar wa mai biya kuɗinsa.",
-        "patient": "An soke wannan takardar shaida ko an mayar da kuɗin."
       }
     },
     "openInMaps": "Buɗe a taswira",
@@ -897,7 +872,34 @@
     "presenceCode": "Lambar kasancewar majiyyaci",
     "presenceCodeNote": "Wannan takardar shaida tana buƙatar lambar da majiyyaci ya kawo. Ba ta taɓa barin wannan na'urar ba.",
     "presenceRequired": "Shigar da lambar da majiyyaci ya kawo kafin neman biya.",
-    "presenceCodePlaceholder": "misali 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "presenceCodePlaceholder": "misali 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "statusExplanation": {
+      "Claimed": {
+        "funder": "Asibitin ya tabbatar an bayar da kulawa kuma yana jiran dubawa.",
+        "clinic": "An aika buƙata. Tana jiran shaida daga amintaccen mai dubawa.",
+        "patient": "An karɓi kulawa a asibiti kuma ana aiki a kanta."
+      },
+      "Attested": {
+        "funder": "Mai dubawa mai zaman kansa ya tabbatar da kulawar kuma a shirye take don kammala biya.",
+        "clinic": "An tabbatar da sabis. Yanzu za a iya sakin kuɗi ga asibitin.",
+        "patient": "An tabbatar da kulawa kuma an kammala."
+      },
+      "Settled": {
+        "funder": "An saki biya ga asibitin.",
+        "clinic": "An saki biya zuwa walat ɗinka.",
+        "patient": "An kammala kulawa kuma an biya."
+      },
+      "Disputed": {
+        "funder": "An buɗe ƙalubale kuma an dakatar da biya har sai an warware shi.",
+        "clinic": "An buɗe ƙalubale kan wannan takardar shaida. An dakatar da biya har sai an warware shi.",
+        "patient": "Wannan takardar shaida tana da bincike a buɗe kuma an dakatar da ita."
+      },
+      "Refunded": {
+        "funder": "An mayar da kuɗin da ke cikin escrow zuwa walat ɗinka.",
+        "clinic": "An soke wannan takardar shaida ko an mayar wa mai biya kuɗinsa.",
+        "patient": "An soke wannan takardar shaida ko an mayar da kuɗin."
+      }
+    }
   },
   "sponsor": {
     "title": "Masu ɗaukar nauyin ƙari",

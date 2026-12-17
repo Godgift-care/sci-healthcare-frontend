@@ -499,31 +499,6 @@
         "waitingDisputeWindow": "Care is confirmed. The payment releases once the dispute window closes.",
         "disputed": "A dispute is open, so the payment is frozen until an administrator resolves it.",
         "releasePayment": "A confirmed voucher is ready below. Release the payment to receive the money."
-      },
-      "Claimed": {
-        "funder": "The clinic has confirmed care was provided and is awaiting review.",
-        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
-        "patient": "Care has been received at the clinic and is being processed."
-      },
-      "Attested": {
-        "funder": "Care was verified by an independent reviewer and is ready to settle.",
-        "clinic": "Service verified. Funds can now be released to the clinic.",
-        "patient": "Care has been verified and completed."
-      },
-      "Settled": {
-        "funder": "Payment has been released to the clinic.",
-        "clinic": "Payment has been released to your wallet.",
-        "patient": "Care completed and payment settled."
-      },
-      "Disputed": {
-        "funder": "A dispute has been opened and payment is paused pending resolution.",
-        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
-        "patient": "This voucher has an open inquiry and is paused."
-      },
-      "Refunded": {
-        "funder": "Escrowed funds have been returned to your wallet.",
-        "clinic": "This voucher was cancelled or refunded to the funder.",
-        "patient": "This voucher was cancelled or refunded."
       }
     },
     "openInMaps": "Open in maps",
@@ -607,7 +582,59 @@
     "presenceCode": "Patient presence code",
     "presenceCodeNote": "This voucher needs the code the patient brought. It never leaves this device.",
     "presenceRequired": "Enter the code the patient brought before claiming.",
-    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "statusExplanation": {
+      "Funded": {
+        "funder": "Payment is held safely in escrow until care is provided.",
+        "clinic": "Funds are reserved in escrow. Deliver care and submit a claim to receive payment.",
+        "patient": "Care is covered and waiting. Show this voucher at the clinic to receive care."
+      },
+      "Claimed": {
+        "funder": "The clinic has confirmed care was provided and is awaiting review.",
+        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
+        "patient": "Care has been received at the clinic and is being processed."
+      },
+      "Attested": {
+        "funder": "Care was verified by an independent reviewer and is ready to settle.",
+        "clinic": "Service verified. Funds can now be released to the clinic.",
+        "patient": "Care has been verified and completed."
+      },
+      "Settled": {
+        "funder": "Payment has been released to the clinic.",
+        "clinic": "Payment has been released to your wallet.",
+        "patient": "Care completed and payment settled."
+      },
+      "Disputed": {
+        "funder": "A dispute has been opened and payment is paused pending resolution.",
+        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
+        "patient": "This voucher has an open inquiry and is paused."
+      },
+      "Refunded": {
+        "funder": "Escrowed funds have been returned to your wallet.",
+        "clinic": "This voucher was cancelled or refunded to the funder.",
+        "patient": "This voucher was cancelled or refunded."
+      }
+    },
+    "redirect": {
+      "action": "Use at a different clinic",
+      "choose": "Choose a clinic",
+      "confirm": "Move voucher",
+      "confirmIntro": "{clinic} will receive {price} and the voucher keeps its escrow of {amount}. Check the clinic and price before signing.",
+      "empty": "No other clinic currently offers this service at or below {amount}.",
+      "intro": "Only active clinics that offer this service at or below {amount} are listed.",
+      "loading": "Finding clinics…",
+      "moving": "Moving…",
+      "option": "{clinic} · {price}",
+      "success": "Voucher moved to {clinic}.",
+      "title": "Move voucher #{id}"
+    },
+    "staffNote": "Staff note",
+    "staffNoteAdd": "Add note",
+    "staffNoteClear": "Clear note",
+    "staffNoteEdit": "Edit note",
+    "staffNoteNote": "Kept on this device only. Not shared or backed up.",
+    "staffNotePlaceholder": "Patient called, coming Tuesday",
+    "staffNoteSave": "Save note"
   },
   "sponsor": {
     "title": "Matching sponsors",
@@ -669,6 +696,41 @@
     "updatedAt": "Last indexed",
     "loadingError": "Could not load governance data. The indexer may be unavailable.",
     "contract": "Contract"
+  },
+  "localCurrency": {
+    "select": "Local currency estimate",
+    "off": "Local currency: off",
+    "estimate": "≈ {amount} est.",
+    "estimateRange": "≈ {min}–{max} est.",
+    "tooltip": "Estimate at the exchange rate of {date}. You pay and the clinic receives the USDC amount.",
+    "help": "Show an approximate local-currency amount next to USDC. USDC is still the amount charged."
+  },
+  "my": {
+    "exportSelected": "Download selected CSV",
+    "refundAll": "Refund all ({count})",
+    "refundFailedSummary": "Failed to refund {count} voucher(s):",
+    "refundProgress": "{current} of {total}",
+    "refundSelected": "Refund selected ({count})",
+    "refundedSummary": "Refunded {count} voucher(s) successfully:",
+    "refundingCount": "Refunding {current}/{total}…",
+    "refundingVoucher": "Refunding voucher #{id}…",
+    "selectAllVisible": "Select all on this page ({count})",
+    "selectVoucher": "Select voucher #{id}",
+    "selectedCount": "{count} selected"
+  },
+  "offlineQueue": {
+    "discard": "Discard",
+    "expired": "A queued claim expired before it could be submitted, so it was discarded. Nothing was sent to the clinic; claim the voucher again if the patient is still at the desk.",
+    "expiredTitle": "Queued claim discarded",
+    "failed": "Not submitted: {error}",
+    "note": "These claims were signed on this device and will be submitted automatically when the connection returns.",
+    "queuedStatus": "Queued",
+    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns.",
+    "submitNow": "Submit now",
+    "submitting": "Submitting…",
+    "title": "Waiting to submit",
+    "validUntil": "Valid until {time}",
+    "voucher": "Voucher #{id}"
   },
   "glossary": {
     "title": "Glossary",

@@ -81,6 +81,9 @@ jobs:
       NEXT_PUBLIC_SEP24_ANCHORS: '[{"name":"Test clinic anchor","domain":"anchor.example","countries":["NG"],"assetCode":"USDC","assetIssuer":"GCKX5KAFVF7GLFZ3JWQGJ4F62RYYZU67PI3TACBGKVPJ73JELMI3L4KR"}]'
       NEXT_PUBLIC_PLAUSIBLE_DOMAIN: test.sci-healthcare.example
       NEXT_PUBLIC_SENTRY_DSN: https://localhost@sentry.example.com/42
+      # The visual job compares this build: keep the footer's commit label the
+      # same on every commit, as playwright.config.ts does for local builds.
+      VERCEL_GIT_COMMIT_SHA: '0123456789abcdef0123456789abcdef01234567'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -123,6 +126,7 @@ jobs:
 
   lighthouse:
     name: lighthouse
+    needs: build
     runs-on: ubuntu-24.04
     # Same build-time env as the build job; the app is measured as built.
     env:
@@ -157,6 +161,7 @@ jobs:
 
   visual:
     name: visual
+    needs: build
     runs-on: ubuntu-24.04
     env:
       PLAYWRIGHT_USE_BUILD_ARTIFACT: 'true'
@@ -167,6 +172,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: next-build
+          path: .next
       - name: Get Playwright version
         id: playwright-version
         run: |
@@ -186,9 +195,8 @@ jobs:
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      # The web server builds the app itself (see playwright.config.ts), so
-      # this compares screenshots with the backend mocked and the clock
-      # frozen. After an intentional UI change, run
+      # This compares the shared build job's output (see playwright.config.ts)
+      # with the backend mocked and the clock frozen. After an intentional UI change, run
       # `npm run test:visual:update` locally and commit the new snapshots.
       - run: npm run test:visual
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -266,11 +274,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit firefox
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install-deps chromium webkit firefox
       # The web server builds the app itself (see playwright.config.ts).
       # Each flow runs against a mocked API with a mock wallet and mock RPC
       # (see src/lib/e2e-seam.ts): no testnet, indexer or wallet needed.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
