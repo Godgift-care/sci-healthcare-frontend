@@ -1284,12 +1284,17 @@ export default function ClinicPage({
                   </span>
                 )}
               </div>
-              {currentQuote && (
-                <span className="mt-1 block text-xs text-[var(--color-ink-soft)]">
-                  Clinic receives ${formatUsdc(currentQuote.net)} after a $
-                  {formatUsdc(currentQuote.fee)} protocol fee. Refunds are free.
-                </span>
-              )}
+              {/* The quote arrives a moment after the form. Its two lines are
+                  kept free so the fund button does not move under a click. */}
+              <span className="mt-1 block min-h-8 text-xs text-[var(--color-ink-soft)]">
+                {currentQuote && (
+                  <>
+                    Clinic receives ${formatUsdc(currentQuote.net)} after a $
+                    {formatUsdc(currentQuote.fee)} protocol fee. Refunds are
+                    free.
+                  </>
+                )}
+              </span>
               <span
                 role="status"
                 className="mt-1 block text-xs text-[var(--color-ink-soft)]"
