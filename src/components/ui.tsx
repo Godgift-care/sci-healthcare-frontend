@@ -7,6 +7,9 @@ import { createPortal } from 'react-dom';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import type { VoucherStatus } from '@/lib/api';
 import { getStatusExplanationKey, type VoucherRole } from '@/lib/timeline';
+import { troubleshootingTopic } from '@/lib/troubleshooting';
+
+import { HelpLink } from './HelpLink';
 
 export function Card({
   children,
@@ -92,7 +95,7 @@ export function Field({
   label,
   children,
 }: {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -117,6 +120,12 @@ export function Alert({
     info: 'border-blue-200 bg-blue-50 text-blue-800',
     success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   }[kind];
+  // A plain-text failure the help page explains (no wallet, low XLM, a
+  // declined signature, the API down…) links to its remedy (#497).
+  const helpTopic =
+    kind === 'error' && typeof children === 'string'
+      ? troubleshootingTopic(children)
+      : null;
   return (
     <div
       // Failures interrupt (`alert`); information and confirmations wait for a
@@ -125,6 +134,12 @@ export function Alert({
       className={`rounded-lg border px-4 py-3 text-sm ${styles}`}
     >
       {children}
+      {helpTopic && (
+        <>
+          {' '}
+          <HelpLink topic={helpTopic} />
+        </>
+      )}
     </div>
   );
 }
@@ -176,7 +191,15 @@ export function ExplorerLink( { href, children }: { href: string; children: Reac
   );
 }
 
-export function NavLink( { href, children }: { href: string; children: ReactNode }) {
+export function NavLink({
+  href,
+  children,
+  compact = false,
+}: {
+  href: string;
+  children: ReactNode;
+  compact?: boolean;
+}) {
   return (
     <Link
       href={href}
@@ -214,6 +237,13 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<Element | null>(null);
+  // Callers pass an inline handler, new on every render. Were it a dependency
+  // of the effect below, each keystroke in a field inside the dialog would
+  // run it again and move focus out of that field.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -226,7 +256,7 @@ export function Modal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !dialog) return;
@@ -259,7 +289,7 @@ export function Modal({
         previousFocus.current.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   if (typeof document === 'undefined') return null;

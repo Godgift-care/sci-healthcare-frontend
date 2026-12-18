@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import type { MockRpcCall } from '@/lib/e2e-seam';
 
@@ -86,6 +86,8 @@ export type BackendState = {
   ready?: Record<string, unknown>;
   /** `GET /version` (#168). */
   version?: Record<string, unknown>;
+  /** `GET /governance` contract-governance snapshot. */
+  governance?: Record<string, unknown>;
   /**
    * `GET /services` service catalogue. Each item is a `ServiceCatalogueItem`
    * with `code`, `labels`, `clinicCount`, `minPrice`/`maxPrice` and an
@@ -98,6 +100,24 @@ export type BackendState = {
    */
   serviceByCode?: Record<string, Record<string, unknown>>;
 };
+
+/**
+ * Waits until React has taken over an element of the server-rendered page.
+ *
+ * `goto` resolves at the load event, which on a slow runner comes before
+ * hydration. Text typed into a controlled field in between is lost, and so is
+ * anything a test sets that hydration also writes.
+ */
+export async function hydrated(locator: Locator): Promise<void> {
+  await locator.evaluate(async (element) => {
+    while (!Object.keys(element).some((key) => key.startsWith('__reactProps$')))
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    // Attached during the render; let the commit and its effects finish.
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => setTimeout(resolve, 50)),
+    );
+  });
+}
 
 export async function mockBackend(
   page: Page,
@@ -310,6 +330,7 @@ export async function mockBackend(
         return json({ message: 'Not found' }, 404);
       }
       if (parts.length === 2) {
+        const voucherId = parts[1]!;
         const converge = state.voucherConverges;
         if (converge) {
           const seen = (readsByVoucher.get(voucherId) ?? 0) + 1;
@@ -326,7 +347,7 @@ export async function mockBackend(
             }
           }
         }
-        const v = state.voucherById?.[parts[1]];
+        const v = state.voucherById?.[voucherId];
         if (v) return json(v);
         return json({ message: 'Not found' }, 404);
       }

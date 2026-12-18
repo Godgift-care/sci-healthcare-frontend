@@ -6,5 +6,23 @@
   "voucher.history": "Tarihi",
   "common.loading": "Ana lodawa...",
   "common.error": "An sami kuskure.",
-  "clinic.desk": "Ofishin asibiti"
+  "clinic.desk": "Ofishin asibiti",
+  "nav": {
+    "help": "Taimako",
+    "inbox": "Abubuwan da ke jira",
+    "import": "Biya daga jeri",
+    "inboxAllRoles": "Duba duk abin da ke jiran wannan walat."
+  },
+  "common": {
+    "howToFix": "Yadda za a gyara wannan"
+  },
+  "components": {
+    "commandPalette": {
+      "pages": {
+        "help": "Gyara matsalolin walat da ma'amaloli",
+        "inbox": "Abin da ke bukatar kulawarka",
+        "import": "Biya takardun shaida daga fayil na CSV ko JSON"
+      }
+    }
+  }
 }
