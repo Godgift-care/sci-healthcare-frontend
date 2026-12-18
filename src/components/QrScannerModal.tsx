@@ -357,7 +357,9 @@ export function QrScannerModal({
     <Modal open={open} onClose={onClose} title={t('scanner.title')}>
       <div className="space-y-4">
         <p className="text-xs text-[var(--color-ink-soft)]">
-          {inBatch ? t('scanner.batchInstructions') : t('scanner.instructions')}
+          {inBatch
+            ? t('scanDesk.batchInstructions')
+            : t('scanner.instructions')}
         </p>
 
         {batch && (
@@ -372,9 +374,9 @@ export function QrScannerModal({
               className="mt-0.5"
             />
             <span>
-              <span className="font-medium">{t('scanner.batchToggle')}</span>{' '}
+              <span className="font-medium">{t('scanDesk.batchToggle')}</span>{' '}
               <span className="text-[var(--color-ink-soft)]">
-                {t('scanner.batchToggleHint')}
+                {t('scanDesk.batchToggleHint')}
               </span>
             </span>
           </label>
@@ -416,7 +418,7 @@ export function QrScannerModal({
             className="min-h-4 text-xs font-medium"
           >
             {feedback &&
-              t(`scanner.batch.${feedback.result}`, {
+              t(`scanDesk.batch.${feedback.result}`, {
                 id: feedback.voucherId,
                 max: SCAN_BATCH_LIMIT,
               })}
@@ -454,7 +456,7 @@ export function QrScannerModal({
             htmlFor="manual-presence-code"
             className="block text-xs font-medium text-[var(--color-ink-soft)]"
           >
-            {t('scanner.manualCodePrompt')}
+            {t('scanDesk.manualCodePrompt')}
           </label>
           <div className="flex gap-2">
             <input
@@ -477,7 +479,7 @@ export function QrScannerModal({
               disabled={!manualInput.trim()}
               className="px-3 text-xs"
             >
-              {inBatch ? t('scanner.addToBatch') : t('scanner.open')}
+              {inBatch ? t('scanDesk.addToBatch') : t('scanner.open')}
             </Button>
           </div>
           {manualError && (
@@ -487,8 +489,8 @@ export function QrScannerModal({
               className="text-xs text-[var(--color-danger)]"
             >
               {manualError.error === 'voucher'
-                ? t('scanner.invalidVoucher')
-                : t('scanner.invalidPresenceCode')}
+                ? t('scanDesk.invalidVoucher')
+                : t('scanDesk.invalidPresenceCode')}
             </p>
           )}
         </form>
@@ -496,12 +498,12 @@ export function QrScannerModal({
         {inBatch && (
           <div className="space-y-2 border-t border-[var(--color-line)] pt-2">
             <p className="text-xs font-medium text-[var(--color-ink-soft)]">
-              {t('scanner.batchCount', { count: batchIds.length })}
+              {t('scanDesk.batchCount', { count: batchIds.length })}
             </p>
             {batchIds.length > 0 && (
               <ul
                 className="flex flex-wrap gap-1.5"
-                aria-label={t('scanner.batchListLabel')}
+                aria-label={t('scanDesk.batchListLabel')}
               >
                 {batchIds.map((id) => (
                   <li
@@ -512,7 +514,7 @@ export function QrScannerModal({
                     <button
                       type="button"
                       onClick={() => batch.onRemove(id)}
-                      aria-label={t('scanner.removeFromBatch', { id })}
+                      aria-label={t('scanDesk.removeFromBatch', { id })}
                       className="rounded-full px-1 leading-none text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]"
                     >
                       ×
@@ -526,7 +528,7 @@ export function QrScannerModal({
               disabled={batchIds.length === 0}
               className="w-full text-xs"
             >
-              {t('scanner.reviewBatch', { count: batchIds.length })}
+              {t('scanDesk.reviewBatch', { count: batchIds.length })}
             </Button>
           </div>
         )}

@@ -93,7 +93,7 @@ export function ClinicScanControl() {
         <span>{t('clinic.scanVoucherQr')}</span>
         {ids.length > 0 && (
           <span className="rounded-full bg-[var(--color-canvas)] px-1.5 py-0.5 text-[11px] tabular-nums">
-            {t('clinic.scanBatch.queuedBadge', { count: ids.length })}
+            {t('scanDesk.review.queuedBadge', { count: ids.length })}
           </span>
         )}
       </Button>
@@ -129,18 +129,18 @@ export function ScannedBatchReview({
           tabIndex={-1}
           className="text-lg font-semibold outline-none"
         >
-          {t('clinic.scanBatch.title', { count: ids.length })}
+          {t('scanDesk.review.title', { count: ids.length })}
         </h2>
         <Button
           variant="ghost"
           className="px-3 py-1.5 text-xs"
           onClick={scanBatch.clear}
         >
-          {t('clinic.scanBatch.clear')}
+          {t('scanDesk.review.clear')}
         </Button>
       </div>
       <p className="text-xs text-[var(--color-ink-soft)]">
-        {t('clinic.scanBatch.hint')}
+        {t('scanDesk.review.hint')}
       </p>
       <div className="space-y-3">
         {ids.map((id) => (
@@ -175,21 +175,21 @@ function ScannedVoucherItem({
           <span className="mono font-medium">#{id}</span>
           {hasPresenceCode && (
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800">
-              {t('clinic.scanBatch.presenceCaptured')}
+              {t('scanDesk.review.presenceCaptured')}
             </span>
           )}
         </span>
         <button
           type="button"
           onClick={() => scanBatch.remove(id)}
-          aria-label={t('scanner.removeFromBatch', { id })}
+          aria-label={t('scanDesk.removeFromBatch', { id })}
           className="font-medium text-[var(--color-ink-soft)] underline underline-offset-2 hover:text-[var(--color-ink)] hover:no-underline"
         >
-          {t('clinic.scanBatch.remove')}
+          {t('scanDesk.review.remove')}
         </button>
       </div>
       {otherClinic && (
-        <Alert kind="info">{t('clinic.scanBatch.otherClinic')}</Alert>
+        <Alert kind="info">{t('scanDesk.review.otherClinic')}</Alert>
       )}
       {voucher ? (
         <VoucherRow
@@ -200,10 +200,10 @@ function ScannedVoucherItem({
           staffNote
         />
       ) : error && !isLoading ? (
-        <Alert>{t('clinic.scanBatch.loadFailed', { id })}</Alert>
+        <Alert>{t('scanDesk.review.loadFailed', { id })}</Alert>
       ) : (
         <Card className="p-4 text-xs text-[var(--color-ink-soft)]">
-          {t('clinic.scanBatch.loading', { id })}
+          {t('scanDesk.review.loading', { id })}
         </Card>
       )}
     </div>
