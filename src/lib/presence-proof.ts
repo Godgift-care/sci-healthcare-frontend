@@ -12,7 +12,6 @@
 
 const SECRET_BYTES = 16;
 const SECRET_STORAGE_PREFIX = 'sci-presence-secret:';
-const SCANNED_STORAGE_PREFIX = 'sci-presence-code:';
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -91,29 +90,21 @@ export function getPresenceSecret(voucherId: string): string | null {
 }
 
 /**
- * Keep a code scanned from a patient's pass for the claim screen. Session
- * storage, not a URL: the secret must not appear in addresses or logs.
+ * Codes scanned or typed at the desk, by voucher id. Memory only: the code is
+ * the patient's secret and the desk is often a shared computer, so it is never
+ * written to browser storage or a URL. It survives moving between pages; after
+ * a reload the clerk scans the pass again.
  */
+const scannedCodes = new Map<string, string>();
+
+/** Keep a code from a patient's pass for the claim screen. */
 export function saveScannedPresenceCode(
   voucherId: string,
   secret: string,
 ): void {
-  try {
-    window.sessionStorage.setItem(
-      `${SCANNED_STORAGE_PREFIX}${voucherId}`,
-      secret,
-    );
-  } catch {
-    // Storage disabled; the clerk can type the code instead.
-  }
+  scannedCodes.set(voucherId, secret);
 }
 
 export function getScannedPresenceCode(voucherId: string): string | null {
-  try {
-    return window.sessionStorage.getItem(
-      `${SCANNED_STORAGE_PREFIX}${voucherId}`,
-    );
-  } catch {
-    return null;
-  }
+  return scannedCodes.get(voucherId) ?? null;
 }

@@ -95,6 +95,10 @@ describe('manual entry at the clinic desk (#490)', () => {
 
     expect(push).toHaveBeenCalledWith('/vouchers/42');
     expect(getScannedPresenceCode('42')).toBe(CODE);
+    // The patient's secret stays in memory, never in browser storage.
+    for (const storage of [window.sessionStorage, window.localStorage]) {
+      expect(JSON.stringify({ ...storage })).not.toContain(CODE);
+    }
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

@@ -39,9 +39,12 @@ test('a typed voucher and presence code open the voucher', async ({ page }) => {
   await code.fill(CODE);
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(page).toHaveURL(/\/vouchers\/21$/);
+  // The code is the patient's secret: it must not reach browser storage.
   expect(
-    await page.evaluate(() => sessionStorage.getItem('sci-presence-code:21')),
-  ).toBe(CODE);
+    await page.evaluate(() =>
+      JSON.stringify([{ ...sessionStorage }, { ...localStorage }]),
+    ),
+  ).not.toContain(CODE);
 });
 
 test('batch mode queues vouchers and reviews them with their actions', async ({

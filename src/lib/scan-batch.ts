@@ -6,8 +6,8 @@ import { useSyncExternalStore } from 'react';
  * A busy desk scans several patients' vouchers in a row and acts on them
  * afterwards. The batch is only a list of voucher ids, kept in session
  * storage so it survives opening a voucher and coming back. Presence codes are
- * not stored here: they go through `saveScannedPresenceCode`, which already
- * keeps them per voucher and out of URLs.
+ * not stored here: they go through `saveScannedPresenceCode`, which keeps them
+ * in memory only, so a reload keeps the batch but not the codes.
  */
 
 /** Large enough for a morning queue, small enough to review on one screen. */

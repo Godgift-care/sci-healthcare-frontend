@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   generatePresenceSecret,
+  getScannedPresenceCode,
   normalisePresenceCode,
   parsePresenceQrPayload,
   presenceCommitment,
   presenceQrPayload,
+  saveScannedPresenceCode,
 } from './presence-proof';
 
 describe('presence proof', () => {
@@ -57,5 +59,13 @@ describe('presence proof', () => {
     expect(
       normalisePresenceCode('1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6g'),
     ).toBeNull();
+  });
+
+  it('keeps a scanned code per voucher for the claim screen', () => {
+    const code = generatePresenceSecret();
+    expect(getScannedPresenceCode('42')).toBeNull();
+    saveScannedPresenceCode('42', code);
+    expect(getScannedPresenceCode('42')).toBe(code);
+    expect(getScannedPresenceCode('43')).toBeNull();
   });
 });
