@@ -31,9 +31,8 @@ export async function presenceCommitment(secretHex: string): Promise<string> {
   if (!/^[0-9a-fA-F]+$/.test(clean) || clean.length === 0) {
     throw new Error('Presence secret must be hexadecimal');
   }
-  const bytes = Uint8Array.from(
-    clean.match(/.{2}/g) ?? [],
-    (pair) => parseInt(pair, 16),
+  const bytes = Uint8Array.from(clean.match(/.{2}/g) ?? [], (pair) =>
+    parseInt(pair, 16),
   );
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return toHex(new Uint8Array(digest));
@@ -45,6 +44,22 @@ export async function presenceCommitment(secretHex: string): Promise<string> {
  */
 export function presenceQrPayload(voucherId: string, secret: string): string {
   return `sci-healthcare:presence:${voucherId}:${secret}`;
+}
+
+/** Hex characters in a presence code as this app generates it. */
+export const PRESENCE_CODE_LENGTH = SECRET_BYTES * 2;
+
+/**
+ * A presence code typed at the desk (#490), normalised to the form a scanned
+ * pass carries: lowercase hex, without the spaces or dashes a clerk may add
+ * while copying it off a printed pass. Null unless it is exactly the length
+ * this app generates, so a dropped or doubled character is caught at the desk
+ * rather than by a failed claim.
+ */
+export function normalisePresenceCode(input: string): string | null {
+  const clean = input.replace(/[\s-]/g, '').replace(/^0x/i, '').toLowerCase();
+  if (clean.length !== PRESENCE_CODE_LENGTH) return null;
+  return /^[0-9a-f]+$/.test(clean) ? clean : null;
 }
 
 /** Parses a presence payload scanned at the clinic desk. */
@@ -79,9 +94,15 @@ export function getPresenceSecret(voucherId: string): string | null {
  * Keep a code scanned from a patient's pass for the claim screen. Session
  * storage, not a URL: the secret must not appear in addresses or logs.
  */
-export function saveScannedPresenceCode(voucherId: string, secret: string): void {
+export function saveScannedPresenceCode(
+  voucherId: string,
+  secret: string,
+): void {
   try {
-    window.sessionStorage.setItem(`${SCANNED_STORAGE_PREFIX}${voucherId}`, secret);
+    window.sessionStorage.setItem(
+      `${SCANNED_STORAGE_PREFIX}${voucherId}`,
+      secret,
+    );
   } catch {
     // Storage disabled; the clerk can type the code instead.
   }
@@ -89,7 +110,9 @@ export function saveScannedPresenceCode(voucherId: string, secret: string): void
 
 export function getScannedPresenceCode(voucherId: string): string | null {
   try {
-    return window.sessionStorage.getItem(`${SCANNED_STORAGE_PREFIX}${voucherId}`);
+    return window.sessionStorage.getItem(
+      `${SCANNED_STORAGE_PREFIX}${voucherId}`,
+    );
   } catch {
     return null;
   }
