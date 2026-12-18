@@ -355,7 +355,9 @@ export function QrScannerModal({
 
   return (
     <Modal open={open} onClose={onClose} title={t('scanner.title')}>
-      <div className="space-y-4">
+      {/* Scrolls on a small phone, where the camera, the form and the batch do
+          not fit at once. The side padding keeps focus rings from clipping. */}
+      <div className="-mx-1 max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto px-1 pb-1">
         <p className="text-xs text-[var(--color-ink-soft)]">
           {inBatch
             ? t('scanDesk.batchInstructions')
