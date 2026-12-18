@@ -13,9 +13,11 @@ import {
   parseCountry,
 } from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
+import type { PresetFilters } from '@/lib/filter-presets';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
 import { DemoTour } from '@/components/DemoTour';
+import { FilterPresets } from '@/components/FilterPresets';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -185,6 +187,15 @@ export default function HomePage() {
     });
   }
 
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['q', 'country']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
+    });
+  }
+
   function clearFilters() {
     writeParams((params) => {
       params.delete('q');
@@ -340,6 +351,12 @@ export default function HomePage() {
             </select>
           </label>
         </div>
+
+        <FilterPresets
+          scope="directory"
+          current={Object.fromEntries(searchParams)}
+          onApply={applyPreset}
+        />
 
         {lowBandwidth && (
           <p className="text-xs text-[var(--color-ink-soft)]">

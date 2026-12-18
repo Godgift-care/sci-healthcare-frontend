@@ -15,6 +15,7 @@ import {
   serialisePatientBackup,
 } from '@/lib/beneficiary';
 import { humaniseError } from '@/lib/errors';
+import type { PresetFilters } from '@/lib/filter-presets';
 import { buildReceiptCsvRows, buildVoucherCsvRows, downloadCsv } from '@/lib/csv';
 import { getStaffNotes } from '@/lib/staff-notes';
 import { invalidateVouchers, useLiveUpdates, useProviders, useReceipts, useVouchers } from '@/lib/hooks';
@@ -34,6 +35,7 @@ import { groupVouchersByPatient } from '@/lib/voucher-groups';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
+import { FilterPresets } from '@/components/FilterPresets';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { TestUsdc } from '@/components/TestUsdc';
 import {
@@ -212,6 +214,15 @@ export default function MyPage() {
     writeParams((params) => {
       if (!value || (key === 'sort' && value === DEFAULT_SORT)) params.delete(key);
       else params.set(key, value);
+    });
+  }
+
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['status', 'clinic', 'sort']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
     });
   }
 
@@ -729,6 +740,11 @@ export default function MyPage() {
                 </Button>
               )}
             </div>
+            <FilterPresets
+              scope="my-vouchers"
+              current={Object.fromEntries(searchParams)}
+              onApply={applyPreset}
+            />
           </Card>
         )}
         {funded.length > 0 && visible.length === 0 && (

@@ -36,9 +36,11 @@ import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
 import {
   ClinicEarningsSection,
+  ClinicScanControl,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
   ClinicVoucherQueueSection,
+  ScannedBatchReview,
   STANDING_TEXT,
   useClinicDesk,
 } from '@/components/clinic-desk';
@@ -377,40 +379,11 @@ export default function ClinicDeskPage() {
           )}
         </div>
         <div>
-          <Button
-            variant="ghost"
-            onClick={() => d.setScannerOpen(true)}
-            className="flex items-center gap-1.5"
-            aria-label="Scan voucher QR code"
-          >
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            <span>{d.t('clinic.scanVoucherQr')}</span>
-          </Button>
+          <ClinicScanControl />
         </div>
       </div>
 
-      <QrScannerModal
-        open={d.scannerOpen}
-        onClose={() => d.setScannerOpen(false)}
-        onScan={(voucherId) => {
-          d.setScannerOpen(false);
-          d.router.push(`/vouchers/${voucherId}`);
-        }}
-      />
+      <ScannedBatchReview />
 
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist

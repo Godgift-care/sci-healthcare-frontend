@@ -17,6 +17,7 @@ a story that throws or introduces an accessibility violation fails
 | `Skeleton.tsx`                                                                                   | `Skeleton.stories.tsx`   | base block, list rows, cards                  |
 | `VoucherRow.tsx`                                                                                 | `VoucherRow.stories.tsx` | the statuses a row can show                   |
 | `TestUsdc.tsx`                                                                                   | `TestUsdc.stories.tsx`   | the testnet faucet panel                      |
+| `FilterPresets.tsx`                                                                              | `FilterPresets.stories.tsx`| filters in use, not saved yet                 |
 
 ## Components without stories, and why
 
