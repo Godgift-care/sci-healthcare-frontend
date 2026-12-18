@@ -173,7 +173,10 @@ test.describe('glossary tooltips (#496)', () => {
     await mockBackend(page, { provider: CLINIC });
     await page.goto('/');
 
-    const term = page.getByRole('button', { name: 'Escrow', exact: true });
+    const term = page.getByRole('button', {
+      name: 'Escrow (Funders)',
+      exact: true,
+    });
     await hydrated(term);
     await term.focus();
     const tooltip = page.getByRole('tooltip');
