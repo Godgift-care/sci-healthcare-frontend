@@ -170,9 +170,10 @@ export function PatientCareHistory() {
       try {
         const { BrowserQRCodeReader } = await import('@zxing/browser');
         if (cancelled) return;
-        const devices = await BrowserQRCodeReader.listVideoInputDevices();
+        const devices = await navigator.mediaDevices?.enumerateDevices() ?? [];
         if (cancelled) return;
-        if (devices.length === 0) {
+        const cameras = devices.filter((device) => device.kind === 'videoinput');
+        if (cameras.length === 0) {
           throw new Error('No camera is available on this device.');
         }
 
@@ -194,7 +195,7 @@ export function PatientCareHistory() {
         await cameraElement.play();
 
         controls = await reader.decodeFromVideoDevice(
-          devices[0]?.deviceId,
+          cameras[0]?.deviceId,
           cameraElement,
           async (result, err) => {
             if (cancelled) return;

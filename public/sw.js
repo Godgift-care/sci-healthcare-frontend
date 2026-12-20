@@ -319,38 +319,12 @@ async function cacheFirst(request) {
 
 /** Stale-while-revalidate for public API responses (#343). */
 async function staleWhileRevalidateApi(request) {
-  const cache = await caches.open(API_CACHE);
-  const cached = await cache.match(request);
-
-  const fetchPromise = fetch(request)
-    .then(async (response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        const headers = new Headers(copy.headers);
-        headers.set('sw-cached-at', Date.now().toString());
-        const responseToCache = new Response(await copy.blob(), {
-          status: copy.status,
-          statusText: copy.statusText,
-          headers,
-        });
-        await cache.put(request, responseToCache);
-      }
-      return response;
-    })
-    .catch(() => cached || new Response(JSON.stringify({ error: 'Network unavailable' }), {
+  try {
+    return await fetch(request);
+  } catch {
+    return new Response(JSON.stringify({ error: 'Network unavailable' }), {
       status: 503,
       headers: { 'content-type': 'application/json' },
-    }));
-
-  if (cached) {
-    const cachedAt = Number(cached.headers.get('sw-cached-at') || 0);
-    const isFresh = Date.now() - cachedAt < API_CACHE_MAX_AGE_MS;
-    if (isFresh) {
-      // Revalidate in background
-      fetchPromise.catch(() => undefined);
-      return cached;
-    }
+    });
   }
-
-  return fetchPromise;
 }
