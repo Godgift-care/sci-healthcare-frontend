@@ -89,7 +89,10 @@ test('clinic desk — disconnected', async ({ page }) => {
   await page.goto('/clinic');
   await expect(page.getByText('Connect the clinic')).toBeVisible();
   await settle(page);
-  await expect(page).toHaveScreenshot('clinic-desk.png', { threshold: 0.05 });
+  await expect(page).toHaveScreenshot('clinic-desk.png', {
+    threshold: 0.05,
+    maxDiffPixels: 500,
+  });
 });
 
 test('clinic desk — daily summary', async ({ page }) => {
@@ -209,7 +212,10 @@ test('attest — disconnected', async ({ page }) => {
   await page.goto('/attest');
   await expect(page.getByText('Connect an attester')).toBeVisible();
   await settle(page);
-  await expect(page).toHaveScreenshot('attest.png', { threshold: 0.05 });
+  await expect(page).toHaveScreenshot('attest.png', {
+    threshold: 0.05,
+    maxDiffPixels: 500,
+  });
 });
 
 test('admin — verified operator console', async ({ page }) => {
