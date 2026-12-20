@@ -187,11 +187,7 @@ jobs:
           restore-keys: |
             playwright-${{ runner.os }}-
       - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
       # This compares the shared build job's output (see playwright.config.ts)
       # with the backend mocked and the clock frozen. After an intentional UI change, run
       # `npm run test:visual:update` locally and commit the new snapshots.
@@ -267,11 +263,7 @@ jobs:
           restore-keys: |
             playwright-${{ runner.os }}-
       - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium webkit firefox
-      - name: Install Playwright OS dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit firefox
       # The web server builds the app itself (see playwright.config.ts).
       # Each flow runs against a mocked API with a mock wallet and mock RPC
       # (see src/lib/e2e-seam.ts): no testnet, indexer or wallet needed.
