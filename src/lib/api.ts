@@ -248,6 +248,38 @@ export const api = {
 
   vouchers: (params: ListVouchersParams) => client.vouchers(params),
 
+  /** Every voucher funded by an account, across all list-route pages. */
+  funderVouchers: async (address: string): Promise<Voucher[]> => {
+    const pageSize = 100;
+    const all: Voucher[] = [];
+    const seen = new Set<string>();
+    let offset = 0;
+
+    for (;;) {
+      const page = await client.vouchers({
+        funder: address,
+        limit: pageSize,
+        offset,
+      });
+      const countBeforePage = all.length;
+      for (const voucher of page.vouchers) {
+        if (seen.has(voucher.id)) continue;
+        seen.add(voucher.id);
+        all.push(voucher);
+      }
+
+      offset += page.vouchers.length;
+      if (
+        page.vouchers.length === 0 ||
+        all.length === countBeforePage ||
+        page.vouchers.length < pageSize ||
+        (typeof page.total === 'number' && offset >= page.total)
+      ) {
+        return all;
+      }
+    }
+  },
+
   /**
    * Every voucher received by a clinic, across list-route pages.
    *

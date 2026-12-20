@@ -46,6 +46,15 @@
     "verifiedClinics": "Àwọn kílíníkì tí a ti jẹ́rìí",
     "noClinics": "Kò ì tíì sí kílíníkì tí a forúkọsílẹ̀."
   },
+  "funderImpact": {
+    "title": "Ipa rẹ",
+    "vouchersFunded": "Àwọn vóṣà tí o ṣe ìrànlọ́wọ́ fún",
+    "careDelivered": "Ìtọ́jú tí a ṣe",
+    "amountSettled": "Iye tí a san",
+    "amountRefunded": "Iye tí a dá padà",
+    "cachedAt": "Àkótán ti ṣe àtúnṣe {date}",
+    "offlineCached": "Àtúnṣe tuntun kùnà; àkótán tí a fi pamọ́ ni a ń fi hàn. {error}"
+  },
   "voucher": {
     "voucherNumber": "Vóṣà #{id}",
     "recentlyViewed": "Àwọn tí a ṣẹ̀ṣẹ̀ wò",
@@ -69,14 +78,18 @@
     "scanToView": "Yẹ̀wò láti rí #{id}",
     "printPass": "Tẹ̀wé ìwé àbò vóṣà",
     "patientPass": "Ìwé Àbò Vóṣà Aláìsàn",
+    "protocolTitle": "Ìlànà SCI Healthcare · Vóṣà Ìtọ́jú",
+    "qrAlt": "Kóòdù QR fún vóṣà #{id}",
     "voucherPassTitle": "Vóṣà Kílíníkì Aláìsàn",
     "voucherNumberUpper": "Nọ́mbà Vóṣà",
     "presentNotice": "Fi nọ́mbà yìí tàbí kóòdù QR hàn ní tábìlì ìgbàlódé kílíníkì.",
     "service": "Iṣẹ́",
     "clinic": "Kílíníkì",
+    "expires": "Yóò parí ní",
     "voucherContract": "Àdéhùn Vóṣà",
     "scanWithClinicScanner": "Yẹ̀wò pẹ̀lú ẹ̀rọ kílíníkì",
     "ledgerNote": "Vóṣà yìí dúró fún ìlérí tí a fi pamọ́ lórí ẹ̀wọ̀n Stellar. Kò ní àwọn àkọsílẹ̀ ìlera tàbí ìdánimọ̀ ara ẹni.",
+    "presenceCode": "Kóòdù ìfarahàn aláìsàn",
     "reportProblem": "Jábọ̀ ìṣòro",
     "reportProblemIntro": "Olùdáwó nìkan ló lè ṣí àríyànjiyàn. Tí ìwọ ni aláìsàn, ẹbí, tàbí ẹnikẹ́ni mìíràn tó ṣàkíyèsí ìṣòro pẹ̀lú vóṣà yìí, ṣí ìjábọ̀. A ti fi nọ́mbà vóṣà tí gbogbo ènìyàn rí, ipò, iṣẹ́ àti kílíníkì kún un nìkan — kì í ṣe ìtọ́kasí aláìsàn rárá.",
     "reportProblemAction": "Jábọ̀ ìṣòro",
@@ -219,6 +232,10 @@
     "cameraUnavailable": "Kámẹ́rà kò sí",
     "manualPrompt": "Tàbí tẹ nọ́mbà vóṣà pẹ̀lú ọwọ́",
     "manualPlaceholder": "àpẹẹrẹ 42 tàbí lẹ̀ URL mọ́",
+    "switchCamera": "Yí kámẹ́rà padà",
+    "torchOn": "Tan ìmọ́lẹ̀ kámẹ́rà",
+    "torchOff": "Pa ìmọ́lẹ̀ kámẹ́rà",
+    "torchUnavailable": "A kò lè yí ìmọ́lẹ̀ kámẹ́rà yìí padà.",
     "open": "Ṣí"
   },
   "language": {

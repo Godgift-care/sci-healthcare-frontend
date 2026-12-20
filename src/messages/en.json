@@ -369,6 +369,15 @@
       "settledAt": "Date"
     }
   },
+  "funderImpact": {
+    "title": "Your impact",
+    "vouchersFunded": "Vouchers funded",
+    "careDelivered": "Care delivered",
+    "amountSettled": "Amount settled",
+    "amountRefunded": "Amount refunded",
+    "cachedAt": "Summary updated {date}",
+    "offlineCached": "The latest refresh failed; showing your cached summary. {error}"
+  },
   "clinic": {
     "title": "Clinic desk",
     "website": "Website",
@@ -525,6 +534,8 @@
     "scanToView": "Scan to view #{id}",
     "printPass": "Print voucher pass",
     "patientPass": "Patient Voucher Pass",
+    "protocolTitle": "SCI Healthcare Protocol · Care Voucher",
+    "qrAlt": "QR code for voucher #{id}",
     "voucherPassTitle": "Patient Clinic Voucher",
     "voucherNumberUpper": "Voucher Number",
     "presentNotice": "Present this number or QR code at the clinic reception desk.",
@@ -715,6 +726,10 @@
     "cameraUnavailable": "Camera unavailable",
     "manualPrompt": "Or enter voucher number manually",
     "manualPlaceholder": "e.g. 42 or paste URL",
+    "switchCamera": "Switch camera",
+    "torchOn": "Turn on torch",
+    "torchOff": "Turn off torch",
+    "torchUnavailable": "The torch could not be changed on this camera.",
     "open": "Open"
   },
   "wallet": {

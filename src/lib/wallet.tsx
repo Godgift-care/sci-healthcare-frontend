@@ -79,6 +79,7 @@ function getWalletDisplayName(id: string | null | undefined): string {
   if (!id) return 'Connected Wallet';
   if (id === PASSKEY_WALLET_ID) return 'Passkey Smart Wallet';
   if (id === WALLET_CONNECT_WALLET_ID) return 'WalletConnect';
+  if (/ledger/i.test(id)) return 'Ledger';
   if (/freighter/i.test(id)) return 'Freighter';
   if (/xbull/i.test(id)) return 'xBull Wallet';
   if (/albedo/i.test(id)) return 'Albedo';
@@ -103,16 +104,26 @@ function ensureInit(): Promise<void> {
   if (initialised) return Promise.resolve();
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    const { Buffer } = await import('buffer');
+    if (typeof globalThis.Buffer === 'undefined') {
+      Object.defineProperty(globalThis, 'Buffer', {
+        configurable: true,
+        value: Buffer,
+      });
+    }
+
     const [
       { StellarWalletsKit, Networks },
       { FREIGHTER_ID },
       { defaultModules },
       { PasskeyModule },
+      { LedgerModule },
     ] = await Promise.all([
       import('@creit.tech/stellar-wallets-kit'),
       import('@creit.tech/stellar-wallets-kit/modules/freighter'),
       import('@creit.tech/stellar-wallets-kit/modules/utils'),
       import('./passkey'),
+      import('@creit.tech/stellar-wallets-kit/modules/ledger'),
     ]);
     const network =
       config.network === 'public'
@@ -128,6 +139,7 @@ function ensureInit(): Promise<void> {
       [
         new PasskeyModule() as unknown as import('@creit.tech/stellar-wallets-kit').ModuleInterface,
         ...defaultModules(),
+        new LedgerModule() as import('@creit.tech/stellar-wallets-kit').ModuleInterface,
       ];
 
     if (isWalletConnectConfigured()) {
@@ -219,6 +231,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
+
+      // WebUSB must be opened from a user gesture; do not trigger a device
+      // prompt while silently restoring a previous Ledger session.
+      if (savedWalletId === 'LEDGER') return;
 
       if (savedWalletId === PASSKEY_WALLET_ID) {
         const passkeyAddr = getStoredPasskeyAddress();

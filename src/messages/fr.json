@@ -265,6 +265,34 @@
     "mainnetDisclaimer": "Aucune information médicale sur le patient n'est stockée sur la chaîne — les bons font référence uniquement à une catégorie de service et à une référence de benéficiaire opaque.",
     "build": "Version {commit}"
   },
+  "funderImpact": {
+    "title": "Votre impact",
+    "vouchersFunded": "Bons financés",
+    "careDelivered": "Soins dispensés",
+    "amountSettled": "Montant réglé",
+    "amountRefunded": "Montant remboursé",
+    "cachedAt": "Résumé mis à jour le {date}",
+    "offlineCached": "La dernière actualisation a échoué ; votre résumé en cache est affiché. {error}"
+  },
+  "voucher": {
+    "protocolTitle": "Protocole SCI Healthcare · Bon de soins",
+    "qrAlt": "Code QR du bon #{id}",
+    "presentAtDesk": "Présentez-le à l'accueil de la clinique",
+    "presentNote": "Présentez ce code QR à votre arrivée à la clinique. Le personnel peut le scanner pour retrouver et réclamer votre bon.",
+    "scanToView": "Scanner pour voir le bon #{id}",
+    "printPass": "Imprimer le bon patient",
+    "patientPass": "Bon de soins du patient",
+    "voucherPassTitle": "Bon de soins pour la clinique",
+    "voucherNumberUpper": "Numéro du bon",
+    "presentNotice": "Présentez ce numéro ou ce code QR à l'accueil de la clinique.",
+    "service": "Service",
+    "clinic": "Clinique",
+    "expires": "Expire le",
+    "voucherContract": "Contrat du bon",
+    "scanWithClinicScanner": "Scanner avec l'appareil de la clinique",
+    "ledgerNote": "Ce bon représente un engagement sous séquestre sur le registre Stellar. Il ne contient aucun dossier médical ou renseignement personnel identifiable.",
+    "presenceCode": "Code de présence du patient"
+  },
   "scanner": {
     "title": "Scanner le QR du bon patient",
     "instructions": "Pointez la caméra vers le code QR du bon du patient pour l'ouvrir automatiquement.",
@@ -272,6 +300,10 @@
     "cameraUnavailable": "Camera indisponible",
     "manualPrompt": "Ou entrez le numéro de bon manuellement",
     "manualPlaceholder": "ex. 42 ou collez l'URL",
+    "switchCamera": "Changer de caméra",
+    "torchOn": "Allumer la lampe",
+    "torchOff": "Éteindre la lampe",
+    "torchUnavailable": "Impossible de modifier la lampe de cette caméra.",
     "open": "Ouvrir"
   },
   "status": {
@@ -569,6 +601,10 @@
     "cameraUnavailable": "Camera indisponible",
     "manualPrompt": "Ou entrez le numéro de bon manuellement",
     "manualPlaceholder": "ex. 42 ou collez l'URL",
+    "switchCamera": "Changer de caméra",
+    "torchOn": "Allumer la lampe",
+    "torchOff": "Éteindre la lampe",
+    "torchUnavailable": "Impossible de modifier la lampe de cette caméra.",
     "open": "Ouvrir"
   },
   "wallet": {

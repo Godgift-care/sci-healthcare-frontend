@@ -27,6 +27,7 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  FUNDER_IMPACT: 'sci:funder-impact-v1',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -150,6 +151,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.STAFF_NOTES,
     purpose: 'Local clinic staff annotations and triage notes per voucher.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FUNDER_IMPACT,
+    purpose: 'Cached aggregate counts and values for the connected funder dashboard.',
     duration: 'Persistent',
     sensitive: false,
   },
