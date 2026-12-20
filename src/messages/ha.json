@@ -301,7 +301,11 @@
     "cameraUnavailable": "Camera unavailable",
     "manualPrompt": "Or enter voucher number manually",
     "manualPlaceholder": "e.g. 42 or paste URL",
-    "open": "Open"
+    "open": "Open",
+    "switchCamera": "Canja kyamara",
+    "torchOn": "Kunna fitila",
+    "torchOff": "Kashe fitila",
+    "torchUnavailable": "Ba a iya canja fitilar wannan kyamara ba."
   },
   "status": {
     "title": "Status",
@@ -586,7 +590,7 @@
     "at": "at",
     "history": "History",
     "fundedBy": "Funded by",
-    "expires": "Expires",
+    "expires": "Zai ƙare",
     "clinicReceived": "Clinic received",
     "fee": "fee",
     "disputeOutcome": "Dispute outcome",
@@ -598,26 +602,26 @@
     "copyLink": "Copy link",
     "linkCopied": "Link copied!",
     "addToCalendar": "Add to calendar",
-    "presentAtDesk": "Present at Clinic Desk",
-    "presentNote": "Show this QR code upon arrival at the clinic. The desk can scan it instantly to look up and claim your voucher.",
-    "scanToView": "Scan to view #{id}",
-    "printPass": "Print voucher pass",
-    "patientPass": "Patient Voucher Pass",
-    "voucherPassTitle": "Patient Clinic Voucher",
-    "voucherNumberUpper": "Voucher Number",
-    "presentNotice": "Present this number or QR code at the clinic reception desk.",
-    "service": "Service",
-    "clinic": "Clinic",
-    "voucherContract": "Voucher Contract",
-    "scanWithClinicScanner": "Scan with clinic scanner",
-    "ledgerNote": "This voucher represents an escrowed commitment on the Stellar ledger. It contains no personally identifiable medical or identity records.",
+    "presentAtDesk": "A nuna a teburin asibiti",
+    "presentNote": "Nuna wannan lambar QR idan kun isa asibiti. Ma'aikata za su iya duba ta don gano baucan ku.",
+    "scanToView": "Duba don ganin baucan #{id}",
+    "printPass": "Buga katin baucan",
+    "patientPass": "Katin Baucan Mara lafiya",
+    "voucherPassTitle": "Baucan Asibitin Mara lafiya",
+    "voucherNumberUpper": "Lambar baucan",
+    "presentNotice": "Nuna wannan lambar ko lambar QR a wajen karɓar marasa lafiya.",
+    "service": "Aiki",
+    "clinic": "Asibiti",
+    "voucherContract": "Kwangilar baucan",
+    "scanWithClinicScanner": "Duba da na'urar asibiti",
+    "ledgerNote": "Wannan baucan alkawarin kuɗi ne da aka tsare a Stellar. Ba ya ƙunshe da bayanan lafiya ko na tantance mutum.",
     "reportProblem": "Report a problem",
     "reportProblemIntro": "Only the funder can open a dispute. If you are the patient, a relative, or anyone else who has noticed a problem with this voucher, open a report. It is prefilled with the public voucher number, status, service and clinic only — never the patient reference.",
     "reportProblemAction": "Report a problem",
     "matchedBy": "Matched by {sponsor}",
     "matchAdded": "Added {amount} as matching voucher #{id}",
     "matchOriginal": "This is a matching voucher for #{id}",
-    "presenceCode": "Patient presence code",
+    "presenceCode": "Lambar tabbatar da halartar mara lafiya",
     "presenceCodeNote": "This voucher needs the code the patient brought. It never leaves this device.",
     "presenceRequired": "Enter the code the patient brought before claiming.",
     "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
@@ -652,7 +656,9 @@
         "clinic": "The voucher was refunded to the funder and cannot be claimed.",
         "patient": "This voucher was refunded. No care payment will be made for it."
       }
-    }
+    },
+    "protocolTitle": "SCI Healthcare Protocol · Baucan kulawa",
+    "qrAlt": "Lambar QR ta baucan #{id}"
   },
   "sponsor": {
     "title": "Matching sponsors",
@@ -798,5 +804,14 @@
   },
   "common.installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
   "common.installApp": "Sanya manhajar",
-  "common.installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa."
+  "common.installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa.",
+  "funderImpact": {
+    "title": "Tasirin tallafin ku",
+    "vouchersFunded": "Jimillar baucan da kuka tallafa",
+    "careDelivered": "Kulawar da aka bayar",
+    "amountSettled": "Adadin da aka biya",
+    "amountRefunded": "Adadin da aka mayar",
+    "cachedAt": "An sabunta taƙaitaccen bayani {date}",
+    "offlineCached": "An kasa sabunta bayanai; ana nuna bayanan da aka adana. {error}"
+  }
 }

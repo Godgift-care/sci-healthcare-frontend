@@ -40,6 +40,7 @@ export const STORAGE_KEYS = {
   BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
   PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
   APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
+  FUNDER_IMPACT: 'sci:funder-impact-v1',
 } as const;
 
 /** Families of keys that end in a record id, one entry per record. */
@@ -262,6 +263,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose:
       'The last few client error messages in this tab, scrubbed of addresses and references, for the diagnostics support bundle (#500).',
     duration: 'Session',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FUNDER_IMPACT,
+    purpose: 'Cached aggregate counts and values for the connected funder dashboard.',
+    duration: 'Persistent',
     sensitive: false,
   },
 ] as const;
