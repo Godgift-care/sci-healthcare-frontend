@@ -125,6 +125,21 @@ export function VoucherRow({
   const [verifiedFor, setVerifiedFor] = useState<string | null>(null);
   const verificationKey = `${v.id}:${v.beneficiaryRef}`;
   const patientVerified = verifiedFor === verificationKey;
+  const [presenceRequired, setPresenceRequired] = useState(false);
+  const [presenceCode, setPresenceCode] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof protocol.options === 'function') {
+      void protocol.options(v.id).then((options) => {
+        if (!cancelled) setPresenceRequired(Boolean(options.presenceCommitment));
+      }).catch(() => {
+        if (!cancelled) setPresenceRequired(false);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [v.id]);
   // Staff note (#322): kept on this device, never shared or backed up.
   const note = useStaffNote(v.id);
   const [draft, setDraft] = useState('');
@@ -145,7 +160,10 @@ export function VoucherRow({
         return signed;
       };
       const fns: Record<Action, () => Promise<{ hash: string; queued?: boolean }>> = {
-        claim: () => protocol.claim(address, v.id, wrappedSign),
+        claim: () =>
+          presenceRequired
+            ? protocol.claimWithProof(address, v.id, presenceCode, wrappedSign)
+            : protocol.claim(address, v.id, wrappedSign),
         attest: () => protocol.attest(address, v.id, wrappedSign),
         settle: () => protocol.settle(address, v.id, wrappedSign),
         refund: () => protocol.refund(address, v.id, wrappedSign),
@@ -426,6 +444,7 @@ export function VoucherRow({
                 busy !== null ||
                 reconciling !== null ||
                 (a === 'claim' && requirePatientMatch && !patientVerified)
+                || (a === 'claim' && presenceRequired && !presenceCode.trim())
               }
               onClick={() => {
                 if (a === 'dispute') setDisputing(true);
@@ -495,6 +514,24 @@ export function VoucherRow({
                   setVerifiedFor(verified ? verificationKey : null)
                 }
               />
+            </div>
+          )}
+          {presenceRequired && (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm">
+                Enter the code the patient brought before claiming.
+              </p>
+              <label className="block">
+                <span className="text-xs text-[var(--color-ink-soft)]">
+                  Patient presence code
+                </span>
+                <input
+                  aria-label="Patient presence code"
+                  value={presenceCode}
+                  onChange={(event) => setPresenceCode(event.target.value)}
+                  className="mono mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                />
+              </label>
             </div>
           )}
         </div>

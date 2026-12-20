@@ -110,6 +110,68 @@ function createVoucherArgs(params: CreateVoucherParams): xdr.ScVal[] {
 }
 
 export const voucher = {
+  async createWithOptions(
+    params: CreateVoucherParams,
+    presenceCommitment: string,
+    sign: SignFn,
+  ) {
+    const args = [
+      await arg.address(params.funder),
+      await arg.bytes32(params.beneficiaryRef),
+      await arg.address(params.provider),
+      await arg.u32(params.serviceCode),
+      await arg.i128(params.amount),
+      await arg.u64(params.expiresAt),
+      await arg.bytes32(presenceCommitment),
+    ];
+    return invokeContract(
+      config.contracts.voucher,
+      'create_voucher_with_options',
+      args,
+      params.funder,
+      sign,
+    );
+  },
+  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
+    const raw = await readContract<{ vouchers: number; value: bigint }>(
+      config.contracts.voucher,
+      'get_exposure',
+      [await arg.address(provider)],
+    );
+    return {
+      vouchers: Number(raw.vouchers),
+      value: BigInt(raw.value),
+    };
+  },
+  async options(voucherId: string): Promise<{ presenceCommitment: string | null }> {
+    const raw = await readContract<{ presence_commitment?: string | null; presenceCommitment?: string | null }>(
+      config.contracts.voucher,
+      'get_voucher_options',
+      [await arg.u64(Number(voucherId))],
+    );
+    return {
+      presenceCommitment:
+        raw?.presence_commitment ?? raw?.presenceCommitment ?? null,
+    };
+  },
+  async claimWithProof(
+    provider: string,
+    voucherId: string,
+    secret: string,
+    sign: SignFn,
+  ) {
+    return invokeContract(
+      config.contracts.voucher,
+      'claim_with_proof',
+      [
+        await arg.address(provider),
+        await arg.u64(Number(voucherId)),
+        await arg.bytes(secret),
+      ],
+      provider,
+      sign,
+    );
+  },
   /** get_config() -> Config */
   async admin(): Promise<string> {
     const result = await readContract<{ admin: string }>(
@@ -521,16 +583,14 @@ export const voucher = {
     toProvider: bigint,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('resolve_split', {
-      admin,
-      voucher_id: BigInt(voucherId),
-      to_provider: toProvider,
-    });
     return invokeContract(
       config.contracts.voucher,
       'resolve_split',
-      args,
+      [
+        await arg.address(admin),
+        await arg.u64(Number(voucherId)),
+        await arg.i128(toProvider),
+      ],
       admin,
       sign,
     );
@@ -543,16 +603,14 @@ export const voucher = {
     newProvider: string,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('redirect', {
-      funder,
-      voucher_id: BigInt(voucherId),
-      new_provider: newProvider,
-    });
     return invokeContract(
       config.contracts.voucher,
       'redirect',
-      args,
+      [
+        await arg.address(funder),
+        await arg.u64(Number(voucherId)),
+        await arg.address(newProvider),
+      ],
       funder,
       sign,
     );

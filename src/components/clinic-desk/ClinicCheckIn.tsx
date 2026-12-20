@@ -85,6 +85,8 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
   const [voucher, setVoucher] = useState<Voucher | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [presenceRequired, setPresenceRequired] = useState(false);
+  const [presenceCode, setPresenceCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [lastCheckedIn, setLastCheckedIn] = useState<string | null>(null);
 
@@ -201,6 +203,12 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
       }
       // A presence code on the pass (#285) is read only to find the voucher:
       // like the camera scanner, the desk never stores it or puts it in a URL.
+      const options =
+        typeof protocol.options === 'function'
+          ? await protocol.options(found.id).catch(() => null)
+          : null;
+      setPresenceRequired(Boolean(options?.presenceCommitment));
+      setPresenceCode('');
       setVoucher(found);
       setCode('');
       go('patient');
@@ -237,9 +245,11 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
         setTransactionStatus('submitting');
         return signed;
       };
-      const res = await protocol.claim(address, id, sign);
+      const res = presenceRequired
+        ? await protocol.claimWithProof(address, id, presenceCode, sign)
+        : await protocol.claim(address, id, sign);
       setTransactionStatus('confirming');
-      if (res.queued) {
+      if ('queued' in res && res.queued) {
         // Signed and kept for when the connection returns (#301); the desk's
         // offline queue reports it from here.
         toast.success(t('checkIn.queued', { id }));
@@ -398,11 +408,29 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
         {voucher && step === 'claim' && (
           <div className="space-y-2">
             <Alert kind="success">{t('checkIn.patientConfirmed')}</Alert>
+            {presenceRequired && (
+              <div className="space-y-2">
+                <p className="text-sm">
+                  Enter the code the patient brought before claiming.
+                </p>
+                <label className="block">
+                  <span className="text-xs text-[var(--color-ink-soft)]">
+                    Patient presence code
+                  </span>
+                  <input
+                    aria-label="Patient presence code"
+                    value={presenceCode}
+                    onChange={(event) => setPresenceCode(event.target.value)}
+                    className="mono mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                  />
+                </label>
+              </div>
+            )}
             <button
               ref={claimRef}
               type="button"
               onClick={() => void claim()}
-              disabled={claiming}
+              disabled={claiming || (presenceRequired && !presenceCode.trim())}
               className="inline-flex max-sm:min-h-11 items-center justify-center rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-medium text-[var(--color-brand-text)] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {claimLabel}

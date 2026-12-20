@@ -1180,7 +1180,7 @@ function recordArgs(args: xdr.ScVal[]): string[] {
 }
 
 function mockReturnValue(method: string): unknown {
-  if (method === 'create_voucher') return 7n;
+  if (method === 'create_voucher' || method === 'create_voucher_with_options') return 7n;
   return null;
 }
 
@@ -1271,6 +1271,14 @@ export const arg = {
     const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
     if (!/^[0-9a-fA-F]{64}$/.test(clean)) {
       throw new Error('Beneficiary reference must be 64 hex characters');
+    }
+    return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
+  },
+  bytes: async (hex: string): Promise<xdr.ScVal> => {
+    const { xdr } = await loadSdk();
+    const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+    if (!/^[0-9a-fA-F]+$/.test(clean) || clean.length % 2 !== 0) {
+      throw new Error('Presence secret must be hexadecimal');
     }
     return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
   },

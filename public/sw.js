@@ -97,6 +97,48 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+const REMINDER_DB = 'sci-expiry-reminders';
+const REMINDER_STORE = 'reminders';
+
+function openReminderDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(REMINDER_DB, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(REMINDER_STORE)) {
+        db.createObjectStore(REMINDER_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function replaceReminders(reminders) {
+  const db = await openReminderDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction(REMINDER_STORE, 'readwrite');
+    const store = transaction.objectStore(REMINDER_STORE);
+    store.clear();
+    store.put(reminders, 'active');
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+}
+
+async function readReminders() {
+  const db = await openReminderDb();
+  const reminders = await new Promise((resolve, reject) => {
+    const transaction = db.transaction(REMINDER_STORE, 'readonly');
+    const request = transaction.objectStore(REMINDER_STORE).get('active');
+    request.onsuccess = () => resolve(request.result ?? []);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  return reminders;
+}
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SET_EXPIRY_REMINDERS') {
     event.waitUntil(replaceReminders(event.data.reminders));

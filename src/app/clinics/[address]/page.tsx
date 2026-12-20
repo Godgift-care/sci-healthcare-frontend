@@ -20,6 +20,11 @@ import {
 import { trackEvent } from '@/lib/analytics';
 import { beneficiaryRef, generateKey, localIdentity } from '@/lib/beneficiary';
 import {
+  generatePresenceSecret,
+  presenceCommitment,
+  savePresenceSecret,
+} from '@/lib/presence-proof';
+import {
   invalidateVouchers,
   useProvider,
   useUsdcTrustline,
@@ -34,7 +39,7 @@ import {
   minExpiryDate,
   type ExpiryChoice,
 } from '@/lib/expiry';
-import { usdc, voucher } from '@/lib/protocol';
+import { registry, usdc, voucher } from '@/lib/protocol';
 import { quoteXlmForUsdc } from '@/lib/stellar';
 import { TransactionTimeoutError, RETRY_FEE_MULTIPLIER } from '@/lib/stellar';
 import { sponsorshipAvailable, SPONSOR_MAX_AMOUNT } from '@/lib/sponsorship';
@@ -62,7 +67,7 @@ import type { RestoreFootprintSignContext } from '@/lib/stellar';
 
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   Active: {
-    label: 'Active',
+    label: 'Verified',
     className: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   },
   PendingVerification: {
@@ -106,6 +111,9 @@ export default function ClinicPage({
     error: loadError,
     rawError: loadRawError,
   } = useProvider(address);
+  const [capacity, setCapacity] = useState<number | null>(null);
+  const [exposure, setExposure] = useState<{ vouchers: number; value: bigint } | null>(null);
+  const [upcomingPrice, setUpcomingPrice] = useState<{ price: bigint; effectiveAt: number } | null>(null);
   const serviceParam = searchParams.get('service');
   const prefilledServiceCode =
     serviceParam && /^\d+$/.test(serviceParam) ? Number(serviceParam) : null;
@@ -113,6 +121,31 @@ export default function ClinicPage({
     (service) =>
       service.code === prefilledServiceCode && service.active !== false,
   );
+
+  useEffect(() => {
+    if (!provider) return;
+    let cancelled = false;
+    void Promise.all([
+      registry.capacity(address),
+      voucher.exposure(address),
+      registry.upcomingPrice(address, prefilledService?.code ?? provider.services[0]?.code ?? 0),
+    ])
+      .then(([nextCapacity, nextExposure, nextUpcoming]) => {
+        if (cancelled) return;
+        setCapacity(nextCapacity);
+        setExposure(nextExposure);
+        setUpcomingPrice(nextUpcoming);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCapacity(null);
+        setExposure(null);
+        setUpcomingPrice(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [address, provider, prefilledService?.code]);
 
   const [selectedCodesOverride, setSelectedCodesOverride] = useState<number[] | null>(null);
   const firstActive = provider?.services.find((s) => s.active !== false) ?? null;
@@ -142,6 +175,7 @@ export default function ClinicPage({
   // null until the user types, so the saved values show through.
   const [identifierDraft, setIdentifier] = useState<string | null>(null);
   const [secretDraft, setSecret] = useState<string | null>(null);
+  const [requirePresence, setRequirePresence] = useState(false);
   const identifier = identifierDraft ?? saved.identifier;
   const secret = secretDraft ?? saved.key;
   const [amountOverride, setAmountOverride] = useState<string | null>(null);
@@ -512,6 +546,12 @@ export default function ClinicPage({
     try {
       const ref = await beneficiaryRef(identifier, secret);
       await localIdentity.save(saved.selectedNickname || 'Saved patient', identifier, secret);
+      let presenceSecret: string | null = null;
+      let presenceCommit: string | null = null;
+      if (requirePresence) {
+        presenceSecret = generatePresenceSecret();
+        presenceCommit = await presenceCommitment(presenceSecret);
+      }
 
       const wrappedSign = async (
         xdr: string,
@@ -547,7 +587,13 @@ export default function ClinicPage({
           }
           setTransactionStatus('signing');
           const res =
-            missingUsdc > 0n
+            presenceSecret && presenceCommit
+              ? await voucher.createWithOptions(
+                  request,
+                  presenceCommit,
+                  wrappedSign,
+                )
+              : missingUsdc > 0n
               ? await voucher.createWithXlmSwap(
                   { ...request, swapAmount: missingUsdc },
                   wrappedSign,
@@ -563,6 +609,7 @@ export default function ClinicPage({
             newId = String(res.returnValue);
             succeeded.push(newId);
             successfulTxs.push({ hash: res.hash, id: newId });
+            if (presenceSecret) savePresenceSecret(newId, presenceSecret);
             void invalidateVouchers(newId);
           } else {
             successfulTxs.push({ hash: res.hash, id: null });
@@ -664,6 +711,11 @@ export default function ClinicPage({
   }
 
   const status = STATUS_BADGES[provider.status] ?? UNKNOWN_STATUS;
+  const full =
+    capacity !== null &&
+    capacity > 0 &&
+    exposure !== null &&
+    exposure.vouchers >= capacity;
   // Shown only for a clinic that published a location (#303). Both links are
   // inert until tapped, so opening this page contacts no maps provider.
   const directions = clinicDirectionsLinks(provider);
@@ -690,6 +742,7 @@ export default function ClinicPage({
                 />
               </p>
             </div>
+
             <div className="flex items-center gap-2">
               <FavouriteButton address={provider.address} clinicName={provider.name} />
               <span
@@ -783,6 +836,18 @@ export default function ClinicPage({
       <Card className="h-fit space-y-4 p-5">
         <h2 className="font-medium">Fund care</h2>
 
+        {full && (
+          <Alert kind="error">
+            This clinic is full. It cannot accept a new voucher until some of its open vouchers settle or refund.
+          </Alert>
+        )}
+        {upcomingPrice && upcomingPrice.price > 0n && (
+          <Alert kind="info">
+            Price changes to ${formatUsdc(upcomingPrice.price)} on{' '}
+            {formatDate(new Date(upcomingPrice.effectiveAt * 1000))}
+          </Alert>
+        )}
+
         {isDraftVisible && existingDraftOnMount && (
           <div
             data-testid="checkout-draft-banner"
@@ -830,9 +895,14 @@ export default function ClinicPage({
           <div className="space-y-2">
             {batchSummary.succeeded.length > 0 && (
               <Alert kind="success">
-                Funded {batchSummary.succeeded.length} voucher
-                {batchSummary.succeeded.length === 1 ? '' : 's'} successfully (
-                {batchSummary.succeeded.map((id) => `#${id}`).join(', ')}).
+                <div className="space-y-2">
+                  <div>Presence funding configured.</div>
+                  <div className="flex flex-wrap gap-2">
+                    {batchSummary.succeeded.map((id) => (
+                      <span key={id}>Voucher #{id}</span>
+                    ))}
+                  </div>
+                </div>
               </Alert>
             )}
             {batchSummary.failed.length > 0 && (
@@ -929,6 +999,15 @@ export default function ClinicPage({
                 the key cannot be recovered.
               </Alert>
             )}
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={requirePresence}
+                onChange={(event) => setRequirePresence(event.target.checked)}
+              />
+              <span>Require a code at the clinic</span>
+            </label>
 
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
@@ -1095,7 +1174,7 @@ export default function ClinicPage({
                   setReviewing(true);
                 }}
                 disabled={
-                  busy || trustline.status === 'checking' || (insufficientUsdcBalance && !xlmSwapQuote)
+                  full || busy || trustline.status === 'checking' || (insufficientUsdcBalance && !xlmSwapQuote)
                 }
                 className="w-full"
               >
@@ -1217,6 +1296,11 @@ export default function ClinicPage({
                 A declined request will not fall back to charging your XLM.
               </Alert>
             )}
+            {requirePresence && (
+              <Alert kind="info">
+                Presence code required
+              </Alert>
+            )}
 
             <div className="flex gap-2">
               <Button variant="ghost" className="flex-1" onClick={() => setReviewing(false)}>
@@ -1225,7 +1309,7 @@ export default function ClinicPage({
               <Button
                 className="flex-1"
                 onClick={() => void fund()}
-                disabled={busy || (insufficientUsdcBalance && !xlmSwapQuote)}
+                disabled={full || busy || (insufficientUsdcBalance && !xlmSwapQuote)}
               >
                 {busy
                   ? txStatus === 'signing'

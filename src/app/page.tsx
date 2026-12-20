@@ -94,6 +94,19 @@ type View = 'list' | 'map';
 
 export default function HomePage() {
   const [view, setView] = useState<View>('list');
+  const [offline, setOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    update();
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
   const lowBandwidth = useLowBandwidth();
   const favourites = useFavouriteClinics();
   useLiveUpdates();
@@ -131,7 +144,9 @@ export default function HomePage() {
     error: providersError,
   } = useProviders({ status: 'Active' });
   const { stats, error: statsError } = useStats();
-  const error = providersError || statsError;
+  const error = offline
+    ? new Error('Cannot reach the API')
+    : providersError || statsError;
 
   // The country list is built from the clinics present, so it can never offer
   // a filter that matches nothing.
@@ -360,7 +375,11 @@ export default function HomePage() {
           </p>
         )}
 
-        {error && <Alert>{error}</Alert>}
+        {error && (
+          <Alert>
+            Cannot reach the API. Check your connection and try again.
+          </Alert>
+        )}
         {loading && !error && (
           <div className="grid gap-3 sm:grid-cols-2">
             <SkeletonCard />

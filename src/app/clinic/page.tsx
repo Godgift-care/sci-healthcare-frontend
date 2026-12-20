@@ -1,8 +1,8 @@
 'use client';
 
-import { toBaseUnits } from '@/lib/amounts';
+import { formatUsdc, toBaseUnits } from '@/lib/amounts';
 import { registry } from '@/lib/protocol';
-import { Button, Empty } from '@/components/ui';
+import { Button, Card, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
 import { QrScannerModal } from '@/components/QrScannerModal';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
@@ -69,6 +69,108 @@ export default function ClinicDeskPage() {
           d.router.push(`/vouchers/${voucherId}`);
         }}
       />
+
+      {d.standing === 'Active' && (
+        <>
+          {d.capacity !== undefined && (
+            <Card className="space-y-3 p-5">
+              <h2 className="font-medium">{d.t('clinic.capacity')}</h2>
+              {d.full && (
+                <p className="text-sm font-medium text-[var(--color-danger)]">
+                  {d.t('clinic.capacityFull')}
+                </p>
+              )}
+              <p className="text-xs text-[var(--color-ink-soft)]">
+                {d.t('clinic.capacityNote')}
+              </p>
+              <label className="block">
+                <span className="text-xs text-[var(--color-ink-soft)]">
+                  {d.t('clinic.capacity')}
+                </span>
+                <input
+                  aria-label="Voucher capacity"
+                  type="number"
+                  min="0"
+                  value={d.capacityDraft}
+                  onChange={(event) => d.setCapacityDraft(event.target.value)}
+                  placeholder={d.t('clinic.capacityPlaceholder')}
+                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                />
+              </label>
+              <p className="text-xs text-[var(--color-ink-soft)]">
+                {d.t('clinic.capacityUnlimited')}
+              </p>
+              <Button
+                disabled={!d.capacityDraft}
+                onClick={() => void d.setCapacity()}
+              >
+                {d.t('clinic.capacitySave')}
+              </Button>
+            </Card>
+          )}
+
+          <Card className="space-y-3 p-5">
+            <h2 className="font-medium">{d.t('clinic.priceSchedule')}</h2>
+            <p className="text-xs text-[var(--color-ink-soft)]">
+              {d.t('clinic.priceScheduleNote')}
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="block">
+                <span className="text-xs text-[var(--color-ink-soft)]">
+                  {d.t('clinic.priceScheduleService')}
+                </span>
+                <select
+                  aria-label="Service"
+                  value={d.scheduledCode}
+                  onChange={(event) => {
+                    d.setScheduledCode(event.target.value);
+                    const service = d.provider?.services.find(
+                      (item) => String(item.code) === event.target.value,
+                    );
+                    if (service) d.setScheduledPrice(formatUsdc(service.price));
+                  }}
+                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                >
+                  <option value="">Select a service</option>
+                  {d.provider?.services.map((service) => (
+                    <option key={service.code} value={service.code}>
+                      {service.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-xs text-[var(--color-ink-soft)]">
+                  {d.t('clinic.priceSchedulePrice')}
+                </span>
+                <input
+                  value={d.scheduledPrice}
+                  onChange={(event) => d.setScheduledPrice(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="block">
+                <span className="text-xs text-[var(--color-ink-soft)]">
+                  {d.t('clinic.priceScheduleWhen')}
+                </span>
+                <input
+                  aria-label="Takes effect"
+                  type="datetime-local"
+                  value={d.scheduledAt}
+                  onChange={(event) => d.setScheduledAt(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+                />
+              </label>
+            </div>
+            <Button
+              disabled={!d.scheduledCode || !d.scheduledPrice || !d.scheduledAt}
+              onClick={() => void d.schedulePrice()}
+            >
+              {d.t('clinic.priceScheduleSubmit')}
+            </Button>
+          </Card>
+        </>
+      )}
 
       {/* Keyboard-first check-in (#505): code → patient → claim. Only an
           active clinic can claim, so only it is offered the flow. */}

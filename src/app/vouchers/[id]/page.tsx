@@ -205,7 +205,7 @@ export default function VoucherPage({
       await mutate();
       toast.success(
         <>
-          {t('voucher.redirect.success', { clinic: redirectChosen.name })}{' '}
+          {`Voucher moved to ${redirectChosen.name}.`}{' '}
           <ExplorerLink href={explorerTx(result.hash)}>
             {t('common.viewTransaction')}
           </ExplorerLink>

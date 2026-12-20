@@ -38,6 +38,7 @@ import { RecentVouchers } from '@/components/RecentVouchers';
 import { TestUsdc } from '@/components/TestUsdc';
 import { PatientCareHistory } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
+import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 export default function MyPage() {
@@ -550,6 +551,7 @@ export default function MyPage() {
     <div className="space-y-8">
       <TestUsdc />
       <RecentVouchers />
+      <ExpiryReminders vouchers={funded} />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

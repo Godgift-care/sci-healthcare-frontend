@@ -121,9 +121,9 @@ export function ClinicEarningsSection({
 
       <div className="space-y-3">
         <div>
-          <h3 className="font-medium">{t('clinic.monthlyBreakdown')}</h3>
+          <h3 className="font-medium">{t('clinic.earningsMonthly')}</h3>
           <p className="text-xs text-[var(--color-ink-soft)]">
-            {t('clinic.monthlyBreakdownNote')}
+            {t('clinic.earningsMonthlyNote')}
           </p>
         </div>
 
@@ -137,12 +137,12 @@ export function ClinicEarningsSection({
 
           {!earningsLoading && months.length === 0 && (
             <p className="py-4 text-center text-sm text-[var(--color-ink-soft)]">
-              {t('clinic.noMonthlyEarnings')}
+              {t('clinic.earningsEmpty')}
             </p>
           )}
 
           {!earningsLoading && months.length > 0 && (
-            <table className="w-full text-xs">
+            <table className="w-full text-xs" aria-label={t('clinic.earningsMonthly')}>
               <thead className="border-b border-[var(--color-line)] text-start uppercase text-[var(--color-ink-soft)]">
                 <tr>
                   <th scope="col" className="py-2 text-start font-medium">{t('clinic.month')}</th>
@@ -161,6 +161,14 @@ export function ClinicEarningsSection({
                   </tr>
                 ))}
               </tbody>
+              <tfoot className="border-t border-[var(--color-line)] font-medium">
+                <tr>
+                  <th scope="row" className="py-2 text-start">Total</th>
+                  <td className="py-2 text-end font-mono">${formatUsdc(earnings.settled, locale)}</td>
+                  <td className="py-2 text-end font-mono">${formatUsdc(earnings.pending, locale)}</td>
+                  <td className="py-2 text-end font-mono">${formatUsdc(earnings.fees, locale)}</td>
+                </tr>
+              </tfoot>
             </table>
           )}
         </Card>
