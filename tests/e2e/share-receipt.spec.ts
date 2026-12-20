@@ -117,7 +117,9 @@ test.describe('Share a receipt (#122)', () => {
   test('without a share sheet the receipt is copied instead', async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await stubShare(page, 'absent');
     await mockBackend(page, {
@@ -140,7 +142,9 @@ test.describe('Share a receipt (#122)', () => {
   test('dismissing the share sheet neither copies nor reports an error', async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await stubShare(page, 'dismiss');
     await mockBackend(page, {

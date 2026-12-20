@@ -136,6 +136,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </p>
                 {/* Language choice for translated text (#5). */}
                 <LanguageSwitcher />
+                {/* Local-currency estimate preference (#132). */}
+                <LocalCurrencySelect />
                 {/* List and table spacing (#502), remembered per browser. */}
                 <DensityToggle />
                 {/* Explicit analytics opt-out (#143); hidden when analytics

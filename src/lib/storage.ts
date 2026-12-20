@@ -29,6 +29,11 @@ export const STORAGE_KEYS = {
   STAFF_NOTES: 'sci:staff-notes',
   DENSITY: 'sci-density',
   RECENT_FUNDED_CLINICS: 'sci-recent-funded-clinics',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  FX_CACHE: 'sci-fx-rates',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  PRESENCE_SECRET_PREFIX: 'sci-presence-secret:',
+  PRESENCE_CODE_PREFIX: 'sci-presence-code:',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -167,6 +172,36 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether expiry reminder notifications are enabled for this browser.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Cached local-currency exchange rates and their UTC observation date.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'The optional local currency used for on-page USDC estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PRESENCE_SECRET_PREFIX,
+    purpose: 'Prefix for voucher presence proof secrets retained locally for a funder.',
+    duration: 'Persistent',
+    sensitive: true,
+  },
+  {
+    key: STORAGE_KEYS.PRESENCE_CODE_PREFIX,
+    purpose: 'Prefix for presence codes carried in this browser for patient claim flows.',
+    duration: 'Persistent',
+    sensitive: true,
+  },
 ] as const;
 
 function getStorage(): Storage | null {
@@ -187,7 +222,7 @@ function getStorage(): Storage | null {
  * Reads a value from browser local storage by typed key.
  * Returns null if storage is unavailable or access is restricted.
  */
-export function getStorageItem(key: StorageKey): string | null {
+export function getStorageItem(key: string): string | null {
   const storage = getStorage();
   if (!storage) return null;
   try {
@@ -200,7 +235,7 @@ export function getStorageItem(key: StorageKey): string | null {
 /**
  * Writes a value to browser local storage. Fails silently if storage is blocked.
  */
-export function setStorageItem(key: StorageKey, value: string): boolean {
+export function setStorageItem(key: string, value: string): boolean {
   const storage = getStorage();
   if (!storage) return false;
   try {
@@ -214,7 +249,7 @@ export function setStorageItem(key: StorageKey, value: string): boolean {
 /**
  * Removes a key from browser local storage.
  */
-export function removeStorageItem(key: StorageKey): boolean {
+export function removeStorageItem(key: string): boolean {
   const storage = getStorage();
   if (!storage) return false;
   try {

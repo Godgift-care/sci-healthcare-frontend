@@ -21,7 +21,9 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
   test('copies the full funder address, not the shortened form', async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const voucher = FUNDED_VOUCHER('781');
     await mockBackend(page, {
@@ -71,7 +73,9 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
   test('copies the clinic address from the clinic page', async ({
     page,
     context,
+    browserName,
   }) => {
+    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await mockBackend(page, { provider: CLINIC });
 

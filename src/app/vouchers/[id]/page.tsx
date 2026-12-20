@@ -469,7 +469,22 @@ export default function VoucherPage({
             </Field>
           )}
           {v.receipt && (
-            <Field label={t('voucher.careReceipt')}>{t('voucher.minted')} {formatDate(v.receipt.settledAt, locale)}</Field>
+            <Field label={t('voucher.careReceipt')}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  {t('voucher.minted')} {formatDate(v.receipt.settledAt, locale)}
+                </span>
+                <ShareReceiptButton
+                  receipt={{
+                    voucherId: v.id,
+                    service: v.serviceLabel ?? `Service ${v.serviceCode}`,
+                    amount: v.receipt.amountDisplay,
+                    clinic: v.provider.name,
+                    settledOn: formatDate(v.receipt.settledAt, locale),
+                  }}
+                />
+              </div>
+            </Field>
           )}
           <div className="space-y-4 print:hidden">
             <Field label={t('voucher.patientReference')}>

@@ -6,6 +6,7 @@ import { DetailLink } from '@/components/DetailLink';
 import { use, useEffect, useMemo, useState } from 'react';
 
 import { notFound, useSearchParams } from 'next/navigation';
+import { LocalEstimate } from '@/components/LocalEstimate';
 
 import { ApiError, type Service } from '@/lib/api';
 import {
@@ -764,7 +765,10 @@ export default function ClinicPage({
                       </div>
                     </div>
                   </div>
-                  <div className="mono text-sm">${formatUsdc(s.price)}</div>
+                  <div className="flex items-end gap-2">
+                    <div className="mono text-sm">${formatUsdc(s.price)}</div>
+                    <LocalEstimate amount={s.price} />
+                  </div>
                 </button>
               );
             })}
