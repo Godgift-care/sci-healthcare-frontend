@@ -504,8 +504,40 @@ export const voucher = {
     sign: SignFn,
   ) {
     const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('get_admin', {});
-    return readContract<string>(config.contracts.voucher, 'get_admin', args);
+    const args = client.spec.funcArgsToScVals('resolve_dispute', {
+      admin,
+      voucher_id: BigInt(voucherId),
+      refund_funder: refundFunder,
+    });
+    return invokeContract(
+      config.contracts.voucher,
+      'resolve_dispute',
+      args,
+      admin,
+      sign,
+    );
+  },
+
+  /** Resolve a dispute by splitting escrow between the clinic and funder. */
+  async resolveSplit(
+    admin: string,
+    voucherId: string,
+    toProvider: bigint,
+    sign: SignFn,
+  ) {
+    const client = getVoucherClient();
+    const args = client.spec.funcArgsToScVals('resolve_split', {
+      admin,
+      voucher_id: BigInt(voucherId),
+      to_provider: toProvider,
+    });
+    return invokeContract(
+      config.contracts.voucher,
+      'resolve_split',
+      args,
+      admin,
+      sign,
+    );
   },
 
   /** Nominated (pending) administrator, or null when no handover is in flight. */

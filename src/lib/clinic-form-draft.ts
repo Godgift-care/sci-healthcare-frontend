@@ -1,3 +1,10 @@
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+  STORAGE_KEYS,
+} from './storage';
+
 export type ClinicFormDraft = {
   name: string;
   country: string;
@@ -6,32 +13,36 @@ export type ClinicFormDraft = {
   price: string;
 };
 
-const PREFIX = 'sci:clinic-form-draft:';
+type DraftCollection = Record<string, ClinicFormDraft>;
 
-function getStorage(): Storage | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
+function normalizedAddress(walletAddress: string): string {
+  return walletAddress.trim().toLowerCase();
 }
 
-function draftKey(walletAddress: string): string {
-  return `${PREFIX}${walletAddress.trim().toLowerCase()}`;
+function readDrafts(): DraftCollection {
+  const raw = getStorageItem(STORAGE_KEYS.CLINIC_FORM_DRAFTS);
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      return {};
+    return parsed as DraftCollection;
+  } catch {
+    removeStorageItem(STORAGE_KEYS.CLINIC_FORM_DRAFTS);
+    return {};
+  }
 }
 
 export function loadClinicFormDraft(
   walletAddress: string,
 ): ClinicFormDraft | null {
-  const storage = getStorage();
-  if (!storage || !walletAddress.trim()) return null;
+  if (typeof window === 'undefined' || !walletAddress.trim()) return null;
+  const drafts = readDrafts();
   try {
-    const raw = storage.getItem(draftKey(walletAddress));
-    if (!raw) return null;
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== 'object') return null;
-    const draft = value as Record<string, unknown>;
+    const draft = drafts[normalizedAddress(walletAddress)] as
+      | Record<string, unknown>
+      | undefined;
+    if (!draft) return null;
     if (
       typeof draft.name !== 'string' ||
       typeof draft.country !== 'string' ||
@@ -39,7 +50,6 @@ export function loadClinicFormDraft(
       typeof draft.label !== 'string' ||
       typeof draft.price !== 'string'
     ) {
-      storage.removeItem(draftKey(walletAddress));
       return null;
     }
     return {
@@ -58,8 +68,7 @@ export function saveClinicFormDraft(
   walletAddress: string,
   draft: ClinicFormDraft,
 ): boolean {
-  const storage = getStorage();
-  if (!storage || !walletAddress.trim()) return false;
+  if (typeof window === 'undefined' || !walletAddress.trim()) return false;
   try {
     const normalized: ClinicFormDraft = {
       name: draft.name.slice(0, 120),
@@ -68,24 +77,35 @@ export function saveClinicFormDraft(
       label: draft.label.slice(0, 120),
       price: draft.price.slice(0, 32),
     };
-    const key = draftKey(walletAddress);
+    const drafts = readDrafts();
+    const key = normalizedAddress(walletAddress);
     if (Object.values(normalized).every((value) => value === '')) {
-      storage.removeItem(key);
+      delete drafts[key];
     } else {
-      storage.setItem(key, JSON.stringify(normalized));
+      drafts[key] = normalized;
     }
-    return true;
+    return Object.keys(drafts).length === 0
+      ? removeStorageItem(STORAGE_KEYS.CLINIC_FORM_DRAFTS)
+      : setStorageItem(
+          STORAGE_KEYS.CLINIC_FORM_DRAFTS,
+          JSON.stringify(drafts),
+        );
   } catch {
     return false;
   }
 }
 
 export function clearClinicFormDraft(walletAddress: string): boolean {
-  const storage = getStorage();
-  if (!storage || !walletAddress.trim()) return false;
+  if (typeof window === 'undefined' || !walletAddress.trim()) return false;
   try {
-    storage.removeItem(draftKey(walletAddress));
-    return true;
+    const drafts = readDrafts();
+    delete drafts[normalizedAddress(walletAddress)];
+    return Object.keys(drafts).length === 0
+      ? removeStorageItem(STORAGE_KEYS.CLINIC_FORM_DRAFTS)
+      : setStorageItem(
+          STORAGE_KEYS.CLINIC_FORM_DRAFTS,
+          JSON.stringify(drafts),
+        );
   } catch {
     return false;
   }

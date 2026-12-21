@@ -100,7 +100,7 @@ export default function ClinicMapPage() {
           <select
             value={availability}
             onChange={(event) =>
-              setAvailability(event.target.value as AvailabilityFilter)
+              setAvailability(event.target.value as ClinicMapAvailability)
             }
             className="h-11 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 text-sm"
           >

@@ -64,8 +64,8 @@ describe('clinic form drafts', () => {
 
   it('drops malformed drafts instead of restoring partial data', () => {
     storage.setItem(
-      'sci:clinic-form-draft:gclinic11111111111111111111111111111111111111111111111111',
-      JSON.stringify({ name: 'Clinic' }),
+      'sci:clinic-form-drafts',
+      JSON.stringify({ [wallet.toLowerCase()]: { name: 'Clinic' } }),
     );
     expect(loadClinicFormDraft(wallet)).toBeNull();
   });
