@@ -3,6 +3,7 @@
 import * as Sentry from '@sentry/browser';
 import { useEffect } from 'react';
 
+import { ErrorReportLink } from '@/components/ErrorReportLink';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { Button, Card } from '@/components/ui';
 
@@ -39,7 +40,10 @@ export default function GlobalError({
               without your wallet&apos;s approval, so nothing was submitted by
               this error.
             </p>
-            <Button onClick={() => reset()}>Try again</Button>
+            <div className="flex flex-wrap items-center gap-4">
+              <Button onClick={() => reset()}>Try again</Button>
+              <ErrorReportLink digest={error.digest} />
+            </div>
           </Card>
         </main>
       </body>

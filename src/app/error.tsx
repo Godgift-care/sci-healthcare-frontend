@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { ErrorReportLink } from '@/components/ErrorReportLink';
 import { Button, Card } from '@/components/ui';
 
 /**
@@ -38,6 +39,7 @@ export default function Error({
 
         <div className="flex flex-wrap items-center gap-4">
           <Button onClick={() => reset()}>Try again</Button>
+          <ErrorReportLink digest={error.digest} />
           <Link
             href="/"
             className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2 hover:opacity-80"
