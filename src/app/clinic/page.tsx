@@ -1,7 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useDeferredValue, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import useSWR from 'swr';
 
 import { formatUsdc, toAmountInput, toBaseUnits } from '@/lib/amounts';
@@ -45,6 +51,11 @@ import {
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { useNow } from '@/lib/hooks/useNow';
+import {
+  clearClinicFormDraft,
+  loadClinicFormDraft,
+  saveClinicFormDraft,
+} from '@/lib/clinic-form-draft';
 
 /** null while loading; 'Unregistered' when the registry has no entry. */
 type Standing = ProviderStanding | 'Unregistered' | null;
@@ -133,12 +144,35 @@ export default function ClinicDeskPage() {
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
   const [price, setPrice] = useState('');
+  const [draftSaveAvailable, setDraftSaveAvailable] = useState(true);
+  const [draftRestoredFor, setDraftRestoredFor] = useState<string | null>(null);
   // Delisting takes a second click, like disputing.
   const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
   // Incoming-voucher filters. A clerk reads one number off a patient's pass,
   // so the list narrows by status and by that number, together.
   const [statusFilter, setStatusFilter] = useState<VoucherStatus | null>(null);
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (!address) {
+      setDraftRestoredFor(null);
+      return;
+    }
+    const draft = loadClinicFormDraft(address);
+    setName(draft?.name ?? '');
+    setCountry(draft?.country ?? '');
+    setCode(draft?.code ?? '');
+    setLabel(draft?.label ?? '');
+    setPrice(draft?.price ?? '');
+    setDraftRestoredFor(address.toLowerCase());
+  }, [address]);
+
+  useEffect(() => {
+    if (!address || draftRestoredFor !== address.toLowerCase()) return;
+    setDraftSaveAvailable(
+      saveClinicFormDraft(address, { name, country, code, label, price }),
+    );
+  }, [address, code, country, draftRestoredFor, label, name, price]);
 
   // Settling every due voucher in one go, with progress and a summary.
   const [settleAllBusy, setSettleAllBusy] = useState(false);
@@ -300,11 +334,16 @@ export default function ClinicDeskPage() {
     }
   }
 
-  async function submit(fn: () => Promise<{ hash: string }>, table = REGISTRY_ERRORS) {
+  async function submit(
+    fn: () => Promise<{ hash: string }>,
+    table = REGISTRY_ERRORS,
+    onSuccess?: () => void,
+  ) {
     if (!address) return void connect();
     setBusy(true);
     try {
       const res = await fn();
+      onSuccess?.();
       setConfirmRemove(null);
       refreshAll();
       toast.success(
@@ -692,6 +731,11 @@ export default function ClinicDeskPage() {
       {standing === 'Unregistered' && (
         <Card className="space-y-3 p-5">
           <h2 className="font-medium">{t('clinic.registerTitle')}</h2>
+          <p className="text-xs text-[var(--color-ink-soft)]">
+            {draftSaveAvailable
+              ? 'Your clinic form is saved on this device as you type. No patient information is included.'
+              : 'Your clinic form could not be saved in this browser.'}
+          </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               value={name}
@@ -709,8 +753,20 @@ export default function ClinicDeskPage() {
           <Button
             disabled={busy || !name || country.length !== 2}
             onClick={() =>
-              void submit(() =>
-                registry.registerProvider(address, name, country, signTransaction),
+              void submit(
+                () =>
+                  registry.registerProvider(
+                    address,
+                    name,
+                    country,
+                    signTransaction,
+                  ),
+                REGISTRY_ERRORS,
+                () => {
+                  clearClinicFormDraft(address);
+                  setName('');
+                  setCountry('');
+                },
               )
             }
           >
@@ -814,17 +870,25 @@ export default function ClinicDeskPage() {
           <p className="text-xs text-[var(--color-ink-soft)]">
             {t('clinic.serviceNote')}
           </p>
+          <p className="text-xs text-[var(--color-ink-soft)]">
+            {draftSaveAvailable
+              ? 'Your service form is saved on this device as you type.'
+              : 'Your service form could not be saved in this browser.'}
+          </p>
           <Button
             disabled={busy || !code || !label || !price}
             onClick={() =>
-              void submit(() =>
-                registry.upsertService(
-                  address,
-                  Number(code),
-                  label,
-                  toBaseUnits(price),
-                  signTransaction,
-                ),
+              void submit(
+                () =>
+                  registry.upsertService(
+                    address,
+                    Number(code),
+                    label,
+                    toBaseUnits(price),
+                    signTransaction,
+                  ),
+                REGISTRY_ERRORS,
+                () => clearClinicFormDraft(address),
               )
             }
           >
