@@ -311,6 +311,12 @@ export default function HomePage() {
               disabledReason="Map tiles are skipped in low-data mode"
             />
           </div>
+          <Link
+            href="/clinics/map"
+            className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2"
+          >
+            Full map
+          </Link>
         </div>
 
         <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">

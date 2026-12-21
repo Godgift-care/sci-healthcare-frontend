@@ -7,9 +7,8 @@ import type { Map as LeafletMap } from 'leaflet';
 import { useRouter } from 'next/navigation';
 import { prefetchDetail } from '@/lib/detail-prefetch';
 
-import { useLocaleContext } from '@/i18n/LocaleContext';
 import { providerLocation, type Provider, type ProviderLocation } from '@/lib/api';
-import { directionsLinks } from '@/lib/maps';
+import { clusterMapPoints } from '@/lib/maps';
 
 /**
  * Map of clinics that have published coordinates.
@@ -41,10 +40,18 @@ function escapeHtml(value: string): string {
 
 type Located = { provider: Provider; location: ProviderLocation };
 
-export function ClinicMap({ providers }: { providers: Provider[] }) {
+export function ClinicMap({
+  providers,
+  className = 'relative z-0 h-80 w-full overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)]',
+}: {
+  providers: Provider[];
+  className?: string;
+}) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
+  const leafletRef = useRef<typeof import('leaflet') | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   // Leaflet loads and draws inside an async effect, where a throw would be
   // an unhandled rejection. Keeping it and throwing it during render hands
   // it to the surrounding error boundary instead (#169).
@@ -58,29 +65,113 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
       const L = await import('leaflet');
       if (cancelled || !containerRef.current) return;
 
+      leafletRef.current = L;
       map = L.map(containerRef.current, { scrollWheelZoom: false });
       mapRef.current = map;
       L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(
         map,
       );
+      setMapReady(true);
+    })().catch((err: unknown) => {
+      if (!cancelled) setFailure(err ?? new Error('The map failed to load'));
+    });
 
-      const located: Located[] = providers
-        .map((provider) => ({ provider, location: providerLocation(provider) }))
-        .filter((x): x is Located => x.location !== null);
+    return () => {
+      cancelled = true;
+      map?.remove();
+      mapRef.current = null;
+      leafletRef.current = null;
+      setMapReady(false);
+    };
+  }, []);
 
-      const bounds = L.latLngBounds([]);
-      for (const { provider, location } of located) {
-        bounds.extend([location.lat, location.lng]);
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    if (!map || !L || !mapReady) return;
+
+    const markerLayer = L.layerGroup().addTo(map);
+    const located: Located[] = providers
+      .map((provider) => ({ provider, location: providerLocation(provider) }))
+      .filter((item): item is Located => item.location !== null);
+    const bounds = L.latLngBounds([]);
+    for (const { location } of located) bounds.extend([location.lat, location.lng]);
+    if (located.length > 0) {
+      map.fitBounds(bounds.pad(0.25), { maxZoom: 12 });
+    } else {
+      map.setView([0, 0], 2);
+    }
+
+    const drawMarkers = () => {
+      markerLayer.clearLayers();
+      const points = located.map((item) => {
+        const point = map.latLngToContainerPoint([
+          item.location.lat,
+          item.location.lng,
+        ]);
+        return { x: point.x, y: point.y, value: item };
+      });
+
+      for (const group of clusterMapPoints(points)) {
+        if (group.length > 1) {
+          const clusterBounds = L.latLngBounds(
+            group.map(({ location }) => [location.lat, location.lng]),
+          );
+          const center = clusterBounds.getCenter();
+          const icon = L.divIcon({
+            className: '',
+            html: `<span style="display:grid;width:40px;height:40px;place-items:center;border:2px solid white;border-radius:9999px;background:#0f766e;color:white;font-weight:700;box-shadow:0 1px 5px #0006">${group.length}</span>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20],
+          });
+          const clusterMarker = L.marker(center, {
+            icon,
+            title: `${group.length} clinics. Zoom in to see individual clinics.`,
+          })
+            .addTo(markerLayer)
+            .bindTooltip(`${group.length} clinics`);
+          clusterMarker.on('click', () => {
+            if (map.getZoom() < 17) {
+              map.setView(center, Math.min(map.getZoom() + 3, 17));
+              return;
+            }
+            const list = document.createElement('ul');
+            for (const { provider } of group) {
+              const item = document.createElement('li');
+              const link = document.createElement('a');
+              link.href = `/clinics/${encodeURIComponent(provider.address)}`;
+              link.textContent = provider.name;
+              item.append(link);
+              list.append(item);
+            }
+            L.popup().setLatLng(center).setContent(list).openOn(map);
+          });
+          continue;
+        }
+
+        const item = group[0];
+        if (!item) continue;
+        const { provider, location } = item;
         const popup = document.createElement('div');
         popup.innerHTML = `<strong>${escapeHtml(provider.name)}</strong><br>${escapeHtml(provider.country)}<br>`;
         const link = document.createElement('a');
         link.href = `/clinics/${encodeURIComponent(provider.address)}`;
         link.textContent = 'View clinic';
-        const warm = () => prefetchDetail({ kind: 'clinic', id: provider.address }, (href) => router.prefetch(href));
+        const warm = () =>
+          prefetchDetail({ kind: 'clinic', id: provider.address }, (href) =>
+            router.prefetch(href),
+          );
         link.addEventListener('mouseenter', warm);
         link.addEventListener('focus', warm);
         link.addEventListener('click', (event) => {
-          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
           event.preventDefault();
           router.push(link.getAttribute('href')!);
         });
@@ -92,23 +183,18 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
           fillColor: '#0f766e',
           fillOpacity: 0.85,
         })
-          .addTo(map)
+          .addTo(markerLayer)
           .bindPopup(popup);
       }
-
-      if (located.length > 0) {
-        map.fitBounds(bounds.pad(0.25), { maxZoom: 12 });
-      }
-    })().catch((err: unknown) => {
-      if (!cancelled) setFailure(err ?? new Error('The map failed to load'));
-    });
-
-    return () => {
-      cancelled = true;
-      map?.remove();
-      mapRef.current = null;
     };
-  }, [providers, router]);
+
+    drawMarkers();
+    map.on('moveend zoomend', drawMarkers);
+    return () => {
+      map.off('moveend zoomend', drawMarkers);
+      markerLayer.remove();
+    };
+  }, [mapReady, providers, router]);
 
   if (failure) throw failure;
 
@@ -119,7 +205,7 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
       aria-label={`Map of ${providers.length} clinic${
         providers.length === 1 ? '' : 's'
       } with published locations`}
-      className="relative z-0 h-80 w-full overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)]"
+      className={className}
     />
   );
 }
