@@ -8,6 +8,7 @@ import { BuildVersion } from '@/components/BuildVersion';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { PendingTransactionGuard } from '@/components/PendingTransactionGuard';
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { SwrProvider } from '@/components/SwrProvider';
 import { TestnetNotice } from '@/components/TestnetNotice';
@@ -116,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   wherever the user is looking (#80). */}
               <ToastProvider>
                 <ServiceWorkerRegistration />
+                <PwaInstallPrompt />
                 {children}
               </ToastProvider>
             </main>
