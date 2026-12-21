@@ -6,5 +6,8 @@
   "voucher.history": "Tarihi",
   "common.loading": "Ana lodawa...",
   "common.error": "An sami kuskure.",
+  "common.installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
+  "common.installApp": "Sanya manhajar",
+  "common.installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa.",
   "clinic.desk": "Ofishin asibiti"
 }

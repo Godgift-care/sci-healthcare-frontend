@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -20,11 +26,7 @@ describe('PwaInstallPrompt', () => {
     });
 
     render(
-      createElement(
-        LocaleProvider,
-        null,
-        createElement(PwaInstallPrompt),
-      ),
+      createElement(LocaleProvider, null, createElement(PwaInstallPrompt)),
     );
 
     expect(screen.queryByRole('button', { name: 'Install app' })).toBeNull();
@@ -47,17 +49,17 @@ describe('PwaInstallPrompt', () => {
     });
 
     render(
-      createElement(
-        LocaleProvider,
-        null,
-        createElement(PwaInstallPrompt),
-      ),
+      createElement(LocaleProvider, null, createElement(PwaInstallPrompt)),
     );
     await act(async () => {
       window.dispatchEvent(installEvent);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Install app' }));
 
-    expect(await screen.findByText('The app could not be installed. Please try again.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'The app could not be installed. Please try again.',
+      ),
+    ).toBeTruthy();
   });
 });

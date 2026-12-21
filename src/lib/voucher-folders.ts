@@ -1,8 +1,4 @@
-import {
-  getStorageItem,
-  setStorageItem,
-  STORAGE_KEYS,
-} from './storage';
+import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
 
 export interface VoucherFolderData {
   folders: string[];
@@ -21,7 +17,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function parseFolderData(value: unknown): VoucherFolderData {
-  if (!isRecord(value) || !Array.isArray(value.folders) || !isRecord(value.assignments)) {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value.folders) ||
+    !isRecord(value.assignments)
+  ) {
     return EMPTY_VOUCHER_FOLDERS;
   }
 
@@ -29,7 +29,9 @@ function parseFolderData(value: unknown): VoucherFolderData {
     new Set(
       value.folders.filter(
         (folder): folder is string =>
-          typeof folder === 'string' && folder.trim().length > 0 && folder.length <= 40,
+          typeof folder === 'string' &&
+          folder.trim().length > 0 &&
+          folder.length <= 40,
       ),
     ),
   );

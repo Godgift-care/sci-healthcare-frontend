@@ -2,10 +2,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  readVoucherFolders,
-  writeVoucherFolders,
-} from './voucher-folders';
+import { readVoucherFolders, writeVoucherFolders } from './voucher-folders';
 import { STORAGE_KEYS } from './storage';
 
 afterEach(() => {

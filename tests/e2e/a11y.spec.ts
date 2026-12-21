@@ -87,7 +87,13 @@ for (const route of ROUTES) {
         .options({
           runOnly: {
             type: 'tag',
-            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
+            values: [
+              'wcag2a',
+              'wcag2aa',
+              'wcag21a',
+              'wcag21aa',
+              'best-practice',
+            ],
           },
         })
         .analyze();

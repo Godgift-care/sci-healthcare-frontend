@@ -3,7 +3,12 @@ import { scValToNative, xdr } from '@stellar/stellar-sdk';
 
 import { blockAnalytics } from '../analytics-guard';
 import { CLINIC, FUNDER, UNLOCATED_CLINIC } from './fixtures';
-import { mockBackend, mockInvokeArgs, mockInvokes, useMockWallet } from './helpers';
+import {
+  mockBackend,
+  mockInvokeArgs,
+  mockInvokes,
+  useMockWallet,
+} from './helpers';
 
 /**
  * Funders with many vouchers need to find the ones that need action (#97).
@@ -264,11 +269,15 @@ test('organizes vouchers into local folders by drag-and-drop and folder selector
     .filter({ has: page.getByRole('link', { name: '#401' }) });
   await draggedVoucher.dragTo(folderTarget);
 
-  await expect(page.getByRole('button', { name: 'Family care (1)' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Family care (1)' }),
+  ).toBeVisible();
   await page
     .getByLabel('Move voucher #402 to folder')
     .selectOption('Family care');
-  await expect(page.getByRole('button', { name: 'Family care (2)' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Family care (2)' }),
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Family care (2)' }).click();
   await expect.poll(() => voucherIds(page)).toEqual(['401', '402']);

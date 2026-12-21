@@ -99,7 +99,10 @@ export function VoucherFolderControls({
           {error}
         </p>
       )}
-      <div aria-label="Voucher folder drop targets" className="flex flex-wrap gap-2">
+      <div
+        aria-label="Voucher folder drop targets"
+        className="flex flex-wrap gap-2"
+      >
         {folderButton(null, 'All vouchers', counts.all ?? 0)}
         {folderButton('', 'Uncategorized', counts.uncategorized ?? 0)}
         {folders.map((folder) => (

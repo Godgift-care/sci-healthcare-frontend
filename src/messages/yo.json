@@ -32,7 +32,10 @@
     "viewTransaction": "Wo ìdúnàádúrà",
     "indexerCatchUp": "Àwọn àkójọ yóò ṣe àtúnṣe ní kété tí atọ́ka bá bá a.",
     "updateAvailable": "Ẹ̀yà tuntun ti ṣetán.",
-    "reloadToUpdate": "Tún ojú-ìwé gbé láti ṣe àtúnṣe"
+    "reloadToUpdate": "Tún ojú-ìwé gbé láti ṣe àtúnṣe",
+    "installAvailable": "Fi SCI Healthcare sí ẹ̀rọ rẹ fún ìráàyèsí kíákíá.",
+    "installApp": "Fi ohun èlò náà sí ẹ̀rọ",
+    "installFailed": "A kò lè fi ohun èlò náà sí ẹ̀rọ. Jọ̀wọ́ tún gbìyànjú."
   },
   "wallet": {
     "restoreFootprintConfirm": "A gbọ́dọ̀ mú àwọn dátà àdéhùn tí a fi pamọ́ padà kí ìdúnàádúrà yìí tó lè ṣiṣẹ́. A ó ní kí o fọwọ́ sí ìdúnàádúrà méjì: mímú dátà náà padà (owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {restoreFee} XLM), lẹ́yìn náà parí ìdúnàádúrà rẹ (owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {transactionFee} XLM). Àpapọ̀ owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {totalFee} XLM. Ṣé o fẹ́ tẹ̀síwájú?",
