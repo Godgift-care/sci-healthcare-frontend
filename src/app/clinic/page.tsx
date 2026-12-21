@@ -257,40 +257,42 @@ export default function ClinicDeskPage() {
 
   async function settleAll() {
     if (!address) return void connect();
-    const due = settleableVouchers(vouchers);
-    if (due.length === 0) return;
-
+    if (settleable.length === 0) return;
     setSettleAllBusy(true);
     setSettleSummary(null);
-    setSettleProgress({ done: 0, total: due.length, currentId: due[0].id });
+    setSettleProgress({
+      done: 0,
+      total: settleable.length,
+      currentId: settleable[0].id,
+    });
     try {
-      newPrice = toBaseUnits(scheduledPrice);
-    } catch {
-      toast.error(t('clinic.priceSchedulePrice'));
-      return;
-    }
-    if (!scheduledCode || newPrice <= 0n) {
-      toast.error(t('clinic.priceSchedulePrice'));
-      return;
-    }
-    void submit(() =>
-      registry.scheduleServicePrice(
-        address!,
-        Number(scheduledCode),
-        newPrice,
-        effectiveAt,
+      const result = await protocol.settleMany(
+        address,
+        settleable.map((voucher) => voucher.id),
         signTransaction,
         (done, total, currentId) => setSettleProgress({ done, total, currentId }),
       );
-      // One funnel event per voucher actually released, names only.
-      settled.forEach(() => trackEvent('voucher_settled'));
-      setSettleSummary({
-        settled,
-        failed: failed.map((f) => ({
-          id: f.id,
-          error: humaniseError(f.error, undefined, locale),
-        })),
-      });
+      result.settled.forEach(() => trackEvent('voucher_settled'));
+      refreshAll();
+      const failed = result.failed.map((item) => ({
+        id: item.id,
+        error: humaniseError(item.error, undefined, locale),
+      }));
+      setSettleSummary({ settled: result.settled, failed });
+      if (result.settled.length > 0 && failed.length === 0) {
+        toast.success(
+          t('clinic.settledCountSuccess', { count: result.settled.length }),
+        );
+      } else if (result.settled.length > 0) {
+        toast.error(
+          t('clinic.settledPartial', {
+            settled: result.settled.length,
+            failed: failed.length,
+          }),
+        );
+      } else if (failed.length > 0) {
+        toast.error(t('clinic.settleAllFailed'));
+      }
     } catch (err) {
       toast.error(humaniseError(err, undefined, locale));
     } finally {

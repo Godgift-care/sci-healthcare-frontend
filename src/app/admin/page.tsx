@@ -349,7 +349,7 @@ export default function AdminPage() {
         <p className="mt-2 text-sm break-all text-[var(--color-ink-soft)]">
           Connected administrator: <code>{address}</code>
         </p>
-      </div>
+      </header>
 
       {accessError && (
         <Alert>{`Could not verify contract administrator: ${accessError}`}</Alert>
@@ -427,7 +427,7 @@ export default function AdminPage() {
             setOffsets((value) => ({ ...value, providers: offset }))
           }
         />
-      ))}
+      </section>
 
       <section aria-labelledby="disputes-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
