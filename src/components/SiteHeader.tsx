@@ -30,6 +30,16 @@ const LINKS = [
 ] as const;
 
 /**
+ * Links the footer navigation also carries, so dropping them from the desktop
+ * header row still leaves them one click away at every width. Statistics and
+ * Services stay: nav-coverage.spec.ts asserts the header itself carries them.
+ */
+const FOOTER_ALSO_CARRIES: ReadonlySet<string> = new Set([
+  '/how-it-works',
+  '/faq',
+]);
+
+/**
  * Site header (#6).
  *
  * Below `lg` the desktop links collapse into a menu button so the header fits a
@@ -54,11 +64,17 @@ export function SiteHeader() {
   const links = isAdmin
     ? [...LINKS, ...sponsorLink, { href: '/admin', label: 'Admin' }]
     : [...LINKS, ...sponsorLink];
-  // The seventh link would push the header controls onto a second row at the
-  // 1280px desktop width, so tighten spacing only when the optional sponsor
-  // link is shown. Deployments without the sponsor contract keep the original
-  // header (and visual snapshots) unchanged.
+  // The extra link would push the header controls onto a second row at the
+  // 1280px desktop width, which drops the clinic directory below the fold
+  // (#53). Tightening the spacing alone was not enough, so the two links that
+  // the footer also carries come out of the desktop row as well; both stay in
+  // the menu panel on phones and in the footer everywhere. Deployments
+  // without the sponsor contract keep the original header (and visual
+  // snapshots) unchanged.
   const dense = sponsorEnabled;
+  const inlineLinks = dense
+    ? links.filter((link) => !FOOTER_ALSO_CARRIES.has(link.href))
+    : links;
   // Keyed by the route that opened it, so a navigation (including Back) closes
   // the panel without an effect that would set state during render.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -91,7 +107,7 @@ export function SiteHeader() {
             aria-label="Primary"
             className={`hidden items-center sm:flex ${dense ? 'gap-0' : 'gap-1'}`}
           >
-            {links.map((link) => (
+            {inlineLinks.map((link) => (
               <NavLink key={link.href} href={link.href} compact={dense}>
                 {link.label}
               </NavLink>
