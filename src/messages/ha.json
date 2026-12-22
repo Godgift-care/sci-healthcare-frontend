@@ -6,5 +6,9 @@
   "voucher.history": "Tarihi",
   "common.loading": "Ana lodawa...",
   "common.error": "An sami kuskure.",
-  "clinic.desk": "Ofishin asibiti"
+  "clinic.desk": "Ofishin asibiti",
+  "breadcrumbs": {
+    "label": "Hanyar shafuka",
+    "home": "Gida"
+  }
 }

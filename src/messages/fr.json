@@ -604,5 +604,9 @@
     "updatedAt": "Dernière indexation",
     "loadingError": "Impossible de charger les données de gouvernance. L'indexeur est peut-être indisponible.",
     "contract": "Contrat"
+  },
+  "breadcrumbs": {
+    "label": "Fil d'Ariane",
+    "home": "Accueil"
   }
 }

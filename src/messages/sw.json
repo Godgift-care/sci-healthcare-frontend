@@ -601,5 +601,9 @@
     "updatedAt": "Iliorodheshwa mara ya mwisho",
     "loadingError": "Imeshindwa kupakia data ya utawala. Kielezo kinaweza kuwa hakipatikani.",
     "contract": "Mkataba"
+  },
+  "breadcrumbs": {
+    "label": "Njia ya kurasa",
+    "home": "Mwanzo"
   }
 }

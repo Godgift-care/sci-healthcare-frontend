@@ -750,5 +750,9 @@
     "updatedAt": "Last indexed",
     "loadingError": "Could not load governance data. The indexer may be unavailable.",
     "contract": "Contract"
+  },
+  "breadcrumbs": {
+    "label": "Breadcrumb",
+    "home": "Home"
   }
 }
