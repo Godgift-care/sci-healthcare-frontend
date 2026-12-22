@@ -65,8 +65,13 @@ test('admin can approve clinics, resolve disputes, and manage attesters', async 
   await expect(
     page.getByRole('heading', { name: 'Admin console' }),
   ).toBeVisible();
-  if (page.viewportSize()?.width === 390) {
-    await page.getByRole('button', { name: 'Open menu' }).click();
+  // Narrow viewports keep the primary nav behind the menu button, so the
+  // Admin link is only reachable once it is open. Keyed off the button being
+  // on screen rather than a hardcoded width, which silently stopped matching
+  // when the mobile project moved to a 412px device profile.
+  const menuButton = page.getByRole('button', { name: 'Open menu' });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
   }
   await expect(
     page.getByRole('link', { name: 'Admin', exact: true }),
