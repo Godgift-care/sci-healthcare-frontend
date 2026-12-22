@@ -29,6 +29,7 @@ import {
 import { parseSplitAmount, splitBreakdown } from '@/lib/split';
 import { useWallet } from '@/lib/wallet';
 import { useToast } from '@/components/Toast';
+import { ProviderReviewDetails } from '@/components/ProviderReviewDetails';
 import { Button, Card, Empty, ExplorerLink } from '@/components/ui';
 
 type ContractKind = 'registry' | 'voucher';
@@ -388,6 +389,7 @@ export default function AdminPage() {
                   <code className="block text-xs break-all text-[var(--color-ink-soft)]">
                     {provider.address}
                   </code>
+                  <ProviderReviewDetails provider={provider} />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -413,7 +415,7 @@ export default function AdminPage() {
                       })
                     }
                   >
-                    Suspend
+                    Reject
                   </Button>
                 </div>
               </div>
@@ -606,7 +608,7 @@ export default function AdminPage() {
         }}
         title={
           isProviderAction
-            ? `${currentAction.status === 'Active' ? 'Approve' : 'Suspend'} clinic`
+            ? `${currentAction.status === 'Active' ? 'Approve' : 'Reject'} clinic`
             : isResolution || isSplit
               ? `Resolve voucher #${currentAction.voucher.id}`
               : 'Remove attester'
