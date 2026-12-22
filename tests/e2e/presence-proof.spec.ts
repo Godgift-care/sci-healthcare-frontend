@@ -9,7 +9,7 @@ import {
   PATIENT_KEY,
   PROVIDER,
 } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Presence proof (#285).
@@ -34,6 +34,7 @@ test('funding with a code commits it and shows it on the pass', async ({ page })
   });
 
   await page.goto(`/clinics/${CLINIC.address}`);
+  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill(PATIENT_IDENTIFIER);
   await page.getByPlaceholder('stays on this device').fill(PATIENT_KEY);
   await page.getByLabel('Require a code at the clinic').check();
@@ -88,6 +89,7 @@ test('the clinic must enter the code before claiming', async ({ page }) => {
   await page.goto('/clinic');
 
   await page.getByRole('button', { name: 'Verify patient' }).click();
+  await waitForHydration(page.getByLabel('Patient reference'));
   await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
   await page.getByLabel('Patient secret key').fill(PATIENT_KEY);
   await page.getByRole('button', { name: 'Check patient' }).click();

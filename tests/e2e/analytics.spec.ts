@@ -9,7 +9,7 @@ import {
   PATIENT_KEY,
   PROVIDER,
 } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { mockBackend, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Privacy: analytics must never carry identifiers.
@@ -134,6 +134,7 @@ test('funding records a prop-less event', async ({ page }) => {
   });
 
   await page.goto(`/clinics/${CLINIC.address}`);
+  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill('CARD-123');
   await page.getByPlaceholder('stays on this device').fill('s'.repeat(32));
   await page.getByRole('button', { name: 'Fund voucher' }).click();
@@ -167,6 +168,7 @@ test('claiming records a prop-less event', async ({ page }) => {
   await page.goto('/clinic');
   // Claiming needs a matching patient check at the desk (#33).
   await page.getByRole('button', { name: 'Verify patient' }).click();
+  await waitForHydration(page.getByLabel('Patient reference'));
   await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
   await page.getByLabel('Patient secret key').fill(PATIENT_KEY);
   await page.getByRole('button', { name: 'Check patient' }).click();

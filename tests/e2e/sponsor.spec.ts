@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { E2E_CONTRACTS } from './contracts';
 import { CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Matching-sponsor desk (#293).
@@ -52,6 +52,7 @@ test('shows the budget and open matches', async ({ page }) => {
 test('deposits into the sponsor budget', async ({ page }) => {
   await page.goto('/sponsor');
 
+  await waitForHydration(page.getByLabel('Amount (USDC)').first());
   await page.getByLabel('Amount (USDC)').first().fill('10');
   await page.getByRole('button', { name: 'Add to budget' }).click();
 
@@ -67,6 +68,7 @@ test('validates rules before asking the wallet to sign', async ({ page }) => {
   await page.goto('/sponsor');
 
   const percent = page.getByLabel('Match (% of voucher)');
+  await waitForHydration(percent);
   await percent.fill('9999');
   await page.getByRole('button', { name: 'Save rules' }).click();
 
@@ -94,6 +96,7 @@ test('saves valid rules and matches a voucher', async ({ page }) => {
 test('withdraws unused budget', async ({ page }) => {
   await page.goto('/sponsor');
 
+  await waitForHydration(page.getByLabel('Amount (USDC)').last());
   await page.getByLabel('Amount (USDC)').last().fill('5');
   await page.getByRole('button', { name: 'Withdraw unused budget' }).click();
 

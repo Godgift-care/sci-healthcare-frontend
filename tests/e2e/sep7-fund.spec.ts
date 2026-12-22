@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { E2E_CONTRACTS } from './contracts';
 import { CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * SEP-7 funding (#162): build the `create_voucher` transaction, hand it to a
@@ -22,6 +22,7 @@ test.beforeEach(async ({ page }) => {
 test('fund a voucher through a SEP-7 payment link', async ({ page }) => {
   await page.goto(`/clinics/${CLINIC.address}`);
 
+  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill('CARD-123');
   await page.getByPlaceholder('stays on this device').fill('s'.repeat(32));
 

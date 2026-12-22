@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { E2E_CONTRACTS } from './contracts';
 import { CLINIC, FUNDER, PROVIDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Clinic capacity and scheduled prices (#284, #282).
@@ -46,6 +46,7 @@ test('schedules a price with the required notice', async ({ page }) => {
 
   await page.goto('/clinic');
 
+  await waitForHydration(page.getByRole('combobox', { name: 'Service' }));
   await page.getByRole('combobox', { name: 'Service' }).selectOption('101');
   await page.getByLabel('Takes effect').fill('2030-01-01T10:00');
   await page.getByRole('button', { name: 'Schedule price' }).click();

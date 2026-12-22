@@ -8,7 +8,7 @@ import {
   SERVICE_BY_CODE,
   SERVICE_CATALOGUE,
 } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { mockBackend, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Language switching persists (#153).
@@ -209,6 +209,7 @@ test.describe('Language switching persists (#153)', () => {
     const errors = hydrationErrors(page);
 
     await page.goto(`/vouchers/${VOUCHER_ID}`);
+    await waitForHydration(languageSwitcher(page));
     await languageSwitcher(page).selectOption('fr');
     await expect(page.getByText(`Bon #${VOUCHER_ID}`, { exact: true })).toBeVisible();
 
