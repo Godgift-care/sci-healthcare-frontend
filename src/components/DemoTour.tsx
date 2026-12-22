@@ -17,9 +17,9 @@ type Step = {
 };
 
 /**
- * Optional guided tour for reviewers and first-time visitors: the three
- * steps that show the whole product (get test USDC, fund care, follow the
- * voucher).
+ * Optional guided tour for reviewers and first-time visitors: the steps that
+ * show the whole product (get test USDC, fund care, claim it, the clinic desk,
+ * follow the voucher).
  *
  * Offered as a card on the home page rather than an overlay that opens on
  * its own, so it never blocks navigation. Completing or dismissing it is
@@ -53,6 +53,18 @@ export function DemoTour() {
       body: t('components.demoTour.steps.fundBody'),
       href: '/',
       cta: t('components.demoTour.steps.fundCta'),
+    },
+    {
+      title: t('components.demoTour.steps.claimTitle'),
+      body: t('components.demoTour.steps.claimBody'),
+      href: '/how-it-works',
+      cta: t('components.demoTour.steps.claimCta'),
+    },
+    {
+      title: t('components.demoTour.steps.deskTitle'),
+      body: t('components.demoTour.steps.deskBody'),
+      href: '/clinic',
+      cta: t('components.demoTour.steps.deskCta'),
     },
     {
       title: t('components.demoTour.steps.followTitle'),
