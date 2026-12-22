@@ -53,16 +53,8 @@ export function SiteHeader() {
   const sponsorLink = sponsorEnabled
     ? [{ href: '/sponsor', label: t('nav.sponsor') }]
     : [];
-  const securityLink = isAdmin
-    ? [{ href: '/admin/security', label: 'Security setup preview' }]
-    : [];
   const links = isAdmin
-    ? [
-        ...LINKS,
-        ...sponsorLink,
-        ...securityLink,
-        { href: '/admin', label: 'Admin' },
-      ]
+    ? [...LINKS, ...sponsorLink, { href: '/admin', label: 'Admin' }]
     : [...LINKS, ...sponsorLink];
   const dense = sponsorEnabled || links.length > 9;
   // Keyed by the route that opened it, so a navigation (including Back) closes
