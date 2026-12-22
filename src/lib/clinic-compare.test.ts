@@ -10,7 +10,7 @@ const clinic = (address: string, lat: number | null, price: string) =>
     country: 'NG',
     status: 'Active',
     registeredAt: '',
-    services: [{ code: 'gp', label: 'GP visit', price }],
+    services: [{ code: 1, label: 'GP visit', price }],
     location: lat === null ? null : { lat, lng: 0 },
   }) as unknown as Provider;
 
@@ -24,8 +24,8 @@ describe('clinic comparison (#545)', () => {
     expect(rows[0]!.distance).toBe(0);
     expect(rows[1]!.distance).toBeCloseTo(111.2, 0);
     expect(rows[2]!.distance).toBeNull();
-    expect(services).toEqual([['gp', 'GP visit']]);
-    expect(rows[1]!.prices).toEqual({ gp: 20 });
+    expect(services).toEqual([['1', 'GP visit']]);
+    expect(rows[1]!.prices).toEqual({ 1: 20 });
   });
 
   it('is zero for the same point', () => {

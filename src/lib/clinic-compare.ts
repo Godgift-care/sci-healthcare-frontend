@@ -40,7 +40,7 @@ export function compareClinics(
   const services = new Map<string, string>();
   const rows: ComparisonRow[] = chosen.map((p) => {
     const at = providerLocation(p);
-    for (const s of p.services) services.set(s.code, s.label);
+    for (const s of p.services) services.set(String(s.code), s.label);
     return {
       address: p.address,
       name: p.name,
