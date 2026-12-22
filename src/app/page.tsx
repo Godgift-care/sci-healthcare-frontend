@@ -94,6 +94,21 @@ type View = 'list' | 'map';
 
 export default function HomePage() {
   const [view, setView] = useState<View>('list');
+  // Offline is reported alongside the indexer's own errors, never instead of
+  // them: a failed request still shows why it failed. This only covers the
+  // case where the browser knows it is offline and the data layer has a
+  // cached answer, so it would otherwise show stale clinics with no warning.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    update();
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
   const lowBandwidth = useLowBandwidth();
   const favourites = useFavouriteClinics();
   useLiveUpdates();
@@ -131,7 +146,10 @@ export default function HomePage() {
     error: providersError,
   } = useProviders({ status: 'Active' });
   const { stats, error: statsError } = useStats();
-  const error = providersError || statsError;
+  const error =
+    providersError ||
+    statsError ||
+    (offline ? 'Cannot reach the API while this browser is offline.' : null);
 
   // The country list is built from the clinics present, so it can never offer
   // a filter that matches nothing.
