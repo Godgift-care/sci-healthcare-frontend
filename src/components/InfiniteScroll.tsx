@@ -64,7 +64,8 @@ export function LoadMore({
 
   useEffect(() => {
     const node = ref.current;
-    if (!node || loading || failed || !('IntersectionObserver' in window)) return;
+    if (!node || loading || failed || !('IntersectionObserver' in window))
+      return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting) {
         observer.disconnect();

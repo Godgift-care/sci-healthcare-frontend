@@ -49,22 +49,21 @@ export function ClinicComparison({
       header: t('clinicCompare.distance', { name: rows[0]!.name }),
       accessor: (r) => r.distance,
       align: 'right',
-      render: (r) => (r.distance === null ? '—' : `${Math.round(r.distance)} km`),
+      render: (r) =>
+        r.distance === null ? '—' : `${Math.round(r.distance)} km`,
     },
-    ...services.map(
-      ([code, label]): DataTableColumn<ComparisonRow> => ({
-        key: `service-${code}`,
-        header: label,
-        accessor: (r) => r.prices[code],
-        align: 'right',
-        render: (r) => {
-          const price = r.prices[code];
-          return price === undefined
-            ? t('clinicCompare.notOffered')
-            : `$${formatUsdc(String(price))}`;
-        },
-      }),
-    ),
+    ...services.map(([code, label]): DataTableColumn<ComparisonRow> => ({
+      key: `service-${code}`,
+      header: label,
+      accessor: (r) => r.prices[code],
+      align: 'right',
+      render: (r) => {
+        const price = r.prices[code];
+        return price === undefined
+          ? t('clinicCompare.notOffered')
+          : `$${formatUsdc(String(price))}`;
+      },
+    })),
   ];
 
   return (
