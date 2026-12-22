@@ -12,6 +12,12 @@
  * searchable.
  */
 import { isTransactionPending, subscribePendingTransactions } from './pending-tx';
+import {
+  STORAGE_KEYS,
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from './storage';
 
 export async function beneficiaryRef(identifier: string, key: string): Promise<string> {
   const id = identifier.trim().toLowerCase();
@@ -326,7 +332,7 @@ function encodeBytes(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function decodeBytes(value: string): Uint8Array {
+function decodeBytes(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 }
 
@@ -365,7 +371,7 @@ function parseEncryptedPatients(
 
 async function deriveStorageKey(
   passphrase: string,
-  salt: Uint8Array,
+  salt: Uint8Array<ArrayBuffer>,
   iterations: number,
 ) {
   const material = await crypto.subtle.importKey(
