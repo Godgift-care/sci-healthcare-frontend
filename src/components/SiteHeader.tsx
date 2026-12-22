@@ -50,8 +50,16 @@ export function SiteHeader() {
   const sponsorLink = sponsorEnabled
     ? [{ href: '/sponsor', label: t('nav.sponsor') }]
     : [];
+  const securityLink = isAdmin
+    ? [{ href: '/admin/security', label: 'Security setup preview' }]
+    : [];
   const links = isAdmin
-    ? [...LINKS, ...sponsorLink, { href: '/admin', label: 'Admin' }]
+    ? [
+        ...LINKS,
+        ...sponsorLink,
+        ...securityLink,
+        { href: '/admin', label: 'Admin' },
+      ]
     : [...LINKS, ...sponsorLink];
   // The seventh link would push the header controls onto a second row at the
   // 1280px desktop width, so tighten spacing only when the optional sponsor
