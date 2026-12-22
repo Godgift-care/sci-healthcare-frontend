@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { CLINIC } from './fixtures';
-import { mockBackend } from './helpers';
+import { mockBackend, waitForHydration } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await mockBackend(page, { provider: CLINIC });
@@ -11,6 +11,7 @@ test('patient QR backup still renders when its encoder is loaded on demand', asy
   page,
 }) => {
   await page.goto('/my');
+  await waitForHydration(page.getByLabel('Patient reference', { exact: true }));
   await page
     .getByLabel('Patient reference', { exact: true })
     .fill('LOCAL-TEST-PATIENT');

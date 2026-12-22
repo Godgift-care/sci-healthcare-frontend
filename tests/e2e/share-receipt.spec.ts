@@ -9,7 +9,7 @@ import {
   PATIENT_REF,
   SETTLEABLE_VOUCHER,
 } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { mockBackend, useMockWallet, waitForHydration } from './helpers';
 
 /**
  * Sharing a care receipt (#122).
@@ -199,6 +199,7 @@ test.describe('Share a receipt (#122)', () => {
     });
 
     await page.goto('/my');
+    await waitForHydration(page.getByLabel('Patient reference'));
     await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
     await page.getByLabel('Secret key', { exact: true }).fill(PATIENT_KEY);
     await page.getByRole('button', { name: 'Look up history' }).click();

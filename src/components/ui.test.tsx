@@ -54,6 +54,26 @@ describe('Modal', () => {
     outside.remove();
   });
 
+  it('keeps focus in a field when the parent re-renders with a new onClose', () => {
+    // Callers pass an inline onClose, so every keystroke that updates the
+    // parent's state hands the dialog a new function. That must not pull
+    // focus back to the dialog, or a field keeps only its first character.
+    const { rerender } = render(
+      <Modal open onClose={() => {}} title="Split">
+        <input aria-label="Amount" />
+      </Modal>,
+    );
+    const field = screen.getByLabelText('Amount');
+    field.focus();
+
+    rerender(
+      <Modal open onClose={() => {}} title="Split">
+        <input aria-label="Amount" />
+      </Modal>,
+    );
+    expect(document.activeElement).toBe(field);
+  });
+
   it('closes on Escape', () => {
     const onClose = vi.fn();
     render(

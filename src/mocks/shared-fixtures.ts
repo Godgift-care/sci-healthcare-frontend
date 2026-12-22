@@ -15,14 +15,13 @@ import { createHmac } from 'node:crypto';
 import type {
   Provider,
   Service,
-  Voucher,
   VoucherDetail,
   ServiceCatalogueItem,
   Stats,
   DailyStats,
   Attester,
 } from '@sci-healthcare/client';
-import type { VoucherEvent } from '@/lib/api';
+import type { ProviderStats, VoucherEvent } from '@/lib/api';
 import type { Page } from '@playwright/test';
 
 // Seed 0x01… — funds vouchers, disputes, refunds.
@@ -310,19 +309,28 @@ export function handleMockApiRequest(
   if (parts[0] === 'providers') {
     if (parts[1]) {
       const address = parts[1];
-      if (parts[2] === 'stats') {
-        return {
-          status: 200,
-          body: {
-            vouchers: 10,
-            settledVouchers: 8,
-            settledNet: '240000000',
-            settledFee: '2400000',
-            activeServices: 2,
-          },
-        };
-      }
       const match = providersList.providers.find((p) => p.address === address) || CLINIC;
+      if (parts[2] === 'stats') {
+        // The shape the clinic desk reads (`ProviderStats`, #180). A body
+        // without `settledValue` made the desk's earnings card throw.
+        const body: ProviderStats = {
+          address: match.address,
+          name: match.name,
+          status: match.status,
+          vouchers: 10,
+          byStatus: {
+            Funded: 1,
+            Claimed: 1,
+            Attested: 0,
+            Settled: 8,
+            Disputed: 0,
+            Refunded: 0,
+          },
+          settledVouchers: 8,
+          settledValue: '240000000',
+        };
+        return { status: 200, body };
+      }
       return { status: 200, body: match };
     }
     return { status: 200, body: providersList };

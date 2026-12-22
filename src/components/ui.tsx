@@ -227,6 +227,14 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<Element | null>(null);
+  // Callers pass an inline `onClose`, a new function on every render. Read
+  // the latest one through a ref so the effect below runs once per opening:
+  // re-running it on each render moved focus back to the dialog after every
+  // keystroke, so a field inside one kept only its first character.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -239,7 +247,7 @@ export function Modal({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== 'Tab' || !dialog) return;
@@ -272,7 +280,7 @@ export function Modal({
         previousFocus.current.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   if (typeof document === 'undefined') return null;

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { blockAnalytics } from '../analytics-guard';
 import { E2E_CONTRACTS } from './contracts';
 import { CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockAnalytics(page);
@@ -125,6 +125,7 @@ test.describe('Printable care summary for a patient (#46)', () => {
 
     // 1. Visit /my and load history
     await page.goto('/my');
+    await waitForHydration(page.getByLabel('Patient reference'));
     await page.getByLabel('Patient reference').fill(patientIdentifier);
     await page.getByLabel('Secret key', { exact: true }).fill(patientSecretKey);
     await page.getByRole('button', { name: 'Look up history' }).click();

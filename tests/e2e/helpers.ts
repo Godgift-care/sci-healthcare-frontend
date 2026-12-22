@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { MockRpcCall } from '@/lib/e2e-seam';
 
@@ -372,4 +372,23 @@ export async function mockInvokeArgs(page: Page): Promise<string[][]> {
       .map((call, i) => (call.kind === 'invoke' ? (mock.args[i] ?? []) : null))
       .filter((args): args is string[] => args !== null);
   });
+}
+
+/**
+ * Waits until React has hydrated `field`.
+ *
+ * `page.goto` resolves when the document has loaded, which on a slow runner
+ * (WebKit in CI) can be before hydration. Text typed into a controlled input
+ * before then is wiped when React takes over, so a test that types first
+ * thing waits for this. React tags each element it has hydrated with a
+ * `__reactProps$…` key.
+ */
+export async function waitForHydration(field: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      field.evaluate((element) =>
+        Object.keys(element).some((key) => key.startsWith('__reactProps$')),
+      ),
+    )
+    .toBe(true);
 }

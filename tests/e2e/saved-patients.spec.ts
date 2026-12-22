@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { blockAnalytics } from '../analytics-guard';
-import { mockBackend } from './helpers';
+import { mockBackend, waitForHydration } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockAnalytics(page);
@@ -17,6 +17,7 @@ test('save, select, rename, delete and persist named patients', async ({
   const secretKey = page.getByLabel('Secret key', { exact: true });
   const nickname = page.getByLabel('Patient nickname');
   const selector = page.getByLabel('Saved patients');
+  await waitForHydration(patientReference);
 
   await patientReference.fill('patient-one');
   await secretKey.fill('a'.repeat(32));
@@ -78,6 +79,7 @@ test('protects saved keys and requires a passphrase after reload', async ({
   page,
 }) => {
   await page.goto('/my');
+  await waitForHydration(page.getByLabel('Patient reference'));
 
   await page.getByLabel('Patient reference').fill('protected-patient');
   await page.getByLabel('Secret key', { exact: true }).fill('s'.repeat(43));

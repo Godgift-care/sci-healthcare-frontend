@@ -101,6 +101,10 @@
     },
     "viem": {
       "ws": "8.23.4"
+    },
+    "es-toolkit": "1.54.0",
+    "@stellar/stellar-sdk": {
+      "axios": "1.23.0"
     }
   }
 }
