@@ -35,6 +35,7 @@ import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
 import { RecentVouchers } from '@/components/RecentVouchers';
+import { SkeletonCard } from '@/components/Skeleton';
 import { TestUsdc } from '@/components/TestUsdc';
 import {
   PatientCareHistory,
@@ -142,6 +143,7 @@ export default function MyPage() {
   const {
     vouchers: walletFunded,
     error: fundedError,
+    isLoading: fundedLoading,
     mutate: mutateFunded,
   } = useVouchers(address ? { funder: address } : null);
 
@@ -656,7 +658,14 @@ export default function MyPage() {
         {!address && (
           <Empty>Connect a wallet to see vouchers you have funded.</Empty>
         )}
-        {address && funded.length === 0 && (
+        {address && fundedLoading && funded.length === 0 && (
+          <div className="space-y-3">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        )}
+
+        {address && !fundedLoading && funded.length === 0 && (
           <Empty>No vouchers yet. Pick a clinic to fund care.</Empty>
         )}
 
