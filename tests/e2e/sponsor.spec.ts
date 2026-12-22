@@ -97,7 +97,9 @@ test('withdraws unused budget', async ({ page }) => {
   await page.getByLabel('Amount (USDC)').last().fill('5');
   await page.getByRole('button', { name: 'Withdraw unused budget' }).click();
 
-  expect(await mockInvokes(page)).toContainEqual({
+  // The invocation is recorded once the click's async submit gets to the
+  // (mock) network, so wait for it rather than reading the log at once.
+  await expect.poll(() => mockInvokes(page)).toContainEqual({
     kind: 'invoke',
     contractId: E2E_CONTRACTS.sponsor,
     method: 'withdraw',

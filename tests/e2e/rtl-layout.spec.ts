@@ -20,11 +20,21 @@ import { mockBackend } from './helpers';
  * straight back for `en`.
  */
 
-/** Flip the document by hand, as a translator checking a page would. */
+/**
+ * Flip the document by hand, as a translator checking a page would.
+ *
+ * The locale provider writes `dir` when the page hydrates (#131). On a loaded
+ * runner that can land after the flip and undo it, so flip until the page
+ * has kept it for a moment.
+ */
 async function forceRtl(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    document.documentElement.dir = 'rtl';
-  });
+  await expect(async () => {
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+    });
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.documentElement.dir)).toBe('rtl');
+  }).toPass({ timeout: 15_000 });
 }
 
 /** Horizontal overflow of the document, in pixels. */

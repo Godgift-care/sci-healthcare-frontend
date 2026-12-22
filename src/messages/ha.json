@@ -1,27 +1,4 @@
 {
-  "language.select": "Zaɓi harshe",
-  "nav.clinic": "Ofishin asibiti",
-  "nav.vouchers": "Takardun shaida",
-  "voucher.title": "Takardar shaida #{id}",
-  "voucher.history": "Tarihi",
-  "common.loading": "Ana lodawa...",
-  "common.error": "An sami kuskure.",
-  "clinic.desk": "Ofishin asibiti",
-  "funderImpact": {
-    "title": "Tasirin tallafin ku",
-    "vouchersFunded": "Jimillar baucan da kuka tallafa",
-    "careDelivered": "Kulawar da aka bayar",
-    "amountSettled": "Adadin da aka biya",
-    "amountRefunded": "Adadin da aka mayar",
-    "cachedAt": "An sabunta taƙaitaccen bayani {date}",
-    "offlineCached": "An kasa sabunta bayanai; ana nuna bayanan da aka adana. {error}"
-  },
-  "scanner": {
-    "switchCamera": "Canja kyamara",
-    "torchOn": "Kunna fitila",
-    "torchOff": "Kashe fitila",
-    "torchUnavailable": "Ba a iya canja fitilar wannan kyamara ba."
-  },
   "voucher": {
     "protocolTitle": "SCI Healthcare Protocol · Baucan kulawa",
     "qrAlt": "Lambar QR ta baucan #{id}",
@@ -39,6 +16,35 @@
     "voucherContract": "Kwangilar baucan",
     "scanWithClinicScanner": "Duba da na'urar asibiti",
     "ledgerNote": "Wannan baucan alkawarin kuɗi ne da aka tsare a Stellar. Ba ya ƙunshe da bayanan lafiya ko na tantance mutum.",
-    "presenceCode": "Lambar tabbatar da halartar mara lafiya"
+    "presenceCode": "Lambar tabbatar da halartar mara lafiya",
+    "voucherNumber": "Takardar shaida #{id}",
+    "history": "Tarihi"
+  },
+  "funderImpact": {
+    "title": "Tasirin tallafin ku",
+    "vouchersFunded": "Jimillar baucan da kuka tallafa",
+    "careDelivered": "Kulawar da aka bayar",
+    "amountSettled": "Adadin da aka biya",
+    "amountRefunded": "Adadin da aka mayar",
+    "cachedAt": "An sabunta taƙaitaccen bayani {date}",
+    "offlineCached": "An kasa sabunta bayanai; ana nuna bayanan da aka adana. {error}"
+  },
+  "scanner": {
+    "switchCamera": "Canja kyamara",
+    "torchOn": "Kunna fitila",
+    "torchOff": "Kashe fitila",
+    "torchUnavailable": "Ba a iya canja fitilar wannan kyamara ba."
+  },
+  "language": {
+    "select": "Zaɓi harshe"
+  },
+  "common": {
+    "loading": "Ana lodawa..."
+  },
+  "nav": {
+    "clinicDesk": "Ofishin asibiti"
+  },
+  "clinic": {
+    "title": "Ofishin asibiti"
   }
 }

@@ -10,8 +10,9 @@
  * QR the patient brings) and never leaves it.
  */
 
+import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
+
 const SECRET_BYTES = 16;
-const SECRET_STORAGE_PREFIX = 'sci-presence-secret:';
 const SCANNED_STORAGE_PREFIX = 'sci-presence-code:';
 
 function toHex(bytes: Uint8Array): string {
@@ -54,25 +55,38 @@ export function parsePresenceQrPayload(
   const match = /^sci-healthcare:presence:([0-9]+):([0-9a-fA-F]+)$/.exec(
     value.trim(),
   );
-  if (!match) return null;
-  return { voucherId: match[1], secret: match[2].toLowerCase() };
+  const voucherId = match?.[1];
+  const secret = match?.[2];
+  if (!voucherId || !secret) return null;
+  return { voucherId, secret: secret.toLowerCase() };
+}
+
+/** Every remembered secret, keyed by voucher id; empty when unreadable. */
+function readPresenceSecrets(): Record<string, string> {
+  const raw = getStorageItem(STORAGE_KEYS.PRESENCE_SECRETS);
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, string>)
+      : {};
+  } catch {
+    return {};
+  }
 }
 
 /** Remember a secret locally so its funder can print the pass again. */
 export function savePresenceSecret(voucherId: string, secret: string): void {
-  try {
-    window.localStorage.setItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
-  } catch {
-    // Storage disabled; the QR shown right after funding still works.
-  }
+  // When storage is disabled the QR shown right after funding still works.
+  setStorageItem(
+    STORAGE_KEYS.PRESENCE_SECRETS,
+    JSON.stringify({ ...readPresenceSecrets(), [voucherId]: secret }),
+  );
 }
 
 export function getPresenceSecret(voucherId: string): string | null {
-  try {
-    return window.localStorage.getItem(`${SECRET_STORAGE_PREFIX}${voucherId}`);
-  } catch {
-    return null;
-  }
+  const secret = readPresenceSecrets()[voucherId];
+  return typeof secret === 'string' ? secret : null;
 }
 
 /**

@@ -14,8 +14,8 @@ describe('decodeTransactionDetails (#334)', () => {
   it('decodes mock XDR returning safe mock operation details', async () => {
     const details = await decodeTransactionDetails('sci-sep7-mock:create_voucher');
     expect(details.operations).toHaveLength(1);
-    expect(details.operations[0].method).toBe('create_voucher');
-    expect(details.operations[0].args?.find((a) => a.name === 'beneficiary_ref')?.value).toMatch(
+    expect(details.operations[0]!.method).toBe('create_voucher');
+    expect(details.operations[0]!.args?.find((a) => a.name === 'beneficiary_ref')?.value).toMatch(
       /^0x[0-9a-fA-F]+$/,
     );
   });
@@ -51,22 +51,22 @@ describe('decodeTransactionDetails (#334)', () => {
     expect(decoded.operations).toHaveLength(1);
 
     const op = decoded.operations[0];
-    expect(op.type).toBe('invokeHostFunction');
-    expect(op.contractId).toBe(contractId);
-    expect(op.method).toBe('create_voucher');
+    expect(op!.type).toBe('invokeHostFunction');
+    expect(op!.contractId).toBe(contractId);
+    expect(op!.method).toBe('create_voucher');
 
     // Verify args:
-    expect(op.args).toBeDefined();
-    expect(op.args).toHaveLength(6);
+    expect(op!.args).toBeDefined();
+    expect(op!.args).toHaveLength(6);
 
-    const funderArg = op.args?.find((a) => a.name === 'funder');
+    const funderArg = op!.args?.find((a) => a.name === 'funder');
     expect(funderArg?.value).toBe(funder.publicKey());
 
     // Beneficiary ref must be shown only as the opaque hex hash, never raw text
-    const refArg = op.args?.find((a) => a.name === 'beneficiary_ref');
+    const refArg = op!.args?.find((a) => a.name === 'beneficiary_ref');
     expect(refArg?.value).toBe('0x' + 'aa'.repeat(32));
 
-    const amountArg = op.args?.find((a) => a.name === 'amount');
+    const amountArg = op!.args?.find((a) => a.name === 'amount');
     expect(amountArg?.value).toBe('50000000');
   });
 });

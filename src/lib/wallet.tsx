@@ -13,18 +13,16 @@ import {
 import { config } from './config';
 import { formatXlm } from './amounts';
 import { mockSignRejects, mockWalletAddress } from './e2e-seam';
+// Only the light passkey helpers are imported up front: ./passkey and
+// ./stellar carry the Stellar SDK, so they load on demand below (#342).
+import { PASSKEY_WALLET_ID, getStoredPasskeyAddress } from './passkey-session';
+import type { RestoreFootprintSignContext } from './stellar';
 import {
-  PASSKEY_WALLET_ID,
-  PasskeyModule,
-  connectPasskeyWallet,
-  getStoredPasskeyAddress,
-  signWithPasskey,
-} from './passkey';
-import {
-  checkAccountFunded,
-  getAccountSpendableBalance,
-  type RestoreFootprintSignContext,
-} from './stellar';
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+  STORAGE_KEYS,
+} from './storage';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
 import {
@@ -33,6 +31,9 @@ import {
   walletConnectChainId,
   walletConnectMetadata,
 } from './wallet-connect';
+
+// The id is re-exported because callers import it from the wallet module.
+export { PASSKEY_WALLET_ID };
 
 /**
  * Wallet connection.
@@ -195,7 +196,9 @@ async function getKit() {
 export async function availableWalletIds(): Promise<string[]> {
   const kit = await getKit();
   const wallets = await kit.refreshSupportedWallets();
-  return wallets.filter((wallet) => wallet.isAvailable).map((wallet) => wallet.id);
+  return wallets
+    .filter((wallet) => wallet.isAvailable)
+    .map((wallet) => wallet.id);
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
@@ -206,7 +209,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [isLowXlm, setIsLowXlm] = useState(false);
   const [spendableXlm, setSpendableXlm] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [walletNetworkName, setWalletNetworkName] = useState<string | null>(null);
+  const [walletNetworkName, setWalletNetworkName] = useState<string | null>(
+    null,
+  );
   const [networkMismatch, setNetworkMismatch] = useState(false);
 
   // Restore a previous session silently (#59, #342: scheduled after idle).
@@ -267,7 +272,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
       const handle = (
         window as unknown as {
-          requestIdleCallback: (cb: () => void, opts: { timeout: number }) => number;
+          requestIdleCallback: (
+            cb: () => void,
+            opts: { timeout: number },
+          ) => number;
         }
       ).requestIdleCallback(
         () => {
@@ -312,9 +320,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const savedWalletId = window.localStorage.getItem(
-          SELECTED_WALLET_ID_KEY,
-        );
+        const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
         if (savedWalletId === PASSKEY_WALLET_ID) {
           clearNetwork();
           return;
@@ -348,7 +354,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const { checkAccountFunded, getAccountSpendableBalance } = await import('./stellar');
+        const { checkAccountFunded, getAccountSpendableBalance } =
+          await import('./stellar');
         const [funded, spendableInfo] = await Promise.all([
           checkAccountFunded(address),
           getAccountSpendableBalance(address),
@@ -480,13 +487,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const savedWalletId = (() => {
-        try {
-          return window.localStorage.getItem(SELECTED_WALLET_ID_KEY);
-        } catch {
-          return null;
-        }
-      })();
+      const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
 
       if (savedWalletId === PASSKEY_WALLET_ID || address.startsWith('C')) {
         const { signWithPasskey } = await import('./passkey');

@@ -200,7 +200,9 @@ test('a waiting second worker prompts the user to reload', async ({ page }) => {
   await waitForController(page);
 });
 
-test('indexer data is never cached, however patient-shaped it is', async ({ page }) => {
+test('indexer data is never cached, however patient-shaped it is', async ({
+  page,
+}) => {
   await useMockWallet(page, FUNDER);
   await mockBackend(page, {
     providers: [CLINIC],
@@ -236,7 +238,14 @@ test('indexer data is never cached, however patient-shaped it is', async ({ page
 test('expiry reminders are opt-in and persist for offline delivery', async ({
   page,
   context,
+  browserName,
 }) => {
+  // Playwright cannot grant WebKit (#345) the notification permission the
+  // opt-in asks for, so the reminder flow runs in Chromium and Firefox.
+  test.skip(
+    browserName === 'webkit',
+    'notification permission cannot be granted to WebKit under Playwright',
+  );
   const expiresAt = Date.now() + 10 * 24 * 60 * 60 * 1000;
   const voucher = FUNDED_VOUCHER('expiry-reminder');
   voucher.expiresAt = new Date(expiresAt).toISOString();
@@ -290,6 +299,6 @@ test('expiry reminders are opt-in and persist for offline delivery', async ({
 
   await context.setOffline(true);
   const storedReminder = (await scheduledReminders())[0];
-  expect(storedReminder.expiresAt).toBe(expiresAt);
-  expect(storedReminder.notifyAt).toBe(expiresAt - 3 * 24 * 60 * 60 * 1000);
+  expect(storedReminder!.expiresAt).toBe(expiresAt);
+  expect(storedReminder!.notifyAt).toBe(expiresAt - 3 * 24 * 60 * 60 * 1000);
 });

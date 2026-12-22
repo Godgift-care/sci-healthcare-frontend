@@ -47,10 +47,17 @@ function ActivityChart({
   const paddingX = 40;
   const paddingY = 25;
 
-  const barWidth = Math.max(
-    2,
-    Math.min(24, (plotWidth / (data.length || 1)) * 0.7),
-  );
+  const maxVal = Math.max(...data.map((d) => d.value), 1);
+  const plotHeight = chartHeight - paddingY * 2;
+  const bars = buildBarLayout({
+    values: data.map((d) => d.value),
+    chartWidth,
+    chartHeight,
+    paddingX,
+    paddingY,
+  });
+
+  const summary = summarizeActivitySeries(title, data, unit);
 
   return (
     <div className="space-y-2">
@@ -331,7 +338,9 @@ export default function StatsPage() {
             {stats ? formatCount(stats.activeProviders, locale) : '—'}
           </div>
           <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
-            {stats ? `${formatCount(stats.providers, locale)} registered total` : '…'}
+            {stats
+              ? `${formatCount(stats.providers, locale)} registered total`
+              : '…'}
           </div>
         </Card>
 
@@ -369,7 +378,9 @@ export default function StatsPage() {
             {stats ? `$${formatUsdc(stats.settledValue, locale)}` : '—'}
           </div>
           <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
-            {stats ? `${formatCount(stats.settledVouchers, locale)} vouchers paid` : '…'}
+            {stats
+              ? `${formatCount(stats.settledVouchers, locale)} vouchers paid`
+              : '…'}
           </div>
         </Card>
       </section>
@@ -649,8 +660,11 @@ export default function StatsPage() {
                     <td className="block font-medium sm:table-cell sm:py-2.5">
                       {country}
                     </td>
+                    <td className="block text-xs text-[var(--color-ink-soft)] sm:table-cell sm:py-2.5 sm:text-sm sm:text-[var(--color-ink)]">
+                      {formatCount(stats.count, locale)} registered
+                    </td>
                     <td className="block text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
-                      {stats.active} active
+                      {formatCount(stats.active, locale)} active
                     </td>
                   </tr>
                 ))
@@ -717,8 +731,8 @@ export default function StatsPage() {
                     <td className="block text-right text-xs text-[var(--color-ink-soft)] sm:table-cell sm:py-2.5 sm:text-sm sm:text-[var(--color-ink)]">
                       {formatCount(activity.funded, locale)} funded
                     </td>
-                    <td className="block text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm text-right">
-                      {activity.settled} settled
+                    <td className="block text-right text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
+                      {formatCount(activity.settled, locale)} settled
                     </td>
                     <td className="block text-right font-mono text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
                       ${formatUsdc(activity.settledValue.toString(), locale)}

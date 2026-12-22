@@ -73,7 +73,9 @@ test.describe('Batch refund on My vouchers (#45)', () => {
     await refundAllBtn.click();
 
     // Verify completion summary alert
-    await expect(page.getByText(/Refunded 2 voucher\(s\) successfully/)).toBeVisible();
+    await expect(
+      page.getByText(/Refunded 2 voucher\(s\) successfully/),
+    ).toBeVisible();
 
     // Verify smart contract calls
     const invokes = await mockInvokes(page);
@@ -124,7 +126,7 @@ test.describe('Printable care summary for a patient (#46)', () => {
     // 1. Visit /my and load history
     await page.goto('/my');
     await page.getByLabel('Patient reference').fill(patientIdentifier);
-    await page.getByLabel('Secret key').fill(patientSecretKey);
+    await page.getByLabel('Secret key', { exact: true }).fill(patientSecretKey);
     await page.getByRole('button', { name: 'Look up history' }).click();
 
     // 2. Click "Print care summary"
@@ -270,7 +272,14 @@ test.describe('Copy link on voucher page (#48)', () => {
   test('copy link button copies voucher URL with confirmation message', async ({
     page,
     context,
+    browserName,
   }) => {
+    // clipboard-read is not a grantable permission outside Chromium
+    // (#345), so the copy assertions run there only.
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
     const voucher = {

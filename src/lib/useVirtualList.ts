@@ -112,8 +112,10 @@ export function useVirtualList<T>(
 
   const virtualItems: VirtualItem<T>[] = [];
   for (let i = startIndex; i < endIndex; i++) {
+    const item = items[i];
+    if (item === undefined) continue;
     virtualItems.push({
-      item: items[i],
+      item,
       index: i,
     });
   }

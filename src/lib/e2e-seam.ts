@@ -44,6 +44,10 @@ declare global {
     __SCI_NO_TRUSTLINE__?: boolean;
     /** Playwright: the mock wallet refuses to sign, as a real one can (#1). */
     __SCI_MOCK_SIGN_REJECT__?: boolean;
+    __SCI_MOCK_ADMIN__?: string;
+    __SCI_MOCK_PENDING_ADMIN__?: string | null;
+    __SCI_MOCK_ATTESTATION_CAP__?: number;
+    __SCI_MOCK_MAX_ESCROW_PER_PROVIDER__?: bigint | number;
   }
 }
 
@@ -77,7 +81,9 @@ export function recordMockCall(call: MockRpcCall, args: string[] = []): void {
 
 /** True once Playwright has made the mock wallet refuse to sign (#1). */
 export function mockSignRejects(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.__SCI_MOCK_SIGN_REJECT__);
+  return (
+    typeof window !== 'undefined' && Boolean(window.__SCI_MOCK_SIGN_REJECT__)
+  );
 }
 
 /**

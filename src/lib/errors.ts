@@ -39,6 +39,10 @@ export const VOUCHER_ERRORS: Record<number, string> = {
   29: 'That code does not match this voucher.',
   30: 'This voucher was not funded with a presence code.',
   31: 'That dispute window is outside the allowed range.',
+  32: 'This voucher is above the presence-code threshold, so it must be funded with a presence code.',
+  33: 'The presence threshold cannot be negative.',
+  34: 'The token moved a different amount than requested, so nothing changed. Fund with standard USDC.',
+  42: 'The clinic’s price changed since you saw the quote. Nothing was escrowed; review the new price and try again.',
 };
 
 export const REGISTRY_ERRORS: Record<number, string> = {
@@ -56,6 +60,8 @@ export const REGISTRY_ERRORS: Record<number, string> = {
   12: 'A price change must give at least 24 hours’ notice.',
   13: 'A price increase needs notice. Schedule it instead of setting it immediately.',
   14: 'That status change is not allowed.',
+  15: 'That price change is unusually large. Confirm the large change explicitly if it is intended.',
+  16: 'Give a reason code for this status change.',
 };
 
 export const SPONSOR_ERRORS: Record<number, string> = {
@@ -94,6 +100,9 @@ export const FAUCET_ERRORS: Record<number, string> = {
   3: 'You are not authorised to do that.',
   4: 'The faucet amount must be greater than zero.',
   5: 'You have already had test USDC today. Try again later.',
+  6: 'The faucet has reached today’s limit. Try again tomorrow.',
+  7: 'The faucet is paused right now.',
+  8: 'This address has received its lifetime allowance from the faucet.',
 };
 
 export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
@@ -121,6 +130,20 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
     28: "Ce bon nécessite le code apporté par le patient. Demandez-le à l'accueil et saisissez-le avant de réclamer.",
     29: 'Ce code ne correspond pas à ce bon.',
     30: 'Ce bon n’a pas été financé avec un code de présence.',
+    // English until translated: added to the contracts after this table.
+    19: VOUCHER_ERRORS[19]!,
+    20: VOUCHER_ERRORS[20]!,
+    21: VOUCHER_ERRORS[21]!,
+    22: VOUCHER_ERRORS[22]!,
+    23: VOUCHER_ERRORS[23]!,
+    24: VOUCHER_ERRORS[24]!,
+    26: VOUCHER_ERRORS[26]!,
+    27: VOUCHER_ERRORS[27]!,
+    31: VOUCHER_ERRORS[31]!,
+    32: VOUCHER_ERRORS[32]!,
+    33: VOUCHER_ERRORS[33]!,
+    34: VOUCHER_ERRORS[34]!,
+    42: VOUCHER_ERRORS[42]!,
   },
   sw: {
     1: 'Mkataba huu tayari umewekwa.',
@@ -145,6 +168,20 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
     28: 'Vocha hii inahitaji msimbo alioletea mgonjwa. Mwombe apokeee na uuweke kabla ya kudai.',
     29: 'Msimbo huo haulingani na vocha hii.',
     30: 'Vocha hii haikufadhiliwa kwa msimbo wa uwepo.',
+    // English until translated: added to the contracts after this table.
+    19: VOUCHER_ERRORS[19]!,
+    20: VOUCHER_ERRORS[20]!,
+    21: VOUCHER_ERRORS[21]!,
+    22: VOUCHER_ERRORS[22]!,
+    23: VOUCHER_ERRORS[23]!,
+    24: VOUCHER_ERRORS[24]!,
+    26: VOUCHER_ERRORS[26]!,
+    27: VOUCHER_ERRORS[27]!,
+    31: VOUCHER_ERRORS[31]!,
+    32: VOUCHER_ERRORS[32]!,
+    33: VOUCHER_ERRORS[33]!,
+    34: VOUCHER_ERRORS[34]!,
+    42: VOUCHER_ERRORS[42]!,
   },
   yo: {
     1: 'A ti ṣètò àdéhùn yìí tẹ́lẹ̀.',
@@ -184,6 +221,9 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
     12: 'Un changement de prix doit être annoncé au moins 24 heures à l’avance.',
     13: 'Une hausse de prix doit être planifiée, pas appliquée immédiatement.',
     14: 'Ce changement de statut n’est pas autorisé.',
+    // English until translated: added to the contracts after this table.
+    15: REGISTRY_ERRORS[15]!,
+    16: REGISTRY_ERRORS[16]!,
   },
   sw: {
     1: 'Rejesta hii tayari imewekwa.',
@@ -200,6 +240,9 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
     12: 'Mabadiliko ya bei lazima yatangazwe angalau saa 24 kabla.',
     13: 'Ongezeko la bei linapaswa kupangwa, si kuwekwa papo hapo.',
     14: 'Mabadiliko hayo ya hali hayaruhusiwi.',
+    // English until translated: added to the contracts after this table.
+    15: REGISTRY_ERRORS[15]!,
+    16: REGISTRY_ERRORS[16]!,
   },
 };
 
@@ -256,6 +299,10 @@ export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
     3: "Vous n'êtes pas autorisé à faire cela.",
     4: 'Le montant du robinet doit être supérieur à zéro.',
     5: "Vous avez déjà reçu des USDC de test aujourd'hui. Réessayez plus tard.",
+    // English until translated: added to the contracts after this table.
+    6: FAUCET_ERRORS[6]!,
+    7: FAUCET_ERRORS[7]!,
+    8: FAUCET_ERRORS[8]!,
   },
   sw: {
     1: 'Bomba hili tayari limewekwa.',
@@ -263,6 +310,10 @@ export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
     3: 'Huna mamlaka ya kufanya hivyo.',
     4: 'Kiasi cha bomba lazima kiwe zaidi ya sifuri.',
     5: 'Tayari umepokea USDC ya majaribio leo. Jaribu tena baadaye.',
+    // English until translated: added to the contracts after this table.
+    6: FAUCET_ERRORS[6]!,
+    7: FAUCET_ERRORS[7]!,
+    8: FAUCET_ERRORS[8]!,
   },
   yo: {
     2: 'A kò ṣètò bọ́mbù USDC ìdánwò lórí nẹ́tíwọ́kì yìí.',
@@ -289,14 +340,21 @@ export function humaniseError(
   // something else entirely), so recognise them by text before looking the
   // number up.
   if (/trustline/i.test(message)) {
-    if (locale === 'fr') return 'Votre portefeuille nécessite une trustline USDC pour détenir ou envoyer des USDC.';
-    if (locale === 'sw') return 'Pochi yako inahitaji trustline ya USDC kabla ya kupokea au kutuma USDC.';
-    if (locale === 'yo') return 'Àpò rẹ nílò trustline USDC kí ó tó lè gba tàbí fi USDC ránṣẹ́.';
+    if (locale === 'fr')
+      return 'Votre portefeuille nécessite une trustline USDC pour détenir ou envoyer des USDC.';
+    if (locale === 'sw')
+      return 'Pochi yako inahitaji trustline ya USDC kabla ya kupokea au kutuma USDC.';
+    if (locale === 'yo')
+      return 'Àpò rẹ nílò trustline USDC kí ó tó lè gba tàbí fi USDC ránṣẹ́.';
     return 'Your wallet needs a USDC trustline before it can hold or send USDC.';
   }
-  if (/insufficient balance|balance is not sufficient|underflow/i.test(message)) {
-    if (locale === 'fr') return 'Solde USDC insuffisant dans votre portefeuille.';
-    if (locale === 'sw') return 'Huna USDC ya kutosha kwenye pochi yako kwa hili.';
+  if (
+    /insufficient balance|balance is not sufficient|underflow/i.test(message)
+  ) {
+    if (locale === 'fr')
+      return 'Solde USDC insuffisant dans votre portefeuille.';
+    if (locale === 'sw')
+      return 'Huna USDC ya kutosha kwenye pochi yako kwa hili.';
     if (locale === 'yo') return 'Kò sí USDC tó tó nínú àpò rẹ fún èyí.';
     return 'Not enough USDC in your wallet for this.';
   }

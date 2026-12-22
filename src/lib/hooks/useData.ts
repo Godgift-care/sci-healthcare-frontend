@@ -31,7 +31,7 @@ import {
   type FunderImpact,
 } from '../funder-impact';
 
-export type LoadedVoucher = VoucherDetail;
+export type LoadedVoucher = VoucherDetail & { isChainFallback?: boolean };
 
 /**
  * Hook for fetching and caching a single voucher with its receipt (#63).
@@ -42,18 +42,31 @@ export function useVoucher(
   id: string | null | undefined,
   config?: SWRConfiguration<LoadedVoucher>,
 ) {
-  const { data, error, isLoading, isValidating, mutate } =
-    useSWR<LoadedVoucher>(
-      id ? ['voucher', id] : null,
-      () => api.voucher(id!),
-      config,
-    );
+  const { data, error, isLoading, isValidating, mutate } = useSWR<LoadedVoucher>(
+    id ? ['voucher', id] : null,
+    async () => {
+      try {
+        return await api.voucher(id!);
+      } catch (err) {
+        // Not-found is a 404 missing resource; rethrow rather than fallback
+        if (err instanceof ApiError && err.status === 404) {
+          throw err;
+        }
+        try {
+          return await fetchVoucherFromChain(id!);
+        } catch {
+          throw err;
+        }
+      }
+    },
+    config,
+  );
 
   return {
     voucher: data ?? null,
     receipt: data?.receipt ?? null,
-    error:
-      error instanceof Error ? error.message : error ? String(error) : null,
+    isChainFallback: Boolean(data?.isChainFallback),
+    error: error instanceof Error ? error.message : error ? String(error) : null,
     rawError: error,
     isLoading,
     isValidating,
@@ -134,7 +147,7 @@ export function useFunderImpact(address: string | null | undefined) {
         return impact;
       },
       {
-        fallbackData: cached ?? undefined,
+        ...(cached ? { fallbackData: cached } : {}),
         revalidateOnMount: true,
         shouldRetryOnError: false,
       },
@@ -499,7 +512,6 @@ export function useService(
     mutate,
   };
 }
-
 
 /**
  * Hook for fetching and caching receipts for a patient beneficiary ref (#63).

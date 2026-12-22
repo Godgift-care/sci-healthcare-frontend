@@ -10,8 +10,12 @@ test.beforeEach(async ({ page }) => {
 test('keyboard shortcuts navigate, focus search, and stay out of text inputs', async ({ page }) => {
   const search = page.getByRole('searchbox', { name: 'Search clinics by name or service' });
 
-  await page.keyboard.press('/');
-  await expect(search).toBeFocused();
+  // A press before hydration attaches the shortcut listener is dropped, so
+  // retry it as the command palette tests do (#414).
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(search).toBeFocused({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await search.fill('clinic');
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0);

@@ -12,8 +12,17 @@
  * searchable.
  */
 import { isTransactionPending, subscribePendingTransactions } from './pending-tx';
+import {
+  STORAGE_KEYS,
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+} from './storage';
 
-export async function beneficiaryRef(identifier: string, key: string): Promise<string> {
+export async function beneficiaryRef(
+  identifier: string,
+  key: string,
+): Promise<string> {
   const id = identifier.trim().toLowerCase();
   if (!id) throw new Error('Enter a patient reference');
   if (key.length < 32)
@@ -463,9 +472,7 @@ async function persist(store: SavedPatientStore): Promise<boolean> {
         store.selectedNickname,
         unlockedKey,
       );
-      const existing = parseEncryptedPatients(
-        localStorage.getItem(PATIENTS_STORAGE),
-      );
+      const existing = parseEncryptedPatients(getStorageItem(PATIENTS_STORAGE));
       if (!existing) return false;
       envelope.salt = existing.salt;
       setStorageItem(PATIENTS_STORAGE, JSON.stringify(envelope));
@@ -527,10 +534,8 @@ export const localIdentity = {
           removeStorageItem(LEGACY_KEY_STORAGE);
         }
       }
-      const requested = localStorage.getItem(SELECTED_STORAGE) ?? '';
-      const selectedNickname = patients.some(
-        (patient) => patient.nickname === requested,
-      )
+      const requested = getStorageItem(SELECTED_STORAGE) ?? '';
+      const selectedNickname = patients.some((patient) => patient.nickname === requested)
         ? requested
         : (patients.at(-1)?.nickname ?? '');
       return { patients, selectedNickname, encrypted: false, locked: false };
@@ -580,9 +585,7 @@ export const localIdentity = {
   async unlock(passphrase: string): Promise<boolean> {
     if (typeof window === 'undefined') return false;
     try {
-      const envelope = parseEncryptedPatients(
-        localStorage.getItem(PATIENTS_STORAGE),
-      );
+      const envelope = parseEncryptedPatients(getStorageItem(PATIENTS_STORAGE));
       if (!envelope) return false;
       const result = await decryptPatients(envelope, passphrase);
       unlockedKey = result.key;

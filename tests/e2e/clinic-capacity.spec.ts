@@ -27,7 +27,9 @@ test('the desk shows a full clinic and can change the capacity', async ({ page }
   await page.getByLabel('Voucher capacity').fill('0');
   await page.getByRole('button', { name: 'Save capacity' }).click();
 
-  expect(await mockInvokes(page)).toContainEqual({
+  // The invocation is recorded once the click's async submit gets to the
+  // (mock) network, so wait for it rather than reading the log at once.
+  await expect.poll(() => mockInvokes(page)).toContainEqual({
     kind: 'invoke',
     contractId: E2E_CONTRACTS.registry,
     method: 'set_capacity',
@@ -48,7 +50,9 @@ test('schedules a price with the required notice', async ({ page }) => {
   await page.getByLabel('Takes effect').fill('2030-01-01T10:00');
   await page.getByRole('button', { name: 'Schedule price' }).click();
 
-  expect(await mockInvokes(page)).toContainEqual({
+  // The invocation is recorded once the click's async submit gets to the
+  // (mock) network, so wait for it rather than reading the log at once.
+  await expect.poll(() => mockInvokes(page)).toContainEqual({
     kind: 'invoke',
     contractId: E2E_CONTRACTS.registry,
     method: 'schedule_service_price',

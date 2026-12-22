@@ -31,7 +31,9 @@ test('scanner discovers cameras only after explicit opt-in and handles no camera
   await page.addInitScript(() => {
     const state = window as unknown as { cameraLookups: number };
     state.cameraLookups = 0;
-    Object.defineProperty(navigator.mediaDevices, 'enumerateDevices', {
+    // On the prototype: WebKit (#345) does not show an override set on the
+    // `navigator.mediaDevices` instance here to the page's own scripts.
+    Object.defineProperty(MediaDevices.prototype, 'enumerateDevices', {
       configurable: true,
       value: async () => {
         state.cameraLookups += 1;

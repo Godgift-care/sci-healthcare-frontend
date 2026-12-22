@@ -57,6 +57,7 @@ export function buildAreaPath(points: readonly ChartPoint[], baselineY: number):
   const linePart = buildLinePath(points);
   const first = points[0];
   const last = points[points.length - 1];
+  if (!first || !last) return '';
   return `${linePart} L ${last.x.toFixed(1)},${baselineY.toFixed(1)} L ${first.x.toFixed(1)},${baselineY.toFixed(1)} Z`;
 }
 
@@ -111,12 +112,15 @@ export function summarizeActivitySeries(
 ): string {
   if (data.length === 0) return `${title}: No data available for this period.`;
 
+  const firstDay = data[0];
+  const lastDay = data[data.length - 1];
+  if (!firstDay || !lastDay) return `${title}: No data available for this period.`;
   const total = data.reduce((acc, d) => acc + d.value, 0);
   const maxEntry = data.reduce(
     (best, cur) => (cur.value > best.value ? cur : best),
-    data[0],
+    firstDay,
   );
   const avg = Math.round((total / data.length) * 10) / 10;
 
-  return `${title}: ${data.length} recorded days between ${data[0].date} and ${data[data.length - 1].date}. Total volume: ${unit}${total.toLocaleString()}, average per day: ${unit}${avg.toLocaleString()}, peaking at ${unit}${maxEntry.value.toLocaleString()} on ${maxEntry.date}.`;
+  return `${title}: ${data.length} recorded days between ${firstDay.date} and ${lastDay.date}. Total volume: ${unit}${total.toLocaleString()}, average per day: ${unit}${avg.toLocaleString()}, peaking at ${unit}${maxEntry.value.toLocaleString()} on ${maxEntry.date}.`;
 }

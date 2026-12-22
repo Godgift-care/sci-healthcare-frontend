@@ -77,12 +77,13 @@ test('a rejection in the wallet leaves everything as it was', async ({
     page.getByText('Nothing was sent. Press Add USDC whenever you are ready.'),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add USDC' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Fund voucher' })).toHaveCount(
-    0,
+  await expect(page.getByRole('button', { name: 'Fund voucher' })).toHaveCount(0);
+  // Reads and simulations (the faucet's balance poll, the fee preview) are
+  // fine; nothing was signed or submitted. `invoke` and `change_trust` are
+  // the kinds that reach the network, which is what this asserts.
+  const writes = (await mockCalls(page)).filter(
+    (c) => c.kind === 'invoke' || c.kind === 'change_trust',
   );
-  // Reads (the faucet's balance poll) are fine; nothing was built, signed
-  // or submitted.
-  const writes = (await mockCalls(page)).filter((c) => c.kind !== 'read');
   expect(writes).toEqual([]);
 });
 

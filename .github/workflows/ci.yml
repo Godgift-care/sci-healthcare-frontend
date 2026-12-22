@@ -103,7 +103,18 @@ jobs:
           fi
           cat /tmp/build-without-config.log
           grep -q 'NEXT_PUBLIC_VOUCHER_CONTRACT_ID' /tmp/build-without-config.log
-      - uses: actions/upload-artifact@v4
+      # Regression test for #372: refuse production build with mock dev mode on
+      - name: build stops when mock dev mode is enabled
+        env:
+          NEXT_PUBLIC_MOCK_MODE: 'true'
+        run: |
+          if npm run build > /tmp/build-with-mock-mode.log 2>&1; then
+            echo "::error::the build passed with NEXT_PUBLIC_MOCK_MODE=true"
+            exit 1
+          fi
+          cat /tmp/build-with-mock-mode.log
+          grep -q 'NEXT_PUBLIC_MOCK_MODE' /tmp/build-with-mock-mode.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: next-build
           path: .next/
@@ -123,8 +134,9 @@ jobs:
 
   lighthouse:
     name: lighthouse
+    needs: build
     runs-on: ubuntu-24.04
-    # Same build-time env as the build job; the app is measured as built.
+    # Measures the app built with the same public config as the build job.
     env:
       NEXT_PUBLIC_API_URL: http://localhost:8080
       NEXT_PUBLIC_STELLAR_NETWORK: testnet
@@ -141,7 +153,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: next-build
           path: .next
@@ -157,6 +169,7 @@ jobs:
 
   visual:
     name: visual
+    needs: build
     runs-on: ubuntu-24.04
     env:
       PLAYWRIGHT_USE_BUILD_ARTIFACT: 'true'
@@ -167,6 +180,10 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: next-build
+          path: .next
       - name: Get Playwright version
         id: playwright-version
         run: |
@@ -186,9 +203,8 @@ jobs:
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      # The web server builds the app itself (see playwright.config.ts), so
-      # this compares screenshots with the backend mocked and the clock
-      # frozen. After an intentional UI change, run
+      # This compares the shared default-config build with the backend mocked
+      # and the clock frozen. After an intentional UI change, run
       # `npm run test:visual:update` locally and commit the new snapshots.
       - run: npm run test:visual
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -199,7 +215,7 @@ jobs:
             test-results/
             playwright-report/
 
-  bundle-budget:
+  bundle:
     name: bundle budget
     runs-on: ubuntu-24.04
     # Same build-time env as the build job: the budget is measured on an
@@ -214,8 +230,8 @@ jobs:
       NEXT_PUBLIC_RECEIPT_CONTRACT_ID: CBCJRI2BCZBMZNX77WWDC2NGSV4ZNAN5Q23XHYNBH6UTOQMPJHZGX5C7
       NEXT_PUBLIC_USDC_CONTRACT_ID: CCRLJ7FEIKTR3GBT3VQQPSIJGRBO2WPNMVFKJDP6AYGJQWECOR4QVE5M
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
           cache: npm
@@ -258,7 +274,10 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          # Its own key: the visual job caches Chromium alone under the plain
+          # one, and an exact hit on that skipped the install below, leaving
+          # WebKit and Firefox missing ("Executable doesn't exist").
+          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-engines
           restore-keys: |
             playwright-${{ runner.os }}-
       - name: Install Playwright browsers
@@ -266,11 +285,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit firefox
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: npx playwright install-deps chromium webkit firefox
       # The web server builds the app itself (see playwright.config.ts).
       # Each flow runs against a mocked API with a mock wallet and mock RPC
       # (see src/lib/e2e-seam.ts): no testnet, indexer or wallet needed.
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: failure()
         with:
@@ -291,3 +310,64 @@ jobs:
       # every action pinned to a commit SHA and every workflow declaring
       # permissions. It needs no install, so it runs in this job too.
       - run: node --test .github/scripts/automerge.test.cjs .github/scripts/security-scan.test.cjs .github/scripts/workflow-policy.test.cjs
+
+  audit:
+    name: audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      # Reads package-lock.json only, so it audits what ships rather than what
+      # a fresh install happens to resolve. See .github/audit-exceptions.json.
+      - run: npm run audit:dependencies
+
+  lockfile:
+    name: lockfile (npm 10)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The change check diffs against the pull request's base commit,
+          # which the default shallow checkout does not contain.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+      - name: Did package-lock.json change?
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE_SHA" ]; then
+            # workflow_dispatch (the auto-merge bot runs CI on main this way)
+            # has no base commit, so always check.
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE_SHA" HEAD -- package-lock.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "package-lock.json is unchanged; skipping the npm 10 install check."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # A lockfile written by npm 11 (and some Dependabot updates) drops
+      # entries npm 10 needs, which then fails `npm ci` in all the other jobs
+      # at once with an error that does not say what to do (#365). This job is
+      # deliberately cheap and only runs when the lockfile changed: --dry-run
+      # resolves the tree without downloading it, --ignore-scripts runs
+      # nothing.
+      - name: Install the lockfile with npm 10
+        if: steps.changed.outputs.changed == 'true'
+        run: |
+          if npm ci --ignore-scripts --dry-run; then
+            echo "package-lock.json installs with npm $(npm -v)."
+            exit 0
+          fi
+          echo "::error::package-lock.json does not install with npm $(npm -v) (the npm bundled with Node 22). It was probably written by a newer npm."
+          echo "Fix it with the Node version CI uses:"
+          echo "    nvm use              # Node 22 from .nvmrc, which ships npm 10"
+          echo "    rm -rf node_modules package-lock.json"
+          echo "    npm install          # rewrites the lockfile with npm 10"
+          echo "    git add package-lock.json"
+          echo "Do not hand-edit package-lock.json, and do not repair it with npm install under npm 11+ - that is what produced the broken lockfile."
+          exit 1

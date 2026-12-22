@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { DECIMALS } from './amounts';
+import { getStorageItem, removeStorageItem, setStorageItem, STORAGE_KEYS, type StorageKey } from './storage';
 
 /**
  * Approximate local-currency amounts next to USDC (#132).
@@ -24,8 +25,8 @@ import { DECIMALS } from './amounts';
  * amount does not lose precision through `Number`.
  */
 
-export const LOCAL_CURRENCY_KEY = 'sci-local-currency';
-export const FX_CACHE_KEY = 'sci-fx-rates';
+export const LOCAL_CURRENCY_KEY = STORAGE_KEYS.LOCAL_CURRENCY;
+export const FX_CACHE_KEY = STORAGE_KEYS.FX_RATES;
 const CHANGE_EVENT = 'sci-local-currency-change';
 
 /** Free exchange-rate API, no key needed. Allowed in `connect-src` (csp.ts). */
@@ -266,13 +267,8 @@ export function usableRate(
   return cache.rates[currency] ?? null;
 }
 
-function readStorage(key: string): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+function readStorage(key: StorageKey): string | null {
+  return getStorageItem(key);
 }
 
 /** Rates fetched while storage is blocked still apply to this page. */
@@ -284,11 +280,8 @@ export function readFxCache(): FxCache | null {
 
 function writeFxCache(cache: FxCache): void {
   memoryCache = cache;
-  try {
-    window.localStorage.setItem(FX_CACHE_KEY, JSON.stringify(cache));
-  } catch {
-    // Storage unavailable; the in-memory copy serves this page.
-  }
+  // When storage is unavailable the in-memory copy serves this page.
+  setStorageItem(FX_CACHE_KEY, JSON.stringify(cache));
 }
 
 let inFlight: Promise<void> | null = null;
@@ -348,9 +341,9 @@ export function setLocalCurrency(currency: LocalCurrency | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (currency) {
-      window.localStorage.setItem(LOCAL_CURRENCY_KEY, currency);
+      setStorageItem(LOCAL_CURRENCY_KEY, currency);
     } else {
-      window.localStorage.removeItem(LOCAL_CURRENCY_KEY);
+      removeStorageItem(LOCAL_CURRENCY_KEY);
     }
   } catch {
     // Storage unavailable: the choice is not remembered past this page.
@@ -404,5 +397,6 @@ export function useLocalRate(): {
 
   if (!currency || !snapshot) return null;
   const [rate, date] = snapshot.split('@');
+  if (rate === undefined || date === undefined) return null;
   return { currency, rate, date };
 }

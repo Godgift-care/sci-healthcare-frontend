@@ -7,11 +7,8 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { providerLocation, type Provider } from '@/lib/api';
 import { formatUsdc } from '@/lib/amounts';
-import {
-  clinicCountries,
-  filterClinics,
-  parseCountry,
-} from '@/lib/clinic-filters';
+import { LocalEstimate } from '@/components/LocalEstimate';
+import { clinicCountries, filterClinics, parseCountry } from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
@@ -29,9 +26,7 @@ const ClinicMap = dynamic(
   () => import('@/components/ClinicMap').then((m) => m.ClinicMap),
   {
     ssr: false,
-    loading: () => (
-      <Skeleton className="h-96 w-full rounded-xl" />
-    ),
+    loading: () => <Skeleton className="h-96 w-full rounded-xl" />,
   },
 );
 
@@ -313,7 +308,10 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <div
+          role="search"
+          className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]"
+        >
           <label className="block">
             <span className="sr-only">Search clinics by name or service</span>
             <input
@@ -465,12 +463,12 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
       <Card className="h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="break-words font-medium">{p.name}</h3>
+            <h3 className="font-medium break-words">{p.name}</h3>
             <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
               {p.country}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
             Verified
           </span>
         </div>
@@ -478,10 +476,11 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
         <ul className="mt-4 space-y-1.5">
           {p.services.slice(0, 3).map((s) => (
             <li key={s.code} className="flex justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">
-                {s.label}
+              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">{s.label}</span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="mono">${formatUsdc(s.price)}</span>
+                <LocalEstimate amount={s.price} />
               </span>
-              <span className="mono shrink-0">${formatUsdc(s.price)}</span>
             </li>
           ))}
           {p.services.length === 0 && (

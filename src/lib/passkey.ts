@@ -1,7 +1,8 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
+import { getStoredPasskeyAddress, PASSKEY_WALLET_ID } from './passkey-session';
 
-export const PASSKEY_WALLET_ID = 'passkey-smart-wallet';
+export { getStoredPasskeyAddress, PASSKEY_WALLET_ID };
 const PASSKEY_STORAGE_ID = STORAGE_KEYS.PASSKEY_ID;
 const PASSKEY_STORAGE_ADDR = STORAGE_KEYS.PASSKEY_ADDR;
 const PASSKEY_STORAGE_NAME = STORAGE_KEYS.PASSKEY_NAME;
@@ -13,11 +14,6 @@ export function isPasskeySupported(): boolean {
     typeof window.PublicKeyCredential !== 'undefined' &&
     typeof navigator.credentials !== 'undefined'
   );
-}
-
-export function getStoredPasskeyAddress(): string | null {
-  if (typeof window === 'undefined') return null;
-  return getStorageItem(PASSKEY_STORAGE_ADDR);
 }
 
 /**
@@ -90,9 +86,7 @@ export async function connectPasskeyWallet(): Promise<{
 
   const storedAddr = getStoredPasskeyAddress();
   const storedId =
-    typeof window !== 'undefined'
-      ? localStorage.getItem(PASSKEY_STORAGE_ID)
-      : null;
+    typeof window !== 'undefined' ? getStorageItem(PASSKEY_STORAGE_ID) : null;
 
   if (storedAddr && storedId) {
     try {

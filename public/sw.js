@@ -11,22 +11,23 @@
  *   construction, so cache-first is both safe and what makes the shell
  *   actually render offline.
  * - public GET API routes (`/providers`, `/services`, `/stats`) — cached using
- *   stale-while-revalidate with a short maximum age (#343) so repeat visits
- *   on mobile data do not needlessly re-download static clinic and service data.
+ *   network-first, with a copy younger than a few minutes standing in on a
+ *   slow link (#343) so repeat visits on mobile data stay quick. A failed
+ *   request is never answered from the cache.
  *
  * What it NEVER caches:
  *
- * A cached copy of an API answer would also be *wrong*, not just leaky: a
- * voucher's state comes from the chain, and showing yesterday's answer
- * while offline invites a funder to act on it.
- *
- * A newly installed worker waits until a user chooses to reload, so a deploy
- * cannot replace a page in the middle of a contract write. Writes are
- * untouched — they were never cacheable — and no request is ever served from
- * cache while the network answers.
+ * - Any route or request carrying patient references, beneficiary references/hashes,
+ *   keys, or secrets.
+ * - Receipts (`/receipts`) and vouchers (`/vouchers`), whose state is on-chain.
+ * - Readiness checks (`/ready`), which must accurately reflect real-time network health.
+ * - Same-origin RSC payloads (`?_rsc=`), which carry client-side page state.
  */
 
 const CACHE = 'sci-healthcare-shell-v1';
+const REMINDER_DB = 'sci-healthcare-reminders-v1';
+const REMINDER_STORE = 'reminders';
+const REMINDER_SYNC_TAG = 'expiry-reminders';
 const API_CACHE = 'sci-healthcare-api-v1';
 const API_CACHE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -73,9 +74,29 @@ self.addEventListener('install', (event) => {
           cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined),
         ),
       );
+      await precacheShellAssets(cache);
     })(),
   );
 });
+
+/**
+ * The hashed scripts and styles the cached shell document loads.
+ *
+ * On a first visit the page fetched them before this worker controlled it,
+ * so they never passed through `cacheFirst`. Without them an offline reload
+ * paints the shell but cannot hydrate it in a browser that re-requests
+ * subresources on reload instead of using its HTTP cache, as Safari does.
+ * Each is best-effort, like the shell list above.
+ */
+async function precacheShellAssets(cache) {
+  const shell = await cache.match('/');
+  if (!shell) return;
+  const html = await shell.text();
+  const assets = new Set(html.match(/\/_next\/static\/[\w./-]+\.(?:js|css)/g) ?? []);
+  await Promise.all(
+    [...assets].map((url) => cache.add(url).catch(() => undefined)),
+  );
+}
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
@@ -238,9 +259,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Stale-while-revalidate for public GET API endpoints (#343)
+  // Public GET API endpoints (#343): network first, see networkFirstApi
   if (isCacheableApi(request, url)) {
-    event.respondWith(staleWhileRevalidateApi(request));
+    event.respondWith(networkFirstApi(request));
   }
 });
 
@@ -275,40 +296,54 @@ async function cacheFirst(request) {
   return response;
 }
 
-/** Stale-while-revalidate for public API responses (#343). */
-async function staleWhileRevalidateApi(request) {
+/**
+ * Public API responses (#343): network first, so a failure is always
+ * reported (offline, the app must say it cannot reach the indexer rather
+ * than show stale data as current). On a slow link, a copy fetched in the
+ * last few minutes stands in once the network has had SLOW_NETWORK_MS to
+ * answer; the request still completes and refreshes the copy.
+ */
+const SLOW_NETWORK_MS = 1500;
+
+async function networkFirstApi(request) {
   const cache = await caches.open(API_CACHE);
   const cached = await cache.match(request);
+  // A network error, exactly as if this worker were not here, so the page's
+  // fetch rejects and the app reports that it cannot reach the API.
+  const unavailable = () => Response.error();
 
-  const fetchPromise = fetch(request)
-    .then(async (response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        const headers = new Headers(copy.headers);
-        headers.set('sw-cached-at', Date.now().toString());
-        const responseToCache = new Response(await copy.blob(), {
+  const network = fetch(request).then(async (response) => {
+    if (response.ok) {
+      const copy = response.clone();
+      const headers = new Headers(copy.headers);
+      headers.set('sw-cached-at', Date.now().toString());
+      await cache.put(
+        request,
+        new Response(await copy.blob(), {
           status: copy.status,
           statusText: copy.statusText,
           headers,
-        });
-        await cache.put(request, responseToCache);
-      }
-      return response;
-    })
-    .catch(() => cached || new Response(JSON.stringify({ error: 'Network unavailable' }), {
-      status: 503,
-      headers: { 'content-type': 'application/json' },
-    }));
-
-  if (cached) {
-    const cachedAt = Number(cached.headers.get('sw-cached-at') || 0);
-    const isFresh = Date.now() - cachedAt < API_CACHE_MAX_AGE_MS;
-    if (isFresh) {
-      // Revalidate in background
-      fetchPromise.catch(() => undefined);
-      return cached;
+        }),
+      );
     }
-  }
+    return response;
+  });
 
-  return fetchPromise;
+  const cachedAt = Number(cached?.headers.get('sw-cached-at') || 0);
+  const fresh = cached && Date.now() - cachedAt < API_CACHE_MAX_AGE_MS;
+  if (!fresh) return network.catch(unavailable);
+
+  const first = await Promise.race([
+    network.then(
+      (response) => response,
+      () => 'failed',
+    ),
+    new Promise((resolve) => setTimeout(() => resolve('slow'), SLOW_NETWORK_MS)),
+  ]);
+  if (first === 'failed') return unavailable();
+  if (first === 'slow') {
+    network.catch(() => undefined);
+    return cached;
+  }
+  return first;
 }

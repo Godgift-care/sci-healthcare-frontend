@@ -52,8 +52,13 @@ test('funding with a code commits it and shows it on the pass', async ({ page })
   const link = page.getByRole('link', { name: 'Open voucher #7' });
   await expect(link).toBeVisible();
 
-  const secret = await page.evaluate(() =>
-    window.localStorage.getItem('sci-presence-secret:7'),
+  // Secrets live under one registered storage key, by voucher id.
+  const secret = await page.evaluate(
+    () =>
+      (JSON.parse(window.localStorage.getItem('sci-presence-secrets') ?? '{}') as Record<
+        string,
+        string
+      >)['7'] ?? null,
   );
   expect(secret).toMatch(/^[0-9a-f]{32}$/);
 

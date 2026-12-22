@@ -7,7 +7,13 @@ import { use, useEffect, useState } from 'react';
 import useSWR from 'swr';
 
 import { ApiError } from '@/lib/api';
-import { formatDate, formatUsdc, shortAddress } from '@/lib/amounts';
+import {
+  formatCurrency,
+  formatDate,
+  formatUsdc,
+  shortAddress,
+} from '@/lib/amounts';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { config, explorerContract, explorerTx } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import { type VoucherAction } from '@/lib/voucher-actions';
@@ -19,7 +25,11 @@ import {
   useVoucher,
   useVoucherEvents,
 } from '@/lib/hooks';
-import { voucher as voucherContract } from '@/lib/protocol';
+import { getPresenceSecret } from '@/lib/presence-proof';
+import {
+  sponsor as sponsorDesk,
+  voucher as voucherContract,
+} from '@/lib/protocol';
 import { eligibleRedirects } from '@/lib/redirect';
 import { problemReportUrl } from '@/lib/report-problem';
 import { rememberRecentVoucherId } from '@/lib/recent-vouchers';
@@ -114,12 +124,7 @@ export default function VoucherPage({
     }
   }
 
-  const {
-    voucher: v,
-    error,
-    rawError,
-    mutate,
-  } = useVoucher(validId ? id : undefined);
+  const { voucher: v, isChainFallback, error, rawError, mutate } = useVoucher(validId ? id : undefined);
   // Only fetched once the funder opens the move dialog (#287).
   const { providers: redirectProviders, isLoading: redirectLoading } =
     useProviders(redirectOpen ? { status: 'Active' } : null);
@@ -292,7 +297,9 @@ export default function VoucherPage({
               aria-label="Copy link"
             >
               {copied ? (
-                <span className="font-medium text-emerald-700">{t('voucher.linkCopied')}</span>
+                <span className="font-medium text-emerald-700">
+                  {t('voucher.linkCopied')}
+                </span>
               ) : (
                 <>
                   <svg
@@ -369,12 +376,9 @@ export default function VoucherPage({
           )}
         </div>
         <div className="text-end">
-          <div className="mono text-2xl font-semibold">
-            ${formatUsdc(v.amount, locale)}
-          </div>
-          <div className="text-xs text-[var(--color-ink-soft)]">
-            {t('common.usdc')}
-          </div>
+          <div className="mono text-2xl font-semibold">${formatUsdc(v.amount, locale)}</div>
+          <div className="text-xs text-[var(--color-ink-soft)]">{t('common.usdc')}</div>
+          <LocalEstimate amount={v.amount} className="block" />
         </div>
       </div>
 
@@ -459,12 +463,34 @@ export default function VoucherPage({
             <Field label={t('voucher.disputeOutcome')}>
               <span className="font-medium">
                 {v.disputeOutcome}
-                {v.disputeResolvedAt && ` · ${formatDate(v.disputeResolvedAt, locale)}`}
+                {v.disputeResolvedAt &&
+                  ` · ${formatDate(v.disputeResolvedAt, locale)}`}
               </span>
             </Field>
           )}
           {v.receipt && (
-            <Field label={t('voucher.careReceipt')}>{t('voucher.minted')} {formatDate(v.receipt.settledAt, locale)}</Field>
+            <Field label={t('voucher.careReceipt')}>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  {t('voucher.minted')}{' '}
+                  {formatDate(v.receipt.settledAt, locale)}
+                </span>
+                {/* Public receipt facts only; never the patient reference (#122). */}
+                <ShareReceiptButton
+                  className="print:hidden"
+                  receipt={{
+                    voucherId: v.id,
+                    service:
+                      v.receipt.serviceLabel ??
+                      v.serviceLabel ??
+                      `Service ${v.serviceCode}`,
+                    clinic: v.receipt.providerName ?? v.provider.name,
+                    amount: formatUsdc(v.receipt.amount, locale),
+                    settledOn: formatDate(v.receipt.settledAt, locale),
+                  }}
+                />
+              </div>
+            </Field>
           )}
           <div className="space-y-4 print:hidden">
             <Field label={t('voucher.patientReference')}>

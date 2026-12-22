@@ -105,19 +105,26 @@ test.describe('Share a receipt (#122)', () => {
     await expect.poll(async () => (await sharedPayloads(page)).length).toBe(1);
     const [shared] = await sharedPayloads(page);
     const origin = new URL(page.url()).origin;
-    expect(shared.title).toBe('Care receipt #7');
-    expect(shared.text).toContain(
+    expect(shared!.title).toBe('Care receipt #7');
+    expect(shared!.text).toContain(
       'Care receipt for voucher #7: Outpatient consult at Ikeja General Clinic',
     );
-    expect(shared.text).toContain('$3.00 USDC');
-    expect(shared.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
+    expect(shared!.text).toContain('$3.00 USDC');
+    expect(shared!.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
     expectNothingIdentifying(JSON.stringify(shared));
   });
 
   test('without a share sheet the receipt is copied instead', async ({
     page,
     context,
+    browserName,
   }) => {
+    // clipboard-read is not a grantable permission outside Chromium
+    // (#345), so the copy assertions run there only.
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await stubShare(page, 'absent');
     await mockBackend(page, {
@@ -140,7 +147,14 @@ test.describe('Share a receipt (#122)', () => {
   test('dismissing the share sheet neither copies nor reports an error', async ({
     page,
     context,
+    browserName,
   }) => {
+    // clipboard-read is not a grantable permission outside Chromium
+    // (#345), so the copy assertions run there only.
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await stubShare(page, 'dismiss');
     await mockBackend(page, {
@@ -186,7 +200,7 @@ test.describe('Share a receipt (#122)', () => {
 
     await page.goto('/my');
     await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
-    await page.getByLabel('Secret key').fill(PATIENT_KEY);
+    await page.getByLabel('Secret key', { exact: true }).fill(PATIENT_KEY);
     await page.getByRole('button', { name: 'Look up history' }).click();
 
     await page
@@ -196,12 +210,12 @@ test.describe('Share a receipt (#122)', () => {
     await expect.poll(async () => (await sharedPayloads(page)).length).toBe(1);
     const [shared] = await sharedPayloads(page);
     const origin = new URL(page.url()).origin;
-    expect(shared.text).toContain(
+    expect(shared!.text).toContain(
       'Care receipt for voucher #7: Outpatient consult',
     );
     // The link is the bare voucher page, never the history page or its query.
-    expect(shared.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
-    expect(shared.text).not.toContain('/my');
+    expect(shared!.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
+    expect(shared!.text).not.toContain('/my');
     expectNothingIdentifying(JSON.stringify(shared));
   });
 });

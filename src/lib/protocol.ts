@@ -2,13 +2,17 @@ import { batchSettleMethod } from './batch-settle';
 import type { xdr } from '@stellar/stellar-sdk';
 
 import { claimOrQueue } from './claim-queue';
-import { config, isTestnet } from './config';
+import { config, isTestnet, sponsorEnabled } from './config';
+import type { RegistryStatusReasonCode } from './status';
 import {
   FaucetClient,
+  ReceiptClient,
   RegistryClient,
   SponsorClient,
   VoucherClient,
+  ProviderCategory,
 } from './contracts';
+import type { SponsorRules } from './sponsor-rules';
 import { ProviderStatus } from './contracts/generated/registry';
 import {
   arg,
@@ -23,7 +27,7 @@ import {
   type SignFn,
 } from './stellar';
 
-export { RegistryClient, VoucherClient, FaucetClient } from './contracts';
+export { RegistryClient, VoucherClient, FaucetClient, ReceiptClient, ProviderCategory } from './contracts';
 
 /**
  * Typed wrappers for every contract call the app makes.
@@ -57,6 +61,18 @@ function getFaucetClient() {
     networkPassphrase: config.networkPassphrase,
     rpcUrl: config.rpcUrl,
   });
+}
+
+function getReceiptClient() {
+  return new ReceiptClient({
+    contractId: config.contracts.receipt,
+    networkPassphrase: config.networkPassphrase,
+    rpcUrl: config.rpcUrl,
+  });
+}
+
+function getSponsorClient() {
+  return new SponsorClient(config.contracts.sponsor);
 }
 
 export type CreateVoucherParams = {
@@ -131,7 +147,12 @@ export const voucher = {
   },
 
   /** create_voucher(funder, beneficiary_ref, provider, service_code, amount, expires_at) -> u64 */
-  async create(params: CreateVoucherParams, sign: SignFn, sponsored = false, fee?: bigint) {
+  async create(
+    params: CreateVoucherParams,
+    sign: SignFn,
+    sponsored = false,
+    fee?: bigint,
+  ) {
     return invokeContract(
       config.contracts.voucher,
       'create_voucher',
@@ -140,6 +161,25 @@ export const voucher = {
       sign,
       sponsored,
       fee,
+    );
+  },
+
+  /**
+   * `create_voucher_with_options`: the same call with optional terms (#285).
+   * `presenceCommitment` is `SHA-256(secret)` as hex; `disputeWindow` is in
+   * seconds. Both unset behaves exactly like `create`.
+   */
+  async createWithOptions(
+    params: CreateVoucherParams,
+    options: { presenceCommitment?: string; disputeWindow?: number },
+    sign: SignFn,
+  ) {
+    return invokeContract(
+      config.contracts.voucher,
+      'create_voucher_with_options',
+      await createVoucherOptionsArgs(params, options),
+      params.funder,
+      sign,
     );
   },
 
@@ -161,12 +201,15 @@ export const voucher = {
   async prepareCreate(
     params: CreateVoucherParams,
     source: string,
+    options: { preview?: boolean } = {},
   ): Promise<PreparedInvocation> {
     return prepareContractInvocation(
       config.contracts.voucher,
       'create_voucher',
       createVoucherArgs(params),
       source,
+      180,
+      options,
     );
   },
 
@@ -304,6 +347,60 @@ export const voucher = {
       [],
     );
     return [BigInt(openEscrow), BigInt(tokenBalance)];
+  },
+
+  /**
+   * claim_with_proof(provider, voucher_id, secret): claims a voucher funded
+   * with a presence commitment by revealing the patient's code (#285).
+   */
+  async claimWithProof(
+    provider: string,
+    voucherId: string,
+    secret: string,
+    sign: SignFn,
+  ) {
+    return invokeContract(
+      config.contracts.voucher,
+      'claim_with_proof',
+      [
+        await arg.address(provider),
+        await arg.u64(BigInt(voucherId)),
+        await arg.bytes(secret),
+      ],
+      provider,
+      sign,
+    );
+  },
+
+  /** The voucher's optional terms (#285); absent fields read as null. */
+  async options(voucherId: string): Promise<{
+    presenceCommitment: string | null;
+    disputeWindow: number | null;
+  }> {
+    const raw = await readContract<{
+      presence_commitment: Uint8Array | Buffer | null;
+      dispute_window: bigint | null;
+    }>(config.contracts.voucher, 'get_voucher_options', [
+      await arg.u64(BigInt(voucherId)),
+    ]);
+    const commitment = raw.presence_commitment;
+    return {
+      presenceCommitment: commitment
+        ? Buffer.from(commitment).toString('hex')
+        : null,
+      disputeWindow:
+        raw.dispute_window === null ? null : Number(raw.dispute_window),
+    };
+  },
+
+  /** A clinic's open vouchers and value, straight from the voucher contract. */
+  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
+    const raw = await readContract<{ vouchers: number; value: bigint }>(
+      config.contracts.voucher,
+      'get_exposure',
+      [await arg.address(provider)],
+    );
+    return { vouchers: Number(raw.vouchers), value: BigInt(raw.value) };
   },
 
   /** attest(attester, voucher_id) */
@@ -504,6 +601,78 @@ export const voucher = {
     sign: SignFn,
   ) {
     const client = getVoucherClient();
+    const args = client.spec.funcArgsToScVals('resolve_dispute', {
+      admin,
+      voucher_id: BigInt(voucherId),
+      refund_funder: refundFunder,
+    });
+    return invokeContract(
+      config.contracts.voucher,
+      'resolve_dispute',
+      args,
+      admin,
+      sign,
+    );
+  },
+
+  /**
+   * resolve_split(admin, voucher_id, to_provider) (#289).
+   *
+   * `toProvider` is the gross part of the escrow awarded to the clinic;
+   * the rest returns to the funder and the fee is taken from the clinic's
+   * part. The deployed bindings predate this method, so its arguments are
+   * encoded directly instead of through the generated spec.
+   */
+  async resolveSplit(
+    admin: string,
+    voucherId: string,
+    toProvider: bigint,
+    sign: SignFn,
+  ) {
+    const args = [
+      await arg.address(admin),
+      await arg.u64(BigInt(voucherId)),
+      await arg.i128(toProvider),
+    ];
+    return invokeContract(
+      config.contracts.voucher,
+      'resolve_split',
+      args,
+      admin,
+      sign,
+    );
+  },
+
+  /**
+   * redirect(funder, voucher_id, new_provider) (#287).
+   *
+   * Moves an unclaimed `Funded` voucher to another active clinic that lists
+   * the same service at or below the escrowed amount. Encoded directly for
+   * the same reason as `resolveSplit`: the vendored bindings predate it.
+   */
+  async redirect(
+    funder: string,
+    voucherId: string,
+    newProvider: string,
+    sign: SignFn,
+  ) {
+    const args = [
+      await arg.address(funder),
+      await arg.u64(BigInt(voucherId)),
+      await arg.address(newProvider),
+    ];
+    return invokeContract(
+      config.contracts.voucher,
+      'redirect',
+      args,
+      funder,
+      sign,
+    );
+  },
+
+  /** Current administrator of the voucher contract. */
+  async getAdmin(): Promise<string> {
+    const client = getVoucherClient();
     const args = client.spec.funcArgsToScVals('get_admin', {});
     return readContract<string>(config.contracts.voucher, 'get_admin', args);
   },
@@ -542,6 +711,44 @@ export const voucher = {
       'accept_admin',
       args,
       nominee,
+      sign,
+    );
+  },
+
+  /** Current daily attestation cap for the voucher contract. */
+  async getAttestationCap(): Promise<number> {
+    return readContract<number>(config.contracts.voucher, 'get_attestation_cap', []);
+  },
+
+  /** Set the daily attestation cap. Only the admin may call. */
+  async setAttestationCap(admin: string, cap: number, sign: SignFn) {
+    const args = [await arg.address(admin), await arg.u32(cap)];
+    return invokeContract(
+      config.contracts.voucher,
+      'set_attestation_cap',
+      args,
+      admin,
+      sign,
+    );
+  },
+
+  /** Current per-clinic (per-provider) escrow cap for the voucher contract. */
+  async getMaxEscrowPerProvider(): Promise<bigint> {
+    return readContract<bigint>(
+      config.contracts.voucher,
+      'get_max_escrow_per_provider',
+      [],
+    );
+  },
+
+  /** Set the per-clinic escrow cap. Only the admin may call. */
+  async setMaxEscrowPerProvider(admin: string, cap: bigint, sign: SignFn) {
+    const args = [await arg.address(admin), await arg.i128(cap)];
+    return invokeContract(
+      config.contracts.voucher,
+      'set_max_escrow_per_provider',
+      args,
+      admin,
       sign,
     );
   },
@@ -599,6 +806,7 @@ export const registry = {
     provider: string,
     status: ProviderStanding,
     sign: SignFn,
+    reasonCode?: RegistryStatusReasonCode,
   ) {
     const client = getRegistryClient();
     const statusValue = {
@@ -606,10 +814,15 @@ export const registry = {
       Active: ProviderStatus.Active,
       Suspended: ProviderStatus.Suspended,
     }[status];
+    // The registry refuses reason code 0 for a status change (MissingReasonCode).
+    // Default to the documented code for the change (src/lib/status.ts).
+    const reason: RegistryStatusReasonCode =
+      reasonCode ?? (status === 'Active' ? 1 : status === 'Suspended' ? 2 : 4);
     const args = client.spec.funcArgsToScVals('set_provider_status', {
       admin,
       provider_addr: provider,
       status: statusValue,
+      reason_code: reason,
     });
     return invokeContract(
       config.contracts.registry,
@@ -652,7 +865,7 @@ export const registry = {
     );
   },
 
-  /** register_provider(owner, name, country) */
+  /** register_provider(owner, name, country, category?) */
   async registerProvider(
     owner: string,
     name: string,
@@ -728,22 +941,6 @@ export const registry = {
     return invokeContract(
       config.contracts.registry,
       'remove_service',
-      args,
-      provider,
-      sign,
-    );
-  },
-
-  /** retire(provider_addr, reason_code). Moves a provider to Retired state permanently. */
-  async retire(provider: string, reasonCode: number, sign: SignFn) {
-    const client = getRegistryClient();
-    const args = client.spec.funcArgsToScVals('retire', {
-      provider_addr: provider,
-      reason_code: reasonCode,
-    });
-    return invokeContract(
-      config.contracts.registry,
-      'retire',
       args,
       provider,
       sign,

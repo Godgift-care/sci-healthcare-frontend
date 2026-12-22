@@ -105,6 +105,36 @@ export function QrScannerModal({ open, onClose, onScan }: QrScannerModalProps) {
   const [torchError, setTorchError] = useState<string | null>(null);
   const { t } = useLocaleContext();
 
+  // Forget the previous session's camera and torch state when the modal
+  // closes. Adjusted during render (React's pattern for resetting state on a
+  // prop change) rather than in the effect, so closing does not cascade an
+  // extra render through the stream effect.
+  // A new stream (opening, flipping or picking a camera) starts from a clean
+  // slate: unknown camera, no switch, no torch until the new track reports.
+  const streamKey = open ? `${facingMode}|${selectedCameraId ?? ''}` : null;
+  const [lastStreamKey, setLastStreamKey] = useState(streamKey);
+  if (streamKey !== lastStreamKey) {
+    setLastStreamKey(streamKey);
+    if (streamKey !== null) {
+      setHasCamera(null);
+      setCanSwitchCamera(false);
+      setTorchAvailable(false);
+    }
+  }
+
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) {
+      setCanSwitchCamera(false);
+      setCameraDevices([]);
+      setSelectedCameraId(null);
+      setTorchAvailable(false);
+      setTorchEnabled(false);
+      setTorchError(null);
+    }
+  }
+
   // Start camera stream when modal opens
   useEffect(() => {
     if (!open) {
@@ -119,12 +149,6 @@ export function QrScannerModal({ open, onClose, onScan }: QrScannerModalProps) {
       if (videoRef.current) {
         videoRef.current.srcObject = null;
       }
-      setCanSwitchCamera(false);
-      setCameraDevices([]);
-      setSelectedCameraId(null);
-      setTorchAvailable(false);
-      setTorchEnabled(false);
-      setTorchError(null);
       return;
     }
 
@@ -264,7 +288,10 @@ export function QrScannerModal({ open, onClose, onScan }: QrScannerModalProps) {
         setHasCamera(true);
         const track = stream.getVideoTracks()[0] as TrackWithTorch | undefined;
         try {
-          setTorchAvailable(track?.getCapabilities?.().torch === true);
+          const capabilities = track?.getCapabilities?.() as
+            | TrackCapabilitiesWithTorch
+            | undefined;
+          setTorchAvailable(capabilities?.torch === true);
         } catch {
           setTorchAvailable(false);
         }
@@ -310,9 +337,6 @@ export function QrScannerModal({ open, onClose, onScan }: QrScannerModalProps) {
       }
     }
 
-    setHasCamera(null);
-    setCanSwitchCamera(false);
-    setTorchAvailable(false);
     void startCamera();
 
     const videoEl = videoRef.current;

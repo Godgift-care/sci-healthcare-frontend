@@ -28,6 +28,10 @@ export const STORAGE_KEYS = {
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
   FUNDER_IMPACT: 'sci:funder-impact-v1',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_RATES: 'sci-fx-rates',
+  PRESENCE_SECRETS: 'sci-presence-secrets',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -159,6 +163,30 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose: 'Cached aggregate counts and values for the connected funder dashboard.',
     duration: 'Persistent',
     sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether the funder opted in to voucher expiry reminders.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Local currency chosen for indicative price estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_RATES,
+    purpose: 'Cached daily exchange rates for local-currency estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PRESENCE_SECRETS,
+    purpose: 'Presence-code secrets of vouchers this browser funded, by voucher id, so the patient pass can be shown again.',
+    duration: 'Persistent',
+    sensitive: true,
   },
 ] as const;
 

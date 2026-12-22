@@ -38,6 +38,12 @@ const ROUTES = [
   '/vouchers/1',
 ];
 
+// Measure colours at rest: a scan that lands inside a button's 150 ms
+// colour or opacity transition (as it turns enabled while data loads) can
+// read it as low contrast. Reduced motion turns those transitions off
+// (`motion-reduce:transition-none`), as the visual suite does (#306).
+test.use({ reducedMotion: 'reduce' });
+
 const THEMES: Array<{ name: string; value: 'light' | 'dark' }> = [
   { name: 'light', value: 'light' },
   { name: 'dark', value: 'dark' },

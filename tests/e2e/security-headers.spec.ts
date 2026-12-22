@@ -112,6 +112,9 @@ test('the policy names only the origins the app needs', async ({ page }) => {
 });
 
 test('normal use on every route reports no violations', async ({ page }) => {
+  // Eleven routes, each loaded to network idle: more than one page's worth
+  // of the default timeout on a loaded runner.
+  test.slow();
   await useMockWallet(page, FUNDER);
   await mockBackend(page, {
     provider: CLINIC,

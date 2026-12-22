@@ -14,7 +14,7 @@ test('save, select, rename, delete and persist named patients', async ({
   await page.goto('/my');
 
   const patientReference = page.getByLabel('Patient reference');
-  const secretKey = page.getByLabel('Secret key');
+  const secretKey = page.getByLabel('Secret key', { exact: true });
   const nickname = page.getByLabel('Patient nickname');
   const selector = page.getByLabel('Saved patients');
 
@@ -80,7 +80,7 @@ test('protects saved keys and requires a passphrase after reload', async ({
   await page.goto('/my');
 
   await page.getByLabel('Patient reference').fill('protected-patient');
-  await page.getByLabel('Secret key').fill('s'.repeat(43));
+  await page.getByLabel('Secret key', { exact: true }).fill('s'.repeat(43));
   await page.getByLabel('Patient nickname').fill('Protected');
   await page.getByRole('button', { name: 'Save patient' }).click();
 
@@ -117,5 +117,5 @@ test('protects saved keys and requires a passphrase after reload', async ({
   await expect(page.getByLabel('Patient reference')).toHaveValue(
     'protected-patient',
   );
-  await expect(page.getByLabel('Secret key')).toHaveValue('s'.repeat(43));
+  await expect(page.getByLabel('Secret key', { exact: true })).toHaveValue('s'.repeat(43));
 });

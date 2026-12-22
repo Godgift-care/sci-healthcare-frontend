@@ -114,11 +114,9 @@ export function setClinicFavourite(
     const exists = current.includes(address);
     if (exists === favourite) return favourite;
 
-    const next = favourite
-      ? [...current, address]
-      : current.filter((a) => a !== address);
-    try {
-      window.localStorage.setItem(FAVOURITES_STORAGE_KEY, JSON.stringify(next));
+    const next = favourite ? [...current, address] : current.filter((a) => a !== address);
+    const ok = setStorageItem(FAVOURITES_STORAGE_KEY, JSON.stringify(next));
+    if (ok) {
       memoryFallback = null;
       cachedRaw = JSON.stringify(next);
       cachedList = next;
