@@ -28,6 +28,12 @@ export default function AdminLayout({
         >
           Security setup preview
         </Link>
+        <Link
+          href="/admin/bulk-vouchers"
+          className="rounded-md px-3 py-2 font-medium hover:bg-[var(--color-canvas)]"
+        >
+          Bulk vouchers
+        </Link>
       </nav>
       {children}
     </div>
