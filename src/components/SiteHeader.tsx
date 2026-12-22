@@ -24,6 +24,7 @@ const LINKS = [
   { href: '/how-it-works', label: 'How it works' },
   { href: '/my', label: 'My vouchers' },
   { href: '/clinic', label: 'Clinic desk' },
+  { href: '/clinic/queue', label: 'Appointment queue' },
   { href: '/attest', label: 'Attest' },
   { href: '/faq', label: 'FAQ' },
   { href: '/governance', label: 'Governance' },

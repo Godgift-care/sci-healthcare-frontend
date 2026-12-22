@@ -9,6 +9,7 @@ export type Appointment = {
   serviceLabel: string;
   appointmentAt: string;
   createdAt: string;
+  checkedInAt?: string;
   status: AppointmentStatus;
 };
 
@@ -35,6 +36,9 @@ function isAppointment(value: unknown): value is Appointment {
     Number.isFinite(Date.parse(item.appointmentAt)) &&
     typeof item.createdAt === 'string' &&
     Number.isFinite(Date.parse(item.createdAt)) &&
+    (item.checkedInAt === undefined ||
+      (typeof item.checkedInAt === 'string' &&
+        Number.isFinite(Date.parse(item.checkedInAt)))) &&
     typeof item.status === 'string' &&
     STATUSES.has(item.status as AppointmentStatus)
   );
@@ -100,7 +104,15 @@ export function updateAppointmentStatus(
   }
 
   const next = current.map((item) =>
-    item.id === id ? { ...item, status } : item,
+    item.id === id
+      ? {
+          ...item,
+          status,
+          ...(status === 'checked-in'
+            ? { checkedInAt: new Date().toISOString() }
+            : {}),
+        }
+      : item,
   );
   storage.setItem(STORAGE_KEY, JSON.stringify(next));
   return next;
