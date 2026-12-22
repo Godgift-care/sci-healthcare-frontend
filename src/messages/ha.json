@@ -1,4 +1,23 @@
 {
+  "components": {
+    "toast": {
+      "copied": "An kwafa",
+      "copyFailed": "An kasa kwafa",
+      "saved": "An adana"
+    }
+  },
+  "clinicCompare": {
+    "title": "Kwatanta asibitoci",
+    "pin": "Maƙala don kwatantawa",
+    "pinned": "An maƙala",
+    "pinName": "Kwatanta {name}",
+    "unpin": "Cire",
+    "unpinName": "Daina kwatanta {name}",
+    "clinic": "Asibiti",
+    "country": "Ƙasa",
+    "distance": "Nisa daga {name}",
+    "notOffered": "Ba a bayarwa"
+  },
   "language.select": "Zaɓi harshe",
   "nav.clinic": "Ofishin asibiti",
   "nav.vouchers": "Takardun shaida",
