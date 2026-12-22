@@ -19,6 +19,7 @@ import { ThemeToggle } from './ThemeToggle';
 const LINKS = [
   { href: '/', label: 'Clinics' },
   { href: '/services', label: 'Services' },
+  { href: '/appointments', label: 'Appointments' },
   { href: '/stats', label: 'Statistics' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/my', label: 'My vouchers' },
