@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import useSWR from 'swr';
+import { LoadMore, useInfiniteList } from '@/components/InfiniteScroll';
+import { SkeletonRow } from '@/components/Skeleton';
 
 import { useToast } from '@/components/Toast';
 import {
@@ -74,6 +75,8 @@ async function acceptAdmin(
     : voucher.acceptAdmin(nominee, sign);
 }
 
+const PAGE_SIZE = 20;
+
 export default function AdminPage() {
   const { address, signTransaction, connect } = useWallet();
   const {
@@ -83,11 +86,6 @@ export default function AdminPage() {
   } = useAdminAccess(address);
   const { t } = useLocaleContext();
   const toast = useToast();
-  const [offsets, setOffsets] = useState({
-    providers: 0,
-    vouchers: 0,
-    attesters: 0,
-  });
   const [action, setAction] = useState<AdminAction | null>(null);
   const [attesterAddress, setAttesterAddress] = useState('');
   const [busy, setBusy] = useState(false);
@@ -115,41 +113,44 @@ export default function AdminPage() {
     voucher: '',
   });
 
-  const providersKey = isAdmin
-    ? ['admin-pending-providers', offsets.providers]
-    : null;
-  const vouchersKey = isAdmin
-    ? ['admin-disputed-vouchers', offsets.vouchers]
-    : null;
-  const attestersKey = isAdmin ? ['admin-attesters', offsets.attesters] : null;
   const {
-    data: providerPage,
+    items: providers,
+    total: providerTotal,
     error: providerError,
     mutate: mutateProviders,
-  } = useSWR(providersKey, () =>
-    api.providers({
-      status: 'Pending',
-      limit: PAGE_SIZE,
-      offset: offsets.providers,
-    }),
+    isLoading: loadingProviders,
+    ...providerPages
+  } = useInfiniteList(
+    isAdmin ? 'admin-pending-providers' : null,
+    (offset) => api.providers({ status: 'Pending', limit: PAGE_SIZE, offset }),
+    (page) => page.providers,
+    PAGE_SIZE,
   );
   const {
-    data: voucherPage,
+    items: vouchers,
+    total: voucherTotal,
     error: voucherError,
     mutate: mutateVouchers,
-  } = useSWR(vouchersKey, () =>
-    api.vouchers({
-      status: 'Disputed',
-      limit: PAGE_SIZE,
-      offset: offsets.vouchers,
-    }),
+    isLoading: loadingVouchers,
+    ...voucherPages
+  } = useInfiniteList(
+    isAdmin ? 'admin-disputed-vouchers' : null,
+    (offset) => api.vouchers({ status: 'Disputed', limit: PAGE_SIZE, offset }),
+    (page) => page.vouchers,
+    PAGE_SIZE,
   );
   const {
-    data: attesterPage,
+    items: attesters,
+    total: attesterTotal,
     error: attesterError,
     mutate: mutateAttesters,
-  } = useSWR(attestersKey, () =>
-    api.attesters({ all: true, limit: PAGE_SIZE, offset: offsets.attesters }),
+    isLoading: loadingAttesters,
+    ...attesterPages
+  } = useInfiniteList(
+    isAdmin ? 'admin-attesters' : null,
+    (offset) => api.attesters({ all: true, limit: PAGE_SIZE, offset }),
+    (page) => page.attesters,
+    PAGE_SIZE,
   );
 
   function openResolution(voucher: Voucher, refundFunder: boolean) {
@@ -291,9 +292,11 @@ export default function AdminPage() {
 
   if (checkingAdmin) {
     return (
-      <p role="status" className="text-sm text-[var(--color-ink-soft)]">
-        Checking contract administrator…
-      </p>
+      <div role="status" className="space-y-3">
+        <span className="sr-only">Checking contract administrator…</span>
+        <SkeletonRow />
+        <SkeletonRow />
+      </div>
     );
   }
 
@@ -364,10 +367,12 @@ export default function AdminPage() {
             Pending clinics
           </h2>
           <span className="text-sm text-[var(--color-ink-soft)]">
-            {providerPage?.total ?? 0} awaiting review
+            {providerTotal} awaiting review
           </span>
         </div>
-        {!providerPage?.providers.length ? (
+        {loadingProviders ? (
+          <SkeletonRow />
+        ) : !providers.length ? (
           <Empty>
             {providerError
               ? 'Clinic applications could not be loaded.'
@@ -375,7 +380,7 @@ export default function AdminPage() {
           </Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {providerPage.providers.map((provider) => (
+            {providers.map((provider) => (
               <div
                 key={provider.address}
                 className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
@@ -420,12 +425,11 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-        <Pagination
-          offset={offsets.providers}
-          total={providerPage?.total ?? 0}
-          onChange={(offset) =>
-            setOffsets((value) => ({ ...value, providers: offset }))
-          }
+        <LoadMore
+          hasMore={providerPages.hasMore}
+          loading={providerPages.isLoadingMore}
+          failed={Boolean(providerError)}
+          onLoadMore={providerPages.loadMore}
         />
       ))}
 
@@ -435,10 +439,12 @@ export default function AdminPage() {
             Disputed vouchers
           </h2>
           <span className="text-sm text-[var(--color-ink-soft)]">
-            {voucherPage?.total ?? 0} open disputes
+            {voucherTotal} open disputes
           </span>
         </div>
-        {!voucherPage?.vouchers.length ? (
+        {loadingVouchers ? (
+          <SkeletonRow />
+        ) : !vouchers.length ? (
           <Empty>
             {voucherError
               ? 'Disputed vouchers could not be loaded.'
@@ -446,7 +452,7 @@ export default function AdminPage() {
           </Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {voucherPage.vouchers.map((voucher) => (
+            {vouchers.map((voucher) => (
               <div key={voucher.id} className="space-y-3 py-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div>
@@ -511,12 +517,11 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-        <Pagination
-          offset={offsets.vouchers}
-          total={voucherPage?.total ?? 0}
-          onChange={(offset) =>
-            setOffsets((value) => ({ ...value, vouchers: offset }))
-          }
+        <LoadMore
+          hasMore={voucherPages.hasMore}
+          loading={voucherPages.isLoadingMore}
+          failed={Boolean(voucherError)}
+          onLoadMore={voucherPages.loadMore}
         />
       </section>
 
@@ -526,7 +531,7 @@ export default function AdminPage() {
             Attesters
           </h2>
           <span className="text-sm text-[var(--color-ink-soft)]">
-            {attesterPage?.total ?? 0} records
+            {attesterTotal} records
           </span>
         </div>
         <Card className="p-4">
@@ -550,7 +555,9 @@ export default function AdminPage() {
             </Button>
           </form>
         </Card>
-        {!attesterPage?.attesters.length ? (
+        {loadingAttesters ? (
+          <SkeletonRow />
+        ) : !attesters.length ? (
           <Empty>
             {attesterError
               ? 'Attesters could not be loaded.'
@@ -558,7 +565,7 @@ export default function AdminPage() {
           </Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {attesterPage.attesters.map((attester) => (
+            {attesters.map((attester) => (
               <div
                 key={attester.address}
                 className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -590,12 +597,11 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-        <Pagination
-          offset={offsets.attesters}
-          total={attesterPage?.total ?? 0}
-          onChange={(offset) =>
-            setOffsets((value) => ({ ...value, attesters: offset }))
-          }
+        <LoadMore
+          hasMore={attesterPages.hasMore}
+          loading={attesterPages.isLoadingMore}
+          failed={Boolean(attesterError)}
+          onLoadMore={attesterPages.loadMore}
         />
       </section>
 
