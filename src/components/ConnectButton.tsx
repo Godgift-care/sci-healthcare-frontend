@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { useToast } from '@/components/Toast';
 import { shortAddress } from '@/lib/amounts';
 import { config, explorerAccount, friendbotUrl } from '@/lib/config';
 import { PASSKEY_WALLET_ID } from '@/lib/passkey';
@@ -31,6 +32,7 @@ export function ConnectButton() {
   const { t } = useLocaleContext();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
   // Null until the wallet kit says nothing is installed; then the guidance
   // dialog shows the recommendation for the device (#317).
   const [guidancePlatform, setGuidancePlatform] = useState<WalletPlatform | null>(
@@ -97,9 +99,10 @@ export function ConnectButton() {
     try {
       await navigator.clipboard.writeText(address);
       setCopied(true);
+      toast.success(t('components.toast.copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard write failed
+      toast.error(t('components.toast.copyFailed'));
     }
   };
 
