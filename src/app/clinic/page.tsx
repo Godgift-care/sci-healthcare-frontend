@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useDeferredValue, useMemo, useState, useSyncExternalStore } from 'react';
 import useSWR from 'swr';
@@ -512,6 +513,9 @@ export default function ClinicDeskPage() {
             <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
               {t('clinic.earningsNote')}
             </p>
+            <Link href="/clinic/earnings" className="mt-2 inline-block text-sm underline">
+              {t('earningsPage.viewHistory')}
+            </Link>
           </div>
 
           {(statsError || earningsError) && (
