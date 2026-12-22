@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from 'react';
 
 import { NavLink } from '@/components/ui';
 import { KeyboardShortcuts } from '@/components/KeyboardShortcuts';
+import { sponsorEnabled } from '@/lib/config';
 import { useAdminAccess } from '@/lib/hooks';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
@@ -63,11 +64,7 @@ export function SiteHeader() {
         { href: '/admin', label: 'Admin' },
       ]
     : [...LINKS, ...sponsorLink];
-  // The seventh link would push the header controls onto a second row at the
-  // 1280px desktop width, so tighten spacing only when the optional sponsor
-  // link is shown. Deployments without the sponsor contract keep the original
-  // header (and visual snapshots) unchanged.
-  const dense = sponsorEnabled;
+  const dense = sponsorEnabled || links.length > 9;
   // Keyed by the route that opened it, so a navigation (including Back) closes
   // the panel without an effect that would set state during render.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -98,7 +95,7 @@ export function SiteHeader() {
           </Link>
           <nav
             aria-label="Primary"
-            className={`hidden items-center sm:flex ${dense ? 'gap-0' : 'gap-1'}`}
+            className={`hidden items-center lg:flex ${dense ? 'gap-0' : 'gap-1'}`}
           >
             {links.map((link) => (
               <NavLink key={link.href} href={link.href} compact={dense}>
