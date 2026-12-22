@@ -750,5 +750,20 @@
     "updatedAt": "Last indexed",
     "loadingError": "Could not load governance data. The indexer may be unavailable.",
     "contract": "Contract"
+  },
+  "earningsPage": {
+    "title": "Earnings",
+    "viewHistory": "View payout history",
+    "backToDesk": "← Clinic desk",
+    "notRegistered": "Register this wallet as a clinic to see earnings.",
+    "payoutHistory": "Payout history",
+    "payoutsUnavailable": "Payout history could not be loaded.",
+    "noPayouts": "No payouts yet.",
+    "date": "Date",
+    "service": "Service",
+    "gross": "Gross",
+    "fee": "Fee",
+    "net": "Received",
+    "voucher": "Voucher"
   }
 }

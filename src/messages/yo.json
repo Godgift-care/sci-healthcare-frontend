@@ -302,5 +302,20 @@
     "expiredTitle": "Queued claim discarded",
     "expired": "A queued claim expired before it could be submitted, so it was discarded. Nothing was sent to the clinic; claim the voucher again if the patient is still at the desk.",
     "queuedToast": "Saved on this device. The claim will be submitted when the connection returns."
+  },
+  "earningsPage": {
+    "title": "Owó tí a gbà",
+    "viewHistory": "Wo ìtàn ìsanwó",
+    "backToDesk": "← Tábìlì ilé ìwòsàn",
+    "notRegistered": "Forúkọ àpamọ́wọ́ yìí sílẹ̀ gẹ́gẹ́ bí ilé ìwòsàn láti wo owó tí a gbà.",
+    "payoutHistory": "Ìtàn ìsanwó",
+    "payoutsUnavailable": "A kò lè gbé ìtàn ìsanwó jáde.",
+    "noPayouts": "Kò sí ìsanwó síbẹ̀.",
+    "date": "Ọjọ́",
+    "service": "Iṣẹ́",
+    "gross": "Àpapọ̀",
+    "fee": "Owó iṣẹ́",
+    "net": "Tí a gbà",
+    "voucher": "Fáòṣà"
   }
 }

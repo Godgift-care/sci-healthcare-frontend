@@ -604,5 +604,20 @@
     "updatedAt": "Dernière indexation",
     "loadingError": "Impossible de charger les données de gouvernance. L'indexeur est peut-être indisponible.",
     "contract": "Contrat"
+  },
+  "earningsPage": {
+    "title": "Revenus",
+    "viewHistory": "Voir l'historique des paiements",
+    "backToDesk": "← Bureau de la clinique",
+    "notRegistered": "Enregistrez ce portefeuille comme clinique pour voir les revenus.",
+    "payoutHistory": "Historique des paiements",
+    "payoutsUnavailable": "L'historique des paiements n'a pas pu être chargé.",
+    "noPayouts": "Aucun paiement pour le moment.",
+    "date": "Date",
+    "service": "Service",
+    "gross": "Brut",
+    "fee": "Frais",
+    "net": "Reçu",
+    "voucher": "Bon"
   }
 }
