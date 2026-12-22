@@ -16,7 +16,7 @@ const appointment = (
   serviceLabel: 'Consultation',
   appointmentAt,
   createdAt: '2026-12-22T08:00:00.000Z',
-  checkedInAt,
+  ...(checkedInAt ? { checkedInAt } : {}),
   status,
 });
 
