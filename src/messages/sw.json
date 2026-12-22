@@ -520,6 +520,31 @@
         "waitingDisputeWindow": "Huduma imethibitishwa. Malipo hutolewa baada ya kipindi cha pingamizi kumalizika.",
         "disputed": "Pingamizi limefunguliwa, kwa hiyo malipo yamezuiwa hadi msimamizi aamue.",
         "releasePayment": "Vocha iliyothibitishwa iko tayari hapa chini. Toa malipo ili upokee fedha."
+      },
+      "Claimed": {
+        "funder": "The clinic has confirmed care was provided and is awaiting review.",
+        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
+        "patient": "Care has been received at the clinic and is being processed."
+      },
+      "Attested": {
+        "funder": "Care was verified by an independent reviewer and is ready to settle.",
+        "clinic": "Service verified. Funds can now be released to the clinic.",
+        "patient": "Care has been verified and completed."
+      },
+      "Settled": {
+        "funder": "Payment has been released to the clinic.",
+        "clinic": "Payment has been released to your wallet.",
+        "patient": "Care completed and payment settled."
+      },
+      "Disputed": {
+        "funder": "A dispute has been opened and payment is paused pending resolution.",
+        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
+        "patient": "This voucher has an open inquiry and is paused."
+      },
+      "Refunded": {
+        "funder": "Escrowed funds have been returned to your wallet.",
+        "clinic": "This voucher was cancelled or refunded to the funder.",
+        "patient": "This voucher was cancelled or refunded."
       }
     }
   },
@@ -640,7 +665,39 @@
     "presenceCode": "Msimbo wa uwepo wa mgonjwa",
     "presenceCodeNote": "Vocha hii inahitaji msimbo alioletea mgonjwa. Hauondoki kwenye kifaa hiki.",
     "presenceRequired": "Weka msimbo alioletea mgonjwa kabla ya kudai.",
-    "presenceCodePlaceholder": "k.m. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "presenceCodePlaceholder": "k.m. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "statusExplanation": {
+      "Funded": {
+        "funder": "Malipo yanashikiliwa kwa usalama hadi huduma itolewe.",
+        "clinic": "Fedha zimetengwa. Toa huduma kisha uwasilishe dai ili upokee malipo.",
+        "patient": "Huduma imelipiwa na inasubiri. Onyesha vocha hii kiliniki ili kupata huduma."
+      },
+      "Claimed": {
+        "funder": "Kiliniki imethibitisha kuwa huduma ilitolewa na inasubiri uhakiki.",
+        "clinic": "Dai limewasilishwa. Inasubiri uthibitisho kutoka kwa mhakiki anayeaminika.",
+        "patient": "Huduma imepokelewa kiliniki na inashughulikiwa."
+      },
+      "Attested": {
+        "funder": "Huduma imethibitishwa na mhakiki huru na iko tayari kulipwa.",
+        "clinic": "Huduma imethibitishwa. Fedha sasa zinaweza kutolewa kwa kiliniki.",
+        "patient": "Huduma imethibitishwa na kukamilika."
+      },
+      "Settled": {
+        "funder": "Malipo yametolewa kwa kiliniki.",
+        "clinic": "Malipo yametolewa kwenye pochi yako.",
+        "patient": "Huduma imekamilika na malipo yamelipwa."
+      },
+      "Disputed": {
+        "funder": "Mgogoro umefunguliwa na malipo yamesitishwa hadi utatuzi upatikane.",
+        "clinic": "Mgogoro umefunguliwa kwa vocha hii. Malipo yamesitishwa hadi utatuzi.",
+        "patient": "Vocha hii ina mgogoro unaochunguzwa na imesitishwa."
+      },
+      "Refunded": {
+        "funder": "Fedha zilizohifadhiwa zimerejeshwa kwenye pochi yako.",
+        "clinic": "Vocha hii ilighairiwa au kurejeshwa kwa mfadhili.",
+        "patient": "Vocha hii ilighairiwa au kurejeshwa."
+      }
+    }
   },
   "localCurrency": {
     "select": "Makadirio kwa sarafu ya ndani",

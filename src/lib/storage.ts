@@ -27,6 +27,9 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_CACHE: 'sci-fx-rates',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -153,6 +156,24 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether the visitor asked for browser reminders before vouchers expire.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Chosen local currency for approximate display of USDC amounts.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Cached daily exchange rates for local-currency estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
 ] as const;
 
 function getStorage(): Storage | null {
@@ -201,6 +222,42 @@ export function setStorageItem(key: StorageKey, value: string): boolean {
  * Removes a key from browser local storage.
  */
 export function removeStorageItem(key: StorageKey): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Raw helpers for keys with a dynamic suffix (for example per-voucher
+ * secrets). Static keys must use the typed helpers above.
+ */
+export function getRawStorageItem(key: string): string | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function setRawStorageItem(key: string, value: string): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeRawStorageItem(key: string): boolean {
   const storage = getStorage();
   if (!storage) return false;
   try {

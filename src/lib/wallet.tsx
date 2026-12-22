@@ -302,9 +302,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const savedWalletId = window.localStorage.getItem(
-          SELECTED_WALLET_ID_KEY,
-        );
+        const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
         if (savedWalletId === PASSKEY_WALLET_ID) {
           clearNetwork();
           return;
@@ -470,13 +468,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const savedWalletId = (() => {
-        try {
-          return window.localStorage.getItem(SELECTED_WALLET_ID_KEY);
-        } catch {
-          return null;
-        }
-      })();
+      const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
 
       if (savedWalletId === PASSKEY_WALLET_ID || address.startsWith('C')) {
         const { signWithPasskey } = await import('./passkey');
