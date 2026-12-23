@@ -198,6 +198,12 @@
       "closeDialog": "Close dialog",
       "moreInformation": "More information"
     },
+    "multiStep": {
+      "progress": "Step {current} of {total}",
+      "back": "Back",
+      "next": "Next",
+      "submit": "Submit"
+    },
     "shareReceipt": {
       "action": "Share receipt",
       "label": "Share the care receipt for voucher #{id}",
@@ -801,5 +807,20 @@
     "title": "Waiting to submit",
     "validUntil": "Valid until {time}",
     "voucher": "Voucher #{id}"
+  },
+  "earningsPage": {
+    "title": "Earnings",
+    "viewHistory": "View payout history",
+    "backToDesk": "← Clinic desk",
+    "notRegistered": "Register this wallet as a clinic to see earnings.",
+    "payoutHistory": "Payout history",
+    "payoutsUnavailable": "Payout history could not be loaded.",
+    "noPayouts": "No payouts yet.",
+    "date": "Date",
+    "service": "Service",
+    "gross": "Gross",
+    "fee": "Fee",
+    "net": "Received",
+    "voucher": "Voucher"
   }
 }

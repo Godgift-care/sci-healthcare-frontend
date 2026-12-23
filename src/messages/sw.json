@@ -198,6 +198,12 @@
       "closeDialog": "Funga kidirisha",
       "moreInformation": "Maelezo zaidi"
     },
+    "multiStep": {
+      "progress": "Hatua {current} kati ya {total}",
+      "back": "Rudi",
+      "next": "Endelea",
+      "submit": "Tuma"
+    },
     "shareReceipt": {
       "action": "Shiriki stakabadhi",
       "label": "Shiriki stakabadhi ya huduma ya vocha #{id}",
@@ -804,5 +810,20 @@
     "title": "Inasubiri kutumwa",
     "validUntil": "Inatumika hadi {time}",
     "voucher": "Vocha #{id}"
+  },
+  "earningsPage": {
+    "title": "Mapato",
+    "viewHistory": "Tazama historia ya malipo",
+    "backToDesk": "← Dawati la kliniki",
+    "notRegistered": "Sajili pochi hii kama kliniki ili kuona mapato.",
+    "payoutHistory": "Historia ya malipo",
+    "payoutsUnavailable": "Historia ya malipo haikuweza kupakiwa.",
+    "noPayouts": "Hakuna malipo bado.",
+    "date": "Tarehe",
+    "service": "Huduma",
+    "gross": "Jumla",
+    "fee": "Ada",
+    "net": "Imepokelewa",
+    "voucher": "Vocha"
   }
 }

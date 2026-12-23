@@ -198,6 +198,12 @@
       "closeDialog": "Fermer la boîte de dialogue",
       "moreInformation": "Plus d'informations"
     },
+    "multiStep": {
+      "progress": "Étape {current} sur {total}",
+      "back": "Retour",
+      "next": "Suivant",
+      "submit": "Envoyer"
+    },
     "shareReceipt": {
       "action": "Partager le reçu",
       "label": "Partager le reçu de soins du bon #{id}",
@@ -807,5 +813,20 @@
     "title": "En attente d'envoi",
     "validUntil": "Valable jusqu'au {time}",
     "voucher": "Bon #{id}"
+  },
+  "earningsPage": {
+    "title": "Revenus",
+    "viewHistory": "Voir l'historique des paiements",
+    "backToDesk": "← Bureau de la clinique",
+    "notRegistered": "Enregistrez ce portefeuille comme clinique pour voir les revenus.",
+    "payoutHistory": "Historique des paiements",
+    "payoutsUnavailable": "L'historique des paiements n'a pas pu être chargé.",
+    "noPayouts": "Aucun paiement pour le moment.",
+    "date": "Date",
+    "service": "Service",
+    "gross": "Brut",
+    "fee": "Frais",
+    "net": "Reçu",
+    "voucher": "Bon"
   }
 }
