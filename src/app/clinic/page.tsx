@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { toBaseUnits } from '@/lib/amounts';
 import { saveScannedPresenceCode } from '@/lib/presence-proof';
@@ -184,17 +185,22 @@ export default function ClinicDeskPage() {
       )}
 
       {d.standing !== null && d.standing !== 'Unregistered' && (
-        <ClinicEarningsSection
-          clinicStats={d.stats}
-          earnings={d.earnings}
-          earningsReady={!d.loadingEarnings && d.earnings !== null}
-          earningsLoading={d.loadingEarnings}
-          statsError={d.statsError}
-          earningsError={d.earningsError}
-          months={d.months}
-          locale={d.locale}
-          t={d.t}
-        />
+        <div className="space-y-3">
+          <ClinicEarningsSection
+            clinicStats={d.stats}
+            earnings={d.earnings}
+            earningsReady={!d.loadingEarnings && d.earnings !== null}
+            earningsLoading={d.loadingEarnings}
+            statsError={d.statsError}
+            earningsError={d.earningsError}
+            months={d.months}
+            locale={d.locale}
+            t={d.t}
+          />
+          <Link href="/clinic/earnings" className="inline-block text-sm underline">
+            {d.t('earningsPage.viewHistory')}
+          </Link>
+        </div>
       )}
 
       {d.standing === 'Unregistered' && (
