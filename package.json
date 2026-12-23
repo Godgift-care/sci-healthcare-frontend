@@ -24,6 +24,8 @@
     "test:visual": "playwright test tests/visual",
     "test:visual:update": "playwright test tests/visual --update-snapshots",
     "test:e2e": "playwright test tests/e2e",
+    "bundle:budget": "node scripts/bundle-budget.mjs",
+    "bundle:budget:update": "node scripts/bundle-budget.mjs --update",
     "test:unit:coverage": "vitest run --coverage",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
