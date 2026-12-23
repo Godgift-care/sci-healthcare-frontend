@@ -196,6 +196,27 @@ export default function AdminPage() {
     }
   }
 
+  async function addAttester(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!address || !attesterAddress.trim()) return;
+    setBusy(true);
+    try {
+      const result = await registry.addAttester(address, attesterAddress.trim(), signTransaction);
+      setAttesterAddress('');
+      await mutateAttesters();
+      toast.success(
+        <>
+          Attester added.{' '}
+          <ExplorerLink href={explorerTx(result.hash)}>View transaction</ExplorerLink>
+        </>,
+      );
+    } catch (err) {
+      toast.error(humaniseError(err, REGISTRY_ERRORS));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function toggleSelection(
     setter: React.Dispatch<React.SetStateAction<Set<string>>>,
     id: string,
@@ -316,27 +337,6 @@ export default function AdminPage() {
     ]);
   }
 
-  async function addAttester(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!address || !attesterAddress.trim()) return;
-    setBusy(true);
-    try {
-      const result = await registry.addAttester(address, attesterAddress.trim(), signTransaction);
-      setAttesterAddress('');
-      await mutateAttesters();
-      toast.success(
-        <>
-          Attester added.{' '}
-          <ExplorerLink href={explorerTx(result.hash)}>View transaction</ExplorerLink>
-        </>,
-      );
-    } catch (err) {
-      toast.error(humaniseError(err, REGISTRY_ERRORS));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (!address) {
     return (
       <div className="space-y-4">
@@ -395,6 +395,15 @@ export default function AdminPage() {
   const visibleAttesters = (attesterPage?.attesters ?? []).filter(
     (attester) => !hiddenAttesters.has(attester.address),
   );
+  const selectedCount = visibleProviders.filter((p) => selectedProviders.has(p.address)).length +
+    visibleVouchers.filter((v) => selectedVouchers.has(v.id)).length +
+    visibleAttesters.filter((a) => selectedAttesters.has(a.address)).length;
+  const allSelectableIds = [
+    ...visibleProviders.map((p) => p.address),
+    ...visibleVouchers.map((v) => v.id),
+    ...visibleAttesters.map((a) => a.address),
+  ];
+  const allSelected = allSelectableIds.length > 0 && selectedCount === allSelectableIds.length;
 
   function selectAll(checked: boolean) {
     toggleSelectAll(
@@ -413,17 +422,6 @@ export default function AdminPage() {
       checked,
     );
   }
-
-  const allSelectableIds = [
-    ...visibleProviders.map((p) => `clinic:${p.address}`),
-    ...visibleVouchers.map((v) => `voucher:${v.id}`),
-    ...visibleAttesters.map((a) => `attester:${a.address}`),
-  ];
-  const allSelected =
-    allSelectableIds.length > 0 &&
-    visibleProviders.every((p) => selectedProviders.has(p.address)) &&
-    visibleVouchers.every((v) => selectedVouchers.has(v.id)) &&
-    visibleAttesters.every((a) => selectedAttesters.has(a.address));
 
   return (
     <div className="space-y-8">

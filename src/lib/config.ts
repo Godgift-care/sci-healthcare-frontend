@@ -27,6 +27,7 @@ export type FeatureFlags = {
   readonly faucet: boolean;
   readonly sep24: boolean;
   readonly testnet: boolean;
+  /** Fixture data and mock wallet for local development (#372). */
   readonly mockMode: boolean;
 };
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Service } from '@sci-healthcare/client';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { formatUsdc } from '@/lib/amounts';
 import { LocalEstimate } from '@/components/LocalEstimate';
 import { Button, Card } from '@/components/ui';
@@ -142,7 +143,7 @@ export function ClinicServiceManagerSection({
             ? t('common.confirming')
             : editingCode !== null
               ? t('clinic.updateService', { code })
-              : t('clinic.addService')}
+              : t('clinic.listService')}
         </Button>
       </Card>
     </>

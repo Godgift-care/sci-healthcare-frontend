@@ -25,19 +25,38 @@
       "dismiss": "Funga arifa"
     },
     "commandPalette": {
-      "title": "Nenda kwa",
-      "search": "Tafuta kliniki, kurasa au namba ya vocha",
-      "results": "Matokeo ya urambazaji",
-      "noResults": "Hakuna mahali panapolingana",
+      "title": "Tafuta",
+      "search": "Tafuta kliniki, huduma na vocha zako",
+      "results": "Matokeo ya utafutaji",
+      "noResults": "Hakuna kinacholingana",
       "resultCount": {
         "one": "{count} tokeo",
         "other": "{count} matokeo"
       },
       "openVoucher": "Fungua vocha #{id}",
-      "openVoucherDescription": "Nenda kwa namba ya vocha",
+      "openVoucherDescription": "Fungua vocha yoyote kwa namba yake",
       "clinicCountry": "Kliniki ya {country}",
+      "groups": {
+        "vouchers": "Vocha zako",
+        "clinics": "Kliniki",
+        "services": "Huduma",
+        "pages": "Kurasa"
+      },
+      "serviceSummary": {
+        "one": "Kuanzia {price} katika kliniki {count}",
+        "other": "Kuanzia {price} katika kliniki {count}"
+      },
+      "more": {
+        "one": "{count} zaidi. Endelea kuandika ili kupunguza.",
+        "other": "{count} zaidi. Endelea kuandika ili kupunguza."
+      },
+      "loading": "Inapakia…",
+      "sourceFailed": "Baadhi ya matokeo hayakuweza kupakiwa, kwa hiyo orodha hii inaweza kuwa haijakamilika.",
+      "connectHint": "Unganisha pochi ili kutafuta vocha zako pia.",
+      "partialVouchers": "Si vocha zako zote zinazotafutwa hapa. Andika namba kamili ya vocha ili kufungua nyingine.",
       "pages": {
         "clinics": "Vinjari kliniki zilizothibitishwa",
+        "services": "Linganisha huduma za afya",
         "howItWorks": "Jifunze kuhusu vocha za huduma",
         "myVouchers": "Tazama vocha zilizofadhiliwa",
         "clinicDesk": "Simamia kliniki",
@@ -252,7 +271,15 @@
     "escrowSolvencyMismatch": "Hesabu za mkataba haziendani na salio lake: {escrow} imeandikwa kama dhamana iliyo wazi lakini mkataba unashikilia {balance}. Usitegemee jumla za kiashiria hadi hili lielewike.",
     "escrowIndexerMismatch": "Mnyororo na kiashiria havikubaliani kuhusu dhamana iliyo wazi: mkataba unasema {chain}, kiashiria kinasema {indexed}."
   },
+  "resilience": {
+    "noScript": "JavaScript imezimwa, kwa hiyo kliniki, vocha na pochi haziwezi kupakiwa. Bado unaweza kusoma Jinsi inavyofanya kazi, Maswali na Faragha. Washa JavaScript ili kutumia mengine.",
+    "bootFailed": "Programu haikuanza, kwa hiyo vitufe kwenye ukurasa huu havitafanya kazi. Angalia muunganisho wako au usasishe kivinjari chako.",
+    "reload": "Pakia ukurasa upya",
+    "chunkTitle": "Ukurasa huu haukumaliza kupakuliwa",
+    "chunkBody": "Muunganisho ulikatika, au programu ilisasishwa ikiwa wazi. Pakia ukurasa upya ili kuendelea."
+  },
   "wallet": {
+    "connectDeclined": "Pochi yako imekataa muunganisho, kwa hiyo hakuna kilichoshirikiwa. Bonyeza Unganisha pochi ili ujaribu tena.",
     "connect": "Unganisha pochi",
     "checking": "Inatafuta pochi…",
     "noWalletTitle": "Hakuna pochi ya Stellar iliyopatikana",
@@ -668,36 +695,56 @@
     "presenceCodePlaceholder": "k.m. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
     "statusExplanation": {
       "Funded": {
-        "funder": "Your voucher is funded. The clinic can claim it when the patient arrives.",
-        "clinic": "A voucher is funded for this clinic. Claim it when the patient arrives.",
-        "patient": "Care for you has been paid for. Tell the clinic when you arrive."
+        "funder": "Malipo yanashikiliwa kwa usalama hadi huduma itolewe.",
+        "clinic": "Fedha zimetengwa. Toa huduma kisha uwasilishe dai ili upokee malipo.",
+        "patient": "Huduma imelipiwa na inasubiri. Onyesha vocha hii kiliniki ili kupata huduma."
       },
       "Claimed": {
-        "funder": "The clinic has claimed the voucher and is waiting for an attester to confirm care.",
-        "clinic": "You have claimed this voucher. An attester will confirm care was delivered.",
-        "patient": "The clinic has noted your visit. An attester will confirm the care."
+        "funder": "Kiliniki imethibitisha kuwa huduma ilitolewa na inasubiri uhakiki.",
+        "clinic": "Dai limewasilishwa. Inasubiri uthibitisho kutoka kwa mhakiki anayeaminika.",
+        "patient": "Huduma imepokelewa kiliniki na inashughulikiwa."
       },
       "Attested": {
-        "funder": "An attester confirmed care was delivered. The dispute window is open.",
-        "clinic": "An attester confirmed care was delivered. Payment settles after the dispute window.",
-        "patient": "An attester confirmed your care. The clinic will be paid after the dispute window."
+        "funder": "Huduma imethibitishwa na mhakiki huru na iko tayari kulipwa.",
+        "clinic": "Huduma imethibitishwa. Fedha sasa zinaweza kutolewa kwa kiliniki.",
+        "patient": "Huduma imethibitishwa na kukamilika."
       },
       "Settled": {
-        "funder": "The care was confirmed and the clinic has been paid.",
-        "clinic": "The voucher has settled and payment has been released to the clinic.",
-        "patient": "Your care is complete and the clinic has been paid."
+        "funder": "Malipo yametolewa kwa kiliniki.",
+        "clinic": "Malipo yametolewa kwenye pochi yako.",
+        "patient": "Huduma imekamilika na malipo yamelipwa."
       },
       "Disputed": {
-        "funder": "You disputed this voucher. An administrator will review it.",
-        "clinic": "This voucher is disputed. An administrator will review it.",
-        "patient": "This voucher is under review by an administrator."
+        "funder": "Mgogoro umefunguliwa na malipo yamesitishwa hadi utatuzi upatikane.",
+        "clinic": "Mgogoro umefunguliwa kwa vocha hii. Malipo yamesitishwa hadi utatuzi.",
+        "patient": "Vocha hii ina mgogoro unaochunguzwa na imesitishwa."
       },
       "Refunded": {
-        "funder": "The voucher was refunded to the funder.",
-        "clinic": "The voucher was refunded to the funder and cannot be claimed.",
-        "patient": "This voucher was refunded. No care payment will be made for it."
+        "funder": "Fedha zilizohifadhiwa zimerejeshwa kwenye pochi yako.",
+        "clinic": "Vocha hii ilighairiwa au kurejeshwa kwa mfadhili.",
+        "patient": "Vocha hii ilighairiwa au kurejeshwa."
       }
-    }
+    },
+    "redirect": {
+      "action": "Tumia katika kliniki nyingine",
+      "choose": "Chagua kliniki",
+      "confirm": "Hamisha vocha",
+      "confirmIntro": "{clinic} atapokea {price} na vocha itabaki na {amount} zilizowekwa. Hakiki kliniki na bei kabla ya kusaini.",
+      "empty": "Hakuna kliniki nyingine inayotoa huduma hii kwa {amount} au chini yake kwa sasa.",
+      "intro": "Kliniki hai tu zinazotoa huduma hii kwa {amount} au chini yake zimeorodheshwa.",
+      "loading": "Inatafuta kliniki…",
+      "moving": "Inahamisha…",
+      "option": "{clinic} · {price}",
+      "success": "Vocha imehamishwa kwenda {clinic}.",
+      "title": "Hamisha vocha #{id}"
+    },
+    "staffNote": "Kumbukumbu ya wafanyakazi",
+    "staffNoteAdd": "Ongeza kumbukumbu",
+    "staffNoteClear": "Futa kumbukumbu",
+    "staffNoteEdit": "Hariri kumbukumbu",
+    "staffNoteNote": "Inabakwa kwa kifaa hiki pekee. Haichagawi wala kuhesabiwa.",
+    "staffNotePlaceholder": "Mgonjwa alia, Jumanne",
+    "staffNoteSave": "Tahakia kumbukumbu"
   },
   "localCurrency": {
     "select": "Makadirio kwa sarafu ya ndani",
@@ -708,17 +755,17 @@
     "help": "Onyesha kiasi cha takriban kwa sarafu ya ndani karibu na USDC. Kiasi kinachotozwa bado ni USDC."
   },
   "my": {
-    "selectAllVisible": "Select all on this page ({count})",
-    "selectVoucher": "Select voucher #{id}",
-    "selectedCount": "{count} selected",
-    "exportSelected": "Download selected CSV",
-    "refundSelected": "Refund selected ({count})",
-    "refundAll": "Refund all ({count})",
-    "refundingCount": "Refunding {current}/{total}…",
-    "refundProgress": "{current} of {total}",
-    "refundingVoucher": "Refunding voucher #{id}…",
-    "refundedSummary": "Refunded {count} voucher(s) successfully:",
-    "refundFailedSummary": "Failed to refund {count} voucher(s):",
+    "exportSelected": "Pakua CSV zilizochaguliwa",
+    "refundAll": "Rejesha zote ({count})",
+    "refundFailedSummary": "Imeshindwa kurejesha vocha {count}:",
+    "refundProgress": "{current} kati ya {total}",
+    "refundSelected": "Rejesha zilizochaguliwa ({count})",
+    "refundedSummary": "Vocha {count} zimerejeshwa kikamilifu:",
+    "refundingCount": "Inarejesha {current}/{total}…",
+    "refundingVoucher": "Inarejesha vocha #{id}…",
+    "selectAllVisible": "Chagua zote kwenye ukurasa huu ({count})",
+    "selectVoucher": "Chagua vocha #{id}",
+    "selectedCount": "{count} zimechaguliwa",
     "recommendations": {
       "title": "Recommended for you",
       "note": "Clinics and services to fund next, based on your past vouchers and the clinic directory.",
@@ -728,5 +775,19 @@
       "reasonHighImpact": "High-impact opportunity",
       "fund": "Fund this care"
     }
+  },
+  "offlineQueue": {
+    "discard": "Ondoa",
+    "expired": "Dai lililosubiri liliisha muda kabla ya kutumwa, kwa hiyo liliondolewa. Hakuna kilichotumwa kwa kliniki; dai vocha tena ikiwa mgonjwa bado yuko dirishani.",
+    "expiredTitle": "Dai lililosubiri limeondolewa",
+    "failed": "Haijatumwa: {error}",
+    "note": "Madai haya yalisainiwa kwenye kifaa hiki na yatatumwa kiotomatiki mtandao unaporejea.",
+    "queuedStatus": "Inasubiri",
+    "queuedToast": "Imehifadhiwa kwenye kifaa hiki. Dai litatumwa mtandao unaporejea.",
+    "submitNow": "Tuma sasa",
+    "submitting": "Inatuma…",
+    "title": "Inasubiri kutumwa",
+    "validUntil": "Inatumika hadi {time}",
+    "voucher": "Vocha #{id}"
   }
 }

@@ -136,7 +136,7 @@ export default function ServicePage({
                       {c.country}
                     </td>
                     <td className="px-4 py-3 mono text-end text-[var(--color-ink)]">
-                      <span className="block">${formatUsdc(c.price, locale)}</span>
+                      ${formatUsdc(c.price, locale)}
                       <LocalEstimate amount={c.price} className="block" />
                     </td>
                     <td className="px-4 py-3 text-end">
