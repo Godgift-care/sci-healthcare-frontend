@@ -429,7 +429,17 @@
     "discard": "Discard",
     "expiredTitle": "Queued claim discarded",
     "expired": "A queued claim expired before it could be submitted, so it was discarded. Nothing was sent to the clinic; claim the voucher again if the patient is still at the desk.",
-    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns."
+    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns.",
+    "failedStatus": "Failed",
+    "submittedStatus": "Submitted",
+    "submittedTitle": "Submitted this session",
+    "sync": {
+      "synced": "All claims submitted",
+      "waiting": "{count} waiting to submit",
+      "syncing": "Submitting…",
+      "offline": "Offline",
+      "attention": "{count} need attention"
+    }
   },
   "components": {
     "connectButton": {
@@ -815,6 +825,19 @@
     "fee": "Owó iṣẹ́",
     "net": "Tí a gbà",
     "voucher": "Fáòṣà"
+  },
+  "receiptView": {
+    "title": "Rísíìtì ìtọ́jú",
+    "voucher": "Vóṣà",
+    "clinic": "Kílíníkì",
+    "service": "Iṣẹ́",
+    "amount": "Iye tí a san",
+    "settled": "Ọjọ́ tí a san án",
+    "print": "Tẹ̀ ẹ́ jáde",
+    "pdf": "Gba PDF",
+    "back": "Padà sí vóṣà",
+    "notSettled": "Vóṣà yìí kò tíì ní rísíìtì. A máa ń fúnni ní rísíìtì nígbà tí a bá san owó kílíníkì.",
+    "view": "Wo rísíìtì"
   },
   "clinicCompare": {
     "title": "Ìfiwéra àwọn ilé ìwòsàn",
