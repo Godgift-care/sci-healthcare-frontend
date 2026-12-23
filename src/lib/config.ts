@@ -27,6 +27,8 @@ export type FeatureFlags = {
   readonly faucet: boolean;
   readonly sep24: boolean;
   readonly testnet: boolean;
+  /** Fixture data and mock wallet for local development (#372). */
+  readonly mockMode: boolean;
 };
 
 export const config = {
@@ -72,8 +74,6 @@ export const config = {
    */
   walletConnectProjectId:
     process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '',
-  /** Local mock development mode (`npm run dev:mock`). */
-  mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   flags: {
     sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
     walletConnect: Boolean(process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim()),
@@ -82,6 +82,7 @@ export const config = {
     faucet: Boolean(process.env.NEXT_PUBLIC_FAUCET_CONTRACT_ID?.trim()),
     sep24: parseSep24Anchors(process.env.NEXT_PUBLIC_SEP24_ANCHORS).length > 0,
     testnet: (process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet') !== 'public',
+    mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   } satisfies FeatureFlags,
 } as const;
 
