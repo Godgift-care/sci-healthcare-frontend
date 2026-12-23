@@ -60,7 +60,9 @@ export function LoadMore({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const load = useRef(onLoadMore);
-  load.current = onLoadMore;
+  useEffect(() => {
+    load.current = onLoadMore;
+  });
 
   useEffect(() => {
     const node = ref.current;
