@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { LocalEstimate } from '@/components/LocalEstimate';
 import { useServices } from '@/lib/hooks';
 import { formatCount, formatUsdc } from '@/lib/amounts';
-import { LocalEstimate } from '@/components/LocalEstimate';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { SkeletonCard } from '@/components/Skeleton';
 import { useLocaleContext } from '@/i18n/LocaleContext';
