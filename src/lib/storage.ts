@@ -27,6 +27,10 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_RATES: 'sci-fx-rates',
+  PRESENCE_SECRET_PREFIX: 'sci-presence-secret:',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -153,6 +157,30 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether the browser should show expiry reminders for funded vouchers.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Selected local currency for showing estimated amounts alongside USDC.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_RATES,
+    purpose: 'Cached exchange rates used for local currency estimates, keyed by UTC date.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PRESENCE_SECRET_PREFIX,
+    purpose: 'Prefix for locally stored voucher presence secrets used to print the patient pass again.',
+    duration: 'Persistent',
+    sensitive: true,
+  },
 ] as const;
 
 function getStorage(): Storage | null {
@@ -201,6 +229,41 @@ export function setStorageItem(key: StorageKey, value: string): boolean {
  * Removes a key from browser local storage.
  */
 export function removeStorageItem(key: StorageKey): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Reads a dynamically named key whose prefix is declared in STORAGE_KEYS. */
+export function getRawStorageItem(key: string): string | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Writes a dynamically named key whose prefix is declared in STORAGE_KEYS. */
+export function setRawStorageItem(key: string, value: string): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes a dynamically named key whose prefix is declared in STORAGE_KEYS. */
+export function removeRawStorageItem(key: string): boolean {
   const storage = getStorage();
   if (!storage) return false;
   try {

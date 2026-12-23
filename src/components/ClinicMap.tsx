@@ -10,6 +10,7 @@ import { prefetchDetail } from '@/lib/detail-prefetch';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { providerLocation, type Provider, type ProviderLocation } from '@/lib/api';
 import { directionsLinks } from '@/lib/maps';
+import { sanitisePlainText } from '@/lib/sanitize';
 
 /**
  * Map of clinics that have published coordinates.
@@ -28,16 +29,6 @@ import { directionsLinks } from '@/lib/maps';
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-
-/** Popups are raw HTML, so anything from the API is escaped first. */
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
 
 type Located = { provider: Provider; location: ProviderLocation };
 
@@ -72,7 +63,11 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
       for (const { provider, location } of located) {
         bounds.extend([location.lat, location.lng]);
         const popup = document.createElement('div');
-        popup.innerHTML = `<strong>${escapeHtml(provider.name)}</strong><br>${escapeHtml(provider.country)}<br>`;
+        const name = document.createElement('strong');
+        name.textContent = sanitisePlainText(provider.name, 120);
+        const country = document.createElement('div');
+        country.textContent = sanitisePlainText(provider.country, 80);
+        popup.append(name, country);
         const link = document.createElement('a');
         link.href = `/clinics/${encodeURIComponent(provider.address)}`;
         link.textContent = 'View clinic';

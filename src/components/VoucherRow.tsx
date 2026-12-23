@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { DetailLink } from '@/components/DetailLink';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import useSWR from 'swr';
 
 import { api, type Voucher } from '@/lib/api';
 import { formatDate, formatUsdc, timeUntil, timeSince, toAmountInput } from '@/lib/amounts';

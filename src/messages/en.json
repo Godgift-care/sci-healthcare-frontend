@@ -601,7 +601,39 @@
     "presenceCode": "Patient presence code",
     "presenceCodeNote": "This voucher needs the code the patient brought. It never leaves this device.",
     "presenceRequired": "Enter the code the patient brought before claiming.",
-    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "statusExplanation": {
+      "Funded": {
+        "funder": "You paid for this voucher. The clinic can claim it while it is valid.",
+        "clinic": "This voucher is funded and waiting for the patient to visit.",
+        "patient": "This voucher is paid for and ready to use at the clinic."
+      },
+      "Claimed": {
+        "funder": "The clinic has seen the patient and is waiting for an attestation.",
+        "clinic": "You claimed this voucher and are waiting for care confirmation.",
+        "patient": "The clinic has seen you. An attester will confirm the care."
+      },
+      "Attested": {
+        "funder": "An attester confirmed the care. You can still dispute while the window is open.",
+        "clinic": "The care is confirmed. The voucher can settle after the dispute window.",
+        "patient": "The care is confirmed. The clinic will be paid after the dispute window."
+      },
+      "Settled": {
+        "funder": "The voucher is complete and the clinic has been paid.",
+        "clinic": "The voucher settled and the payment has been released to your clinic.",
+        "patient": "The visit is complete and the clinic has been paid."
+      },
+      "Disputed": {
+        "funder": "You disputed this voucher. An administrator will review the evidence.",
+        "clinic": "The funder disputed this voucher. An administrator will review the case.",
+        "patient": "This voucher is under review. An administrator will decide the outcome."
+      },
+      "Refunded": {
+        "funder": "The voucher was refunded and the full amount returned to you.",
+        "clinic": "This voucher was refunded to the funder. No payment was released.",
+        "patient": "This voucher was refunded to its funder and cannot be used."
+      }
+    }
   },
   "sponsor": {
     "title": "Matching sponsors",

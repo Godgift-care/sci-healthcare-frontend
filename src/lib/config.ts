@@ -31,6 +31,8 @@ export type FeatureFlags = {
 
 export const config = {
   sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
+  /** When true, the app runs with fixture data and no indexer or wallet. */
+  mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080',
   network: process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet',
   rpcUrl:

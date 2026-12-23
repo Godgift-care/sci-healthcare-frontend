@@ -2,16 +2,22 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import useSWR from 'swr';
 
 import { useToast } from '@/components/Toast';
 import { Alert, Button, Card, Empty, ExplorerLink, Modal } from '@/components/ui';
-import { api, type Attester, type Provider, type Voucher } from '@/lib/api';
+import { type Attester, type Provider, type Voucher } from '@/lib/api';
 import { formatCurrency, toAmountInput } from '@/lib/amounts';
 import { explorerTx } from '@/lib/config';
 import { disputeReasonLabel } from '@/lib/disputes';
 import { humaniseError, REGISTRY_ERRORS, VOUCHER_ERRORS } from '@/lib/errors';
-import { invalidateProvider, invalidateVouchers, useAdminAccess } from '@/lib/hooks';
+import {
+  invalidateProvider,
+  invalidateVouchers,
+  useAdminAccess,
+  useAdminAttesters,
+  useAdminDisputedVouchers,
+  useAdminPendingProviders,
+} from '@/lib/hooks';
 import { registry, voucher as voucherContract, type ProviderStanding } from '@/lib/protocol';
 import { parseSplitAmount, splitBreakdown } from '@/lib/split';
 import { useWallet } from '@/lib/wallet';
@@ -55,21 +61,24 @@ export default function AdminPage() {
     if (address && !checkingAdmin && !isAdmin) router.replace('/');
   }, [address, checkingAdmin, isAdmin, router]);
 
-  const providersKey = isAdmin ? ['admin-pending-providers', offsets.providers] : null;
-  const vouchersKey = isAdmin ? ['admin-disputed-vouchers', offsets.vouchers] : null;
-  const attestersKey = isAdmin ? ['admin-attesters', offsets.attesters] : null;
-  const { data: providerPage, error: providerError, mutate: mutateProviders } = useSWR(
-    providersKey,
-    () => api.providers({ status: 'Pending', limit: PAGE_SIZE, offset: offsets.providers }),
-  );
-  const { data: voucherPage, error: voucherError, mutate: mutateVouchers } = useSWR(
-    vouchersKey,
-    () => api.vouchers({ status: 'Disputed', limit: PAGE_SIZE, offset: offsets.vouchers }),
-  );
-  const { data: attesterPage, error: attesterError, mutate: mutateAttesters } = useSWR(
-    attestersKey,
-    () => api.attesters({ all: true, limit: PAGE_SIZE, offset: offsets.attesters }),
-  );
+  const {
+    providers: providerList,
+    total: providerTotal,
+    error: providerError,
+    mutate: mutateProviders,
+  } = useAdminPendingProviders(offsets.providers, PAGE_SIZE, isAdmin);
+  const {
+    vouchers: voucherList,
+    total: voucherTotal,
+    error: voucherError,
+    mutate: mutateVouchers,
+  } = useAdminDisputedVouchers(offsets.vouchers, PAGE_SIZE, isAdmin);
+  const {
+    attesters: attesterList,
+    total: attesterTotal,
+    error: attesterError,
+    mutate: mutateAttesters,
+  } = useAdminAttesters(offsets.attesters, PAGE_SIZE, isAdmin);
 
   function openResolution(voucher: Voucher, refundFunder: boolean) {
     setAction({ kind: 'resolve', voucher, refundFunder });
@@ -273,13 +282,13 @@ export default function AdminPage() {
       <section aria-labelledby="providers-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="providers-heading" className="text-lg font-semibold">Pending clinics</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{providerPage?.total ?? 0} awaiting review</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{providerTotal} awaiting review</span>
         </div>
-        {!providerPage?.providers.length ? (
+        {providerList.length === 0 ? (
           <Empty>{providerError ? 'Clinic applications could not be loaded.' : 'No clinics are awaiting review.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {providerPage.providers.map((provider) => (
+            {providerList.map((provider) => (
               <div key={provider.address} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="font-medium">{provider.name}</h3>
@@ -296,7 +305,7 @@ export default function AdminPage() {
         )}
         <Pagination
           offset={offsets.providers}
-          total={providerPage?.total ?? 0}
+          total={providerTotal}
           onChange={(offset) => setOffsets((value) => ({ ...value, providers: offset }))}
         />
       </section>
@@ -304,13 +313,13 @@ export default function AdminPage() {
       <section aria-labelledby="disputes-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="disputes-heading" className="text-lg font-semibold">Disputed vouchers</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{voucherPage?.total ?? 0} open disputes</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{voucherTotal} open disputes</span>
         </div>
-        {!voucherPage?.vouchers.length ? (
+        {voucherList.length === 0 ? (
           <Empty>{voucherError ? 'Disputed vouchers could not be loaded.' : 'No vouchers are currently disputed.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {voucherPage.vouchers.map((voucher) => (
+            {voucherList.map((voucher) => (
               <div key={voucher.id} className="space-y-3 py-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Voucher</p><p className="font-medium">#{voucher.id}</p></div>
@@ -337,7 +346,7 @@ export default function AdminPage() {
         )}
         <Pagination
           offset={offsets.vouchers}
-          total={voucherPage?.total ?? 0}
+          total={voucherTotal}
           onChange={(offset) => setOffsets((value) => ({ ...value, vouchers: offset }))}
         />
       </section>
@@ -345,7 +354,7 @@ export default function AdminPage() {
       <section aria-labelledby="attesters-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="attesters-heading" className="text-lg font-semibold">Attesters</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{attesterPage?.total ?? 0} records</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{attesterTotal} records</span>
         </div>
         <Card className="p-4">
           <form onSubmit={(event) => void addAttester(event)} className="flex flex-col gap-2 sm:flex-row">
@@ -361,11 +370,11 @@ export default function AdminPage() {
             <Button type="submit" disabled={busy || !attesterAddress.trim()}>Add attester</Button>
           </form>
         </Card>
-        {!attesterPage?.attesters.length ? (
+        {attesterList.length === 0 ? (
           <Empty>{attesterError ? 'Attesters could not be loaded.' : 'No attesters are registered.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {attesterPage.attesters.map((attester) => (
+            {attesterList.map((attester) => (
               <div key={attester.address} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="font-medium">{attester.name || attester.organisation || 'Attester'}</p>
@@ -381,7 +390,7 @@ export default function AdminPage() {
         )}
         <Pagination
           offset={offsets.attesters}
-          total={attesterPage?.total ?? 0}
+          total={attesterTotal}
           onChange={(offset) => setOffsets((value) => ({ ...value, attesters: offset }))}
         />
       </section>

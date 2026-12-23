@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { sanitisePlainText } from './sanitize';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
 
 export const STAFF_NOTES_STORAGE_KEY = STORAGE_KEYS.STAFF_NOTES;
@@ -48,18 +49,14 @@ function readNotes(): StaffNotes {
 
 function writeNotes(notes: StaffNotes): boolean {
   if (typeof window === 'undefined') return false;
-  try {
-    cachedNotes = { ...notes };
-    window.localStorage.setItem(
-      STAFF_NOTES_STORAGE_KEY,
-      JSON.stringify(cachedNotes),
-    );
-    window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
-    return true;
-  } catch {
-    // Storage may be unavailable in private browsing or by user policy.
-    return false;
-  }
+  cachedNotes = { ...notes };
+  const saved = setStorageItem(
+    STAFF_NOTES_STORAGE_KEY,
+    JSON.stringify(cachedNotes),
+  );
+  if (!saved) return false;
+  window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
+  return true;
 }
 
 /** All staff notes on this device, keyed by voucher id. */
@@ -75,7 +72,7 @@ export function getStaffNote(voucherId: string): string {
 
 /** Stores the staff note for one voucher on this device; empty clears it. */
 export function saveStaffNote(voucherId: string, note: string): boolean {
-  const clean = note.trim().slice(0, STAFF_NOTE_MAX_LENGTH);
+  const clean = sanitisePlainText(note, STAFF_NOTE_MAX_LENGTH);
   const notes = getStaffNotes();
   if (clean) notes[voucherId] = clean;
   else delete notes[voucherId];

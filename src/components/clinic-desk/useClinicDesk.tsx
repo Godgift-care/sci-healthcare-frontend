@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import useSWR from 'swr';
 
 import { formatUsdc, toAmountInput } from '@/lib/amounts';
 import { monthlyEarnings, summariseDailyEarnings, summariseEarnings } from '@/lib/clinic-earnings';
@@ -17,11 +16,12 @@ import {
   useLiveUpdates,
   useProvider,
   useProviderReceipts,
+  useProviderStanding,
   useProviderStats,
   useProviderVouchers,
   useVouchers,
 } from '@/lib/hooks';
-import { registry, voucher as protocol, type ProviderStanding } from '@/lib/protocol';
+import { voucher as protocol, type ProviderStanding } from '@/lib/protocol';
 import {
   VOUCHER_STATUSES,
   filterVouchers,
@@ -76,16 +76,8 @@ export function useClinicDesk() {
     failed: { id: string; error: string }[];
   } | null>(null);
 
-  const { data: chainStanding, mutate: mutateStatus } = useSWR(
-    address ? ['provider-standing', address] : null,
-    async () => {
-      try {
-        return (await registry.providerStatus(address!)) ?? ('Unregistered' as const);
-      } catch {
-        return 'Unregistered' as const;
-      }
-    },
-  );
+  const { standing: chainStanding, mutate: mutateStatus } =
+    useProviderStanding(address);
 
   const { provider, mutate: refreshProvider } = useProvider(address);
   const {

@@ -99,6 +99,7 @@ export const FAUCET_ERRORS: Record<number, string> = {
 export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
   en: VOUCHER_ERRORS,
   fr: {
+    ...VOUCHER_ERRORS,
     1: 'Ce contrat a déjà été configuré.',
     2: "Ce contrat n'a pas encore été configuré.",
     3: "Vous n'êtes pas autorisé à faire cela.",
@@ -123,6 +124,7 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
     30: 'Ce bon n’a pas été financé avec un code de présence.',
   },
   sw: {
+    ...VOUCHER_ERRORS,
     1: 'Mkataba huu tayari umewekwa.',
     2: 'Mkataba huu bado haujawekwa.',
     3: 'Huna mamlaka ya kufanya hivyo.',
@@ -170,6 +172,7 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
 export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
   en: REGISTRY_ERRORS,
   fr: {
+    ...REGISTRY_ERRORS,
     1: 'Ce registre a déjà été configuré.',
     2: "Ce registre n'a pas encore été configuré.",
     3: "Vous n'êtes pas autorisé à faire cela.",
@@ -186,6 +189,7 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
     14: 'Ce changement de statut n’est pas autorisé.',
   },
   sw: {
+    ...REGISTRY_ERRORS,
     1: 'Rejesta hii tayari imewekwa.',
     2: 'Rejesta hii bado haijawekwa.',
     3: 'Huna mamlaka ya kufanya hivyo.',
@@ -206,6 +210,7 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
 export const SPONSOR_ERRORS_I18N: Record<string, Record<number, string>> = {
   en: SPONSOR_ERRORS,
   fr: {
+    ...SPONSOR_ERRORS,
     3: "Vous n'êtes pas autorisé à faire cela.",
     4: 'Le montant doit être supérieur à zéro.',
     5: 'Ces règles sont hors de ce que le guichet accepte.',
@@ -220,6 +225,7 @@ export const SPONSOR_ERRORS_I18N: Record<string, Record<number, string>> = {
     20: 'Le guichet des sponsors est en pause.',
   },
   sw: {
+    ...SPONSOR_ERRORS,
     3: 'Huna mamlaka ya kufanya hivyo.',
     4: 'Kiasi lazima kiwe zaidi ya sifuri.',
     5: 'Sheria hizi ziko nje ya kile dawati linakubali.',
@@ -251,6 +257,7 @@ export const SPONSOR_ERRORS_I18N: Record<string, Record<number, string>> = {
 export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
   en: FAUCET_ERRORS,
   fr: {
+    ...FAUCET_ERRORS,
     1: 'Ce robinet a déjà été configuré.',
     2: "Le robinet USDC de test n'est pas configuré sur ce réseau.",
     3: "Vous n'êtes pas autorisé à faire cela.",
@@ -258,6 +265,7 @@ export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
     5: "Vous avez déjà reçu des USDC de test aujourd'hui. Réessayez plus tard.",
   },
   sw: {
+    ...FAUCET_ERRORS,
     1: 'Bomba hili tayari limewekwa.',
     2: 'Bomba la majaribio la USDC halijawekwa kwenye mtandao huu.',
     3: 'Huna mamlaka ya kufanya hivyo.',
