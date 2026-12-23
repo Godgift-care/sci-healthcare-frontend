@@ -8,6 +8,7 @@ import useSWR from 'swr';
 
 import { ApiError } from '@/lib/api';
 import { formatCurrency, formatDate, formatUsdc, shortAddress } from '@/lib/amounts';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { config, explorerContract, explorerTx } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import { type VoucherAction } from '@/lib/voucher-actions';
@@ -374,6 +375,7 @@ export default function VoucherPage({
           <div className="mono text-2xl font-semibold">
             ${formatUsdc(v.amount, locale)}
           </div>
+          <LocalEstimate amount={v.amount} className="block" />
           <div className="text-xs text-[var(--color-ink-soft)]">
             {t('common.usdc')}
           </div>
@@ -449,6 +451,7 @@ export default function VoucherPage({
           {v.status === 'Settled' && v.settledNet && (
             <Field label={t('voucher.clinicReceived')}>
               <span className="mono">${formatUsdc(v.settledNet, locale)}</span>
+              <LocalEstimate amount={v.settledNet} className="ms-1" />
               {v.settledFee && (
                 <span className="text-xs text-[var(--color-ink-soft)]">
                   {' '}

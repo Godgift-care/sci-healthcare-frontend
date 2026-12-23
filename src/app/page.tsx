@@ -7,6 +7,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { providerLocation, type Provider } from '@/lib/api';
 import { formatUsdc } from '@/lib/amounts';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import {
   clinicCountries,
   filterClinics,
@@ -481,7 +482,10 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
               <span className="min-w-0 break-words text-[var(--color-ink-soft)]">
                 {s.label}
               </span>
-              <span className="mono shrink-0">${formatUsdc(s.price)}</span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="mono">${formatUsdc(s.price)}</span>
+                <LocalEstimate amount={s.price} />
+              </span>
             </li>
           ))}
           {p.services.length === 0 && (

@@ -35,6 +35,7 @@ import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
 import { RecentVouchers } from '@/components/RecentVouchers';
+import { VoucherRecommendations } from '@/components/VoucherRecommendations';
 import { TestUsdc } from '@/components/TestUsdc';
 import { PatientCareHistory } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
@@ -550,6 +551,7 @@ export default function MyPage() {
     <div className="space-y-8">
       <TestUsdc />
       <RecentVouchers />
+      <VoucherRecommendations providers={providers} vouchers={walletFunded} />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

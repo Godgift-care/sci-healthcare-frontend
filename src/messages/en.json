@@ -601,7 +601,39 @@
     "presenceCode": "Patient presence code",
     "presenceCodeNote": "This voucher needs the code the patient brought. It never leaves this device.",
     "presenceRequired": "Enter the code the patient brought before claiming.",
-    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+    "statusExplanation": {
+      "Funded": {
+        "funder": "Your voucher is funded. The clinic can claim it when the patient arrives.",
+        "clinic": "A voucher is funded for this clinic. Claim it when the patient arrives.",
+        "patient": "Care for you has been paid for. Tell the clinic when you arrive."
+      },
+      "Claimed": {
+        "funder": "The clinic has claimed the voucher and is waiting for an attester to confirm care.",
+        "clinic": "You have claimed this voucher. An attester will confirm care was delivered.",
+        "patient": "The clinic has noted your visit. An attester will confirm the care."
+      },
+      "Attested": {
+        "funder": "An attester confirmed care was delivered. The dispute window is open.",
+        "clinic": "An attester confirmed care was delivered. Payment settles after the dispute window.",
+        "patient": "An attester confirmed your care. The clinic will be paid after the dispute window."
+      },
+      "Settled": {
+        "funder": "The care was confirmed and the clinic has been paid.",
+        "clinic": "The voucher has settled and payment has been released to the clinic.",
+        "patient": "Your care is complete and the clinic has been paid."
+      },
+      "Disputed": {
+        "funder": "You disputed this voucher. An administrator will review it.",
+        "clinic": "This voucher is disputed. An administrator will review it.",
+        "patient": "This voucher is under review by an administrator."
+      },
+      "Refunded": {
+        "funder": "The voucher was refunded to the funder.",
+        "clinic": "The voucher was refunded to the funder and cannot be claimed.",
+        "patient": "This voucher was refunded. No care payment will be made for it."
+      }
+    }
   },
   "sponsor": {
     "title": "Matching sponsors",
@@ -671,5 +703,27 @@
     "estimateRange": "≈ {min}–{max} est.",
     "tooltip": "Estimate at the exchange rate of {date}. You pay and the clinic receives the USDC amount.",
     "help": "Show an approximate local-currency amount next to USDC. USDC is still the amount charged."
+  },
+  "my": {
+    "selectAllVisible": "Select all on this page ({count})",
+    "selectVoucher": "Select voucher #{id}",
+    "selectedCount": "{count} selected",
+    "exportSelected": "Download selected CSV",
+    "refundSelected": "Refund selected ({count})",
+    "refundAll": "Refund all ({count})",
+    "refundingCount": "Refunding {current}/{total}…",
+    "refundProgress": "{current} of {total}",
+    "refundingVoucher": "Refunding voucher #{id}…",
+    "refundedSummary": "Refunded {count} voucher(s) successfully:",
+    "refundFailedSummary": "Failed to refund {count} voucher(s):",
+    "recommendations": {
+      "title": "Recommended for you",
+      "note": "Clinics and services to fund next, based on your past vouchers and the clinic directory.",
+      "reasonPastClinic": "You funded this clinic before",
+      "reasonPastService": "You funded this service before",
+      "reasonRegion": "In a country you have funded",
+      "reasonHighImpact": "High-impact opportunity",
+      "fund": "Fund this care"
+    }
   }
 }

@@ -27,6 +27,10 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_RATES: 'sci-fx-rates',
+  PRESENCE_SECRET_PREFIX: 'sci-presence-secret:',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -152,6 +156,30 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose: 'Local clinic staff annotations and triage notes per voucher.',
     duration: 'Persistent',
     sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether the visitor enabled browser expiry reminders for vouchers.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Preferred display currency for converted local-currency estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_RATES,
+    purpose: 'Cached daily exchange rates used to show local-currency estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PRESENCE_SECRET_PREFIX,
+    purpose: 'Per-voucher presence-pass secrets stored locally for printing.',
+    duration: 'Persistent',
+    sensitive: true,
   },
 ] as const;
 

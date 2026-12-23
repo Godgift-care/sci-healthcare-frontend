@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useServices } from '@/lib/hooks';
 import { formatCount, formatUsdc } from '@/lib/amounts';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { SkeletonCard } from '@/components/Skeleton';
 import { useLocaleContext } from '@/i18n/LocaleContext';
@@ -175,6 +176,7 @@ function ServiceCard({
           <span className="shrink-0 mono text-sm font-medium">
             ${formatUsdc(s.minPrice, locale)}
           </span>
+            <LocalEstimate amount={s.minPrice} />
         </div>
 
         <div className="mt-4 border-t border-[var(--color-line)] pt-3">
@@ -182,7 +184,8 @@ function ServiceCard({
             {t('services.priceRange')}{' '}
             <span className="text-[var(--color-ink)]">
               ${formatUsdc(s.minPrice, locale)} – ${formatUsdc(s.maxPrice, locale)}
-            </span>
+            </span>{' '}
+            <LocalEstimate amount={s.minPrice} max={s.maxPrice} />
           </p>
         </div>
 
