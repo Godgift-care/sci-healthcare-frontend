@@ -15,6 +15,10 @@ import { Button } from './ui';
  * The error is reported through Sentry, which is a no-op unless error
  * reporting is configured, and passes the same `beforeSend` scrubber as
  * every other report (see ErrorReporter).
+ *
+ * A widget whose code could not be downloaded offers a reload instead of
+ * "Try again" (#511): React keeps the failed import, so rendering it again
+ * fails the same way without asking the network.
  */
 export class WidgetBoundary extends Component<
   {
@@ -22,12 +26,12 @@ export class WidgetBoundary extends Component<
     label: string;
     children: ReactNode;
   },
-  { failed: boolean }
+  { failed: boolean; notDownloaded: boolean }
 > {
-  override state = { failed: false };
+  override state = { failed: false, notDownloaded: false };
 
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, notDownloaded: isChunkLoadError(error) };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
@@ -39,13 +43,15 @@ export class WidgetBoundary extends Component<
 
   override render(): ReactNode {
     if (!this.state.failed) return this.props.children;
+    const { notDownloaded } = this.state;
     return (
       <div
         role="alert"
         className="rounded-xl border border-dashed border-[var(--color-line)] px-6 py-8 text-center text-sm text-[var(--color-ink-soft)]"
       >
         <p>
-          {this.props.label} could not be shown. The rest of the page still
+          {this.props.label} could not be{' '}
+          {notDownloaded ? 'downloaded' : 'shown'}. The rest of the page still
           works.
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-4">

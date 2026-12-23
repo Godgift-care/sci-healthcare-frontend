@@ -7,6 +7,8 @@ import { ErrorReportLink } from '@/components/ErrorReportLink';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { Button, Card } from '@/components/ui';
 
+import { isChunkLoadError } from '@/lib/chunk-error';
+
 import './globals.css';
 
 /**

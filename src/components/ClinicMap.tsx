@@ -48,6 +48,7 @@ export function ClinicMap({
   className?: string;
 }) {
   const router = useRouter();
+  const { t } = useLocaleContext();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const leafletRef = useRef<typeof import('leaflet') | null>(null);
@@ -176,6 +177,16 @@ export function ClinicMap({
           router.push(link.getAttribute('href')!);
         });
         popup.append(link);
+        const directions = directionsLinks(location, provider.name);
+        if (directions) {
+          popup.append(document.createElement('br'));
+          const mapLink = document.createElement('a');
+          mapLink.href = directions.web;
+          mapLink.target = '_blank';
+          mapLink.rel = 'noreferrer';
+          mapLink.textContent = t('clinic.openInOpenStreetMap');
+          popup.append(mapLink);
+        }
         L.circleMarker([location.lat, location.lng], {
           radius: 8,
           color: '#0f766e',
