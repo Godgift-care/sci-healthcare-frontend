@@ -58,7 +58,7 @@ export default function AdminPage() {
   const [selectedAttesters, setSelectedAttesters] = useState<Set<string>>(new Set());
   const [hiddenProviders, setHiddenProviders] = useState<Set<string>>(new Set());
   const [hiddenVouchers, setHiddenVouchers] = useState<Set<string>>(new Set());
-  const [hiddenAttesters, setHiddenAttesters] = useState<Set<string>>(new Set());
+  const [hiddenAttesters] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     if (address && !checkingAdmin && !isAdmin) router.replace('/');
