@@ -839,6 +839,10 @@
     "notSettled": "Vóṣà yìí kò tíì ní rísíìtì. A máa ń fúnni ní rísíìtì nígbà tí a bá san owó kílíníkì.",
     "view": "Wo rísíìtì"
   },
+  "breadcrumbs": {
+    "label": "Ọ̀nà ojú-ewé",
+    "home": "Ilé"
+  },
   "clinicCompare": {
     "title": "Ìfiwéra àwọn ilé ìwòsàn",
     "pin": "Lẹ̀ mọ́ fún ìfiwéra",

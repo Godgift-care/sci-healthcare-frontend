@@ -752,6 +752,10 @@
     "net": "An karɓa",
     "voucher": "Takardar shaida"
   },
+  "breadcrumbs": {
+    "label": "Hanyar shafuka",
+    "home": "Gida"
+  },
   "clinicCompare": {
     "title": "Kwatanta asibitoci",
     "pin": "Maƙala don kwatantawa",

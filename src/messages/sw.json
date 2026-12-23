@@ -848,5 +848,9 @@
     "fee": "Ada",
     "net": "Imepokelewa",
     "voucher": "Vocha"
+  },
+  "breadcrumbs": {
+    "label": "Njia ya kurasa",
+    "home": "Mwanzo"
   }
 }
