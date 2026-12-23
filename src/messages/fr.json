@@ -843,6 +843,10 @@
     "net": "Reçu",
     "voucher": "Bon"
   },
+  "breadcrumbs": {
+    "label": "Fil d'Ariane",
+    "home": "Accueil"
+  },
   "analytics": {
     "title": "Clinic analytics",
     "note": "Patient flow, peak hours, service times and bottlenecks from this clinic's vouchers.",

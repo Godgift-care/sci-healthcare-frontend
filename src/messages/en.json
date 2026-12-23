@@ -837,6 +837,10 @@
     "net": "Received",
     "voucher": "Voucher"
   },
+  "breadcrumbs": {
+    "label": "Breadcrumb",
+    "home": "Home"
+  },
   "analytics": {
     "title": "Clinic analytics",
     "note": "Patient flow, peak hours, service times and bottlenecks from this clinic's vouchers.",

@@ -840,6 +840,10 @@
     "net": "Imepokelewa",
     "voucher": "Vocha"
   },
+  "breadcrumbs": {
+    "label": "Njia ya kurasa",
+    "home": "Mwanzo"
+  },
   "analytics": {
     "title": "Clinic analytics",
     "note": "Patient flow, peak hours, service times and bottlenecks from this clinic's vouchers.",

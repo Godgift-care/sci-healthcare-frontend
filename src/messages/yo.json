@@ -842,6 +842,10 @@
     "notSettled": "Vóṣà yìí kò tíì ní rísíìtì. A máa ń fúnni ní rísíìtì nígbà tí a bá san owó kílíníkì.",
     "view": "Wo rísíìtì"
   },
+  "breadcrumbs": {
+    "label": "Ọ̀nà ojú-ewé",
+    "home": "Ilé"
+  },
   "analytics": {
     "title": "Clinic analytics",
     "note": "Patient flow, peak hours, service times and bottlenecks from this clinic's vouchers.",
