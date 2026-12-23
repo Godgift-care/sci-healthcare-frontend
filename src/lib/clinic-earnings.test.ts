@@ -296,7 +296,7 @@ describe('payoutHistory', () => {
 
     expect(rows.map((row) => row.voucherId)).toEqual(['2', '1']);
     expect(rows[1]).toMatchObject({ gross: '30000000', fee: '600000', net: '29400000' });
-    expect(rows[0].serviceLabel).toBe('Eye test');
+    expect(rows[0]?.serviceLabel).toBe('Eye test');
   });
 
   it('reports gross as received when the voucher is not loaded, and lists a voucher once', () => {
