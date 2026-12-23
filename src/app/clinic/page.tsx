@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { toBaseUnits } from '@/lib/amounts';
 import { registry } from '@/lib/protocol';
 import { Button, Empty } from '@/components/ui';
@@ -9,6 +11,8 @@ import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
 import {
+  ClinicAnalyticsSection,
+  ClinicDocumentsSection,
   ClinicEarningsSection,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
@@ -17,8 +21,17 @@ import {
   useClinicDesk,
 } from '@/components/clinic-desk';
 
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
@@ -69,6 +82,39 @@ export default function ClinicDeskPage() {
         }}
       />
 
+      <div role="group" aria-label={d.t('clinic.tabs.label')} className="flex flex-wrap gap-2">
+        {CLINIC_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`inline-flex max-sm:min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+              tab === item.id
+                ? 'border-transparent bg-[var(--color-brand)] text-[var(--color-brand-text)]'
+                : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            {d.t(item.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'analytics' && (
+        <ClinicAnalyticsSection
+          vouchers={d.earningsVouchers}
+          receipts={d.earningsReceipts}
+          now={d.now}
+          t={d.t}
+        />
+      )}
+
+      {tab === 'documents' && (
+        <ClinicDocumentsSection clinicAddress={d.address} t={d.t} />
+      )}
+
+      {tab === 'desk' && (
+        <>
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}
@@ -172,6 +218,8 @@ export default function ClinicDeskPage() {
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }

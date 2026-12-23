@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 
+import { AdminProtocolParametersSection } from '@/components/admin/AdminProtocolParametersSection';
 import { useToast } from '@/components/Toast';
 import { Alert, Button, Card, Empty, ExplorerLink, Modal } from '@/components/ui';
 import { api, type Attester, type Provider, type Voucher } from '@/lib/api';
@@ -385,6 +386,8 @@ export default function AdminPage() {
           onChange={(offset) => setOffsets((value) => ({ ...value, attesters: offset }))}
         />
       </section>
+
+      <AdminProtocolParametersSection t={t} />
 
       <Modal
         open={!!action}

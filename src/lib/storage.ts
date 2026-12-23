@@ -27,6 +27,12 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_CACHE: 'sci-fx-rates',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  CLINIC_DOCUMENTS: 'sci:clinic-documents',
+  BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
+  PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -153,6 +159,42 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Chosen local currency for approximate display estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Cached exchange rates for local-currency display estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Preference flag for local expiry reminder notifications.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_DOCUMENTS,
+    purpose: 'Local metadata for clinic verification documents and licences.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.BENEFICIARY_FEEDBACK,
+    purpose: 'Post-redemption beneficiary feedback ratings and comments.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PROTOCOL_PARAMETERS,
+    purpose: 'Locally saved protocol parameter drafts for admin review.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
 ] as const;
 
 function getStorage(): Storage | null {
@@ -223,6 +265,31 @@ export function clearAppStorage(): void {
     }
   } catch {
     // Ignore restricted access
+  }
+}
+
+/**
+ * Raw-key helpers for keys that include a dynamic suffix (e.g. per-voucher
+ * secrets). Prefer the typed helpers above for fixed keys.
+ */
+export function getRawStorageItem(key: string): string | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function setRawStorageItem(key: string, value: string): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
   }
 }
 

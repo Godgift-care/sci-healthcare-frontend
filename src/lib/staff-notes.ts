@@ -50,7 +50,7 @@ function writeNotes(notes: StaffNotes): boolean {
   if (typeof window === 'undefined') return false;
   try {
     cachedNotes = { ...notes };
-    window.localStorage.setItem(
+    setStorageItem(
       STAFF_NOTES_STORAGE_KEY,
       JSON.stringify(cachedNotes),
     );

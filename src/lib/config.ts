@@ -72,6 +72,8 @@ export const config = {
    */
   walletConnectProjectId:
     process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '',
+  /** Local mock development mode (`npm run dev:mock`). */
+  mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   flags: {
     sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
     walletConnect: Boolean(process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim()),

@@ -6,7 +6,14 @@ import type { Voucher } from '@/lib/api';
 import { expiryRemindersFor } from '@/lib/expiry-reminders';
 import { Button } from '@/components/ui';
 
-const PREFERENCE_KEY = 'expiry-reminders-enabled';
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+  STORAGE_KEYS,
+} from '@/lib/storage';
+
+const PREFERENCE_KEY = STORAGE_KEYS.EXPIRY_REMINDERS;
 const PREFERENCE_EVENT = 'expiry-reminders-preference';
 const SYNC_TAG = 'expiry-reminders';
 const MAX_TIMEOUT_MS = 2_147_000_000;
@@ -21,12 +28,12 @@ function subscribePreference(onChange: () => void) {
 }
 
 function getPreference() {
-  return window.localStorage.getItem(PREFERENCE_KEY) === 'true';
+  return getStorageItem(PREFERENCE_KEY) === 'true';
 }
 
 function savePreference(enabled: boolean) {
-  if (enabled) window.localStorage.setItem(PREFERENCE_KEY, 'true');
-  else window.localStorage.removeItem(PREFERENCE_KEY);
+  if (enabled) setStorageItem(PREFERENCE_KEY, 'true');
+  else removeStorageItem(PREFERENCE_KEY);
   window.dispatchEvent(new Event(PREFERENCE_EVENT));
 }
 
