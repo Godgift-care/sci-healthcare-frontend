@@ -18,7 +18,7 @@ export function encodeBase32(bytes: Uint8Array): string {
   return output;
 }
 
-function decodeBase32(secret: string): Uint8Array {
+function decodeBase32(secret: string): Uint8Array<ArrayBuffer> {
   const clean = secret.toUpperCase().replace(/[\s=-]/g, '');
   let bits = 0;
   let value = 0;
