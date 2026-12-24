@@ -27,7 +27,7 @@ export default function FaqPage() {
 
       <FaqAccordion />
 
-      <footer className="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-6 text-center space-y-2">
+      <footer className="space-y-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-6 text-center">
         <h3 className="text-base font-semibold">Have more questions?</h3>
         <p className="mx-auto max-w-md text-xs text-[var(--color-ink-soft)]">
           Read our in-depth protocol architecture documentation or review how

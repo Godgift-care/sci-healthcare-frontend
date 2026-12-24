@@ -27,13 +27,26 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
-  RECURRING_PLANS: 'sci:recurring-plans',
   EXPIRY_REMINDERS: 'expiry-reminders-enabled',
   LOCAL_CURRENCY: 'sci-local-currency',
   FX_CACHE: 'sci-fx-rates',
+  CLINIC_DOCUMENTS: 'sci:clinic-documents',
+  BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
+  PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
+  RECURRING_PLANS: 'sci:recurring-plans',
 } as const;
 
-export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+/** Families of keys that end in a record id, one entry per record. */
+export const STORAGE_KEY_PREFIXES = {
+  PRESENCE_SECRET: 'sci-presence-secret:',
+} as const;
+
+type StorageKeyPrefix =
+  (typeof STORAGE_KEY_PREFIXES)[keyof typeof STORAGE_KEY_PREFIXES];
+
+export type StorageKey =
+  | (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
+  | `${StorageKeyPrefix}${string}`;
 
 export interface StorageEntry {
   key: StorageKey;
@@ -158,28 +171,53 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     sensitive: false,
   },
   {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether voucher expiry reminders are turned on for this browser.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Currency chosen for the local estimate shown beside USDC prices.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Daily public exchange rates used for the local currency estimate.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_DOCUMENTS,
+    purpose: 'Local metadata for clinic verification documents and licences.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.BENEFICIARY_FEEDBACK,
+    purpose: 'Post-redemption beneficiary feedback ratings and comments.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PROTOCOL_PARAMETERS,
+    purpose: 'Locally saved protocol parameter drafts for admin review.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
     key: STORAGE_KEYS.RECURRING_PLANS,
     purpose: 'Funder recurring voucher funding plans with amount, interval, clinic, services and opaque patient reference.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
-    key: STORAGE_KEYS.EXPIRY_REMINDERS,
-    purpose: 'Opt-in preference for browser reminders before a voucher expires.',
+    // A prefix: one entry per voucher, ending in the voucher number.
+    key: STORAGE_KEY_PREFIXES.PRESENCE_SECRET,
+    purpose: 'Codes a patient must bring to the clinic, kept so the funder can print the pass again.',
     duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.LOCAL_CURRENCY,
-    purpose: 'Selected local currency for optional approximate USDC estimates.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.FX_CACHE,
-    purpose: 'Cached daily exchange rates for optional local-currency estimates.',
-    duration: 'Persistent',
-    sensitive: false,
+    sensitive: true,
   },
 ] as const;
 
@@ -242,41 +280,6 @@ export function removeStorageItem(key: StorageKey): boolean {
 /**
  * Clears all registered keys managed by this application.
  */
-/** Reads a raw local-storage value, including keys with dynamic suffixes. */
-export function readStoredValue(key: string): string | null {
-  const storage = getStorage();
-  if (!storage) return null;
-  try {
-    return storage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-/** Writes a raw local-storage value, including keys with dynamic suffixes. */
-export function writeStoredValue(key: string, value: string): boolean {
-  const storage = getStorage();
-  if (!storage) return false;
-  try {
-    storage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Removes a raw local-storage value, including keys with dynamic suffixes. */
-export function deleteStoredValue(key: string): boolean {
-  const storage = getStorage();
-  if (!storage) return false;
-  try {
-    storage.removeItem(key);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function clearAppStorage(): void {
   const storage = getStorage();
   if (!storage) return;
@@ -284,6 +287,16 @@ export function clearAppStorage(): void {
     for (const entry of STORAGE_REGISTRY) {
       storage.removeItem(entry.key);
     }
+    // Collected first: removing while iterating shifts the indexes.
+    const prefixes = Object.values(STORAGE_KEY_PREFIXES);
+    const recordKeys: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key && prefixes.some((prefix) => key.startsWith(prefix))) {
+        recordKeys.push(key);
+      }
+    }
+    for (const key of recordKeys) storage.removeItem(key);
   } catch {
     // Ignore restricted access
   }

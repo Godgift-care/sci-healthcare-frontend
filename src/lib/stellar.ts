@@ -10,6 +10,7 @@ import {
   mockRpcRead,
   mockSep7Submission,
   recordMockCall,
+  takeMockConfirmation,
 } from './e2e-seam';
 import { beginPendingTransaction } from './pending-tx';
 import { humaniseHorizonResult } from './errors';
@@ -27,7 +28,13 @@ type Sdk = typeof import('@stellar/stellar-sdk');
 
 let sdkPromise: Promise<Sdk> | null = null;
 function loadSdk(): Promise<Sdk> {
-  if (!sdkPromise) sdkPromise = import('@stellar/stellar-sdk');
+  if (!sdkPromise) {
+    sdkPromise = import('@stellar/stellar-sdk');
+    // Forget a failed download, so the next attempt asks again (#511).
+    sdkPromise.catch(() => {
+      sdkPromise = null;
+    });
+  }
   return sdkPromise;
 }
 
@@ -200,7 +207,7 @@ export async function invokePathPaymentThenContract(
   const quote = await quoteXlmForUsdc(usdcAmount, slippageBps);
   if (isMockRpc()) {
     recordMockCall({ kind: 'invoke', contractId, method });
-    return { hash: 'ab'.repeat(32), returnValue: mockReturnValue(method) };
+    return submitToMockNetwork(contractId, method, sign);
   }
 
   const { Asset, BASE_FEE, Contract, Operation, TransactionBuilder, rpc, scValToNative } =
@@ -741,9 +748,7 @@ async function invoke(
     sign,
   );
   if (isMockRpc() && !sponsored) {
-    const delay = mockRpcDelayMs();
-    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-    return { hash: 'ab'.repeat(32), returnValue: mockReturnValue(method) };
+    return submitToMockNetwork(contractId, method, sign, prepared.xdr);
   }
 
   const unsigned = TransactionBuilder.fromXDR(prepared.xdr, config.networkPassphrase);
@@ -1169,6 +1174,28 @@ export async function readContract<T>(
 
 // ----- end-to-end test doubles (see e2e-seam.ts) -----
 
+/**
+ * The rest of a mocked write: ask the wallet, then "submit". The signer is
+ * the real one, so a refusal or a silent wallet stops here exactly as it
+ * would before a real submission, and only a signed call is recorded as a
+ * `submit` (#510).
+ */
+async function submitToMockNetwork(
+  contractId: string,
+  method: string,
+  sign: SignFn,
+  xdrString = globalThis.btoa(`sci-mock:${method}`),
+): Promise<{ hash: string; returnValue: unknown }> {
+  await sign(xdrString);
+  recordMockCall({ kind: 'submit', contractId, method });
+  const delay = mockRpcDelayMs();
+  if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+  const hash = 'ab'.repeat(32);
+  if (takeMockConfirmation() === 'timeout')
+    throw new TransactionTimeoutError(hash);
+  return { hash, returnValue: mockReturnValue(method) };
+}
+
 /** create_voucher returns the new id as u64; every other write returns nothing. */
 /**
  * The arguments of a mocked call as base64 XDR, so Playwright can assert the
@@ -1180,7 +1207,9 @@ function recordArgs(args: xdr.ScVal[]): string[] {
 }
 
 function mockReturnValue(method: string): unknown {
-  if (method === 'create_voucher' || method === 'create_voucher_with_options') return 7n;
+  if (method === 'create_voucher' || method === 'create_voucher_with_options') {
+    return 7n;
+  }
   return null;
 }
 
@@ -1208,11 +1237,32 @@ async function mockReadResult<T>(
       return '' as T;
     case 'quote': {
       const { scValToNative } = await loadSdk();
-      const amount = scValToNative(args[0]!) as bigint;
+      const firstArg = args[0];
+      const amount = (firstArg ? scValToNative(firstArg) : 0n) as bigint;
       return [0n, amount] as unknown as T;
     }
     case 'get_provider':
-      return { status: 'Active' } as unknown as T;
+      return { status: 'Active', name: 'Verified Care Centre', country: 'NG' } as unknown as T;
+    case 'get_service':
+      return { label: 'General Consultation', code: 101, price: 30000000n } as unknown as T;
+    case 'get_voucher': {
+      const { scValToNative } = await loadSdk();
+      const id = args[0] ? scValToNative(args[0]) : 1n;
+      return {
+        id,
+        funder: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
+        beneficiary_ref: '0'.repeat(64),
+        provider: 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF',
+        service_code: 101,
+        amount: 30000000n,
+        status: 0,
+        created_at: 1700000000n,
+        expires_at: 1800000000n,
+        claimed_at: 0n,
+        attested_at: 0n,
+        dispute_deadline: 0n,
+      } as unknown as T;
+    }
     case 'is_attester':
     case 'is_active_provider':
       return true as unknown as T;
@@ -1222,6 +1272,42 @@ async function mockReadResult<T>(
       return { amount: 500000000n } as unknown as T;
     case 'balance':
       return 100000000n as unknown as T;
+    case 'get_capacity':
+      return 0 as unknown as T;
+    case 'get_exposure':
+      return { vouchers: 0, value: 0n } as unknown as T;
+    case 'get_upcoming_price':
+      return [0n, 0n] as unknown as T;
+    case 'get_voucher_options':
+      return {
+        presence_commitment: null,
+        dispute_window: null,
+      } as unknown as T;
+    case 'get_sponsor':
+      return {
+        sponsor: '',
+        deposited: 0n,
+        committed: 0n,
+        refunded: 0n,
+        withdrawn: 0n,
+        rules: {
+          match_bps: 0,
+          cap_per_voucher: 0n,
+          min_voucher_amount: 0n,
+          min_voucher_age_secs: 0n,
+          eligible_countries: [],
+          eligible_service_codes: [],
+        },
+        open_matches: [],
+      } as unknown as T;
+    case 'get_rules':
+    case 'get_match':
+    case 'get_match_of':
+      return null as unknown as T;
+    case 'available_budget':
+      return 0n as unknown as T;
+    case 'budget_summary':
+      return [0n, 0n] as unknown as T;
     case 'attestations_left':
       return 100 as unknown as T;
     case 'escrow_summary':
@@ -1250,7 +1336,7 @@ export const arg = {
     const { nativeToScVal } = await loadSdk();
     return nativeToScVal(v, { type: 'u32' });
   },
-  u64: async (v: bigint | number | string): Promise<xdr.ScVal> => {
+  u64: async (v: bigint | number): Promise<xdr.ScVal> => {
     const { nativeToScVal } = await loadSdk();
     return nativeToScVal(BigInt(v), { type: 'u64' });
   },
@@ -1274,6 +1360,11 @@ export const arg = {
     }
     return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
   },
+  bool: async (v: boolean): Promise<xdr.ScVal> => {
+    const { xdr } = await loadSdk();
+    return xdr.ScVal.scvBool(v);
+  },
+  /** Variable-length bytes, e.g. a revealed presence secret. */
   bytes: async (hex: string): Promise<xdr.ScVal> => {
     const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
     if (!/^([0-9a-fA-F]{2})*$/.test(clean)) {
@@ -1282,9 +1373,9 @@ export const arg = {
     const { xdr } = await loadSdk();
     return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
   },
-  bool: async (v: boolean): Promise<xdr.ScVal> => {
+  vec: async (items: xdr.ScVal[]): Promise<xdr.ScVal> => {
     const { xdr } = await loadSdk();
-    return xdr.ScVal.scvBool(v);
+    return xdr.ScVal.scvVec(items);
   },
   /**
    * A contract struct as an ScVal map. Keys are sorted, which is how struct

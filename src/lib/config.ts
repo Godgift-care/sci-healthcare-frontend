@@ -27,72 +27,63 @@ export type FeatureFlags = {
   readonly faucet: boolean;
   readonly sep24: boolean;
   readonly testnet: boolean;
+  /** Fixture data and mock wallet for local development (#372). */
   readonly mockMode: boolean;
 };
 
-const sponsoredFees = process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true';
-const network = process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet';
-const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ?? '';
-const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN ?? '';
-const walletConnectProjectId =
-  process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '';
-const sep24Anchors = parseSep24Anchors(process.env.NEXT_PUBLIC_SEP24_ANCHORS);
-const contracts = {
-  registry: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? '',
-  voucher: process.env.NEXT_PUBLIC_VOUCHER_CONTRACT_ID ?? '',
-  receipt: process.env.NEXT_PUBLIC_RECEIPT_CONTRACT_ID ?? '',
-  usdc: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? '',
-  /** Testnet only: mints demo USDC to anyone, once a day each. */
-  faucet: process.env.NEXT_PUBLIC_FAUCET_CONTRACT_ID ?? '',
-  /**
-   * Matching-sponsor desk (#293). Optional: unset means no sponsor page,
-   * no match reads and no change to any existing flow.
-   */
-  sponsor: process.env.NEXT_PUBLIC_SPONSOR_CONTRACT_ID ?? '',
-} as const;
-
-const featureFlags: FeatureFlags = {
-  sponsoredFees,
-  walletConnect: Boolean(walletConnectProjectId.trim()),
-  analytics: Boolean(plausibleDomain.trim()),
-  errorReporting: Boolean(sentryDsn.trim()),
-  faucet: Boolean(contracts.faucet),
-  sep24: sep24Anchors.length > 0,
-  testnet: network !== 'public',
-  mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
-};
-
 export const config = {
-  sponsoredFees,
+  sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080',
-  network,
+  network: process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet',
   rpcUrl:
     process.env.NEXT_PUBLIC_SOROBAN_RPC_URL ??
     'https://soroban-testnet.stellar.org',
   networkPassphrase:
     process.env.NEXT_PUBLIC_NETWORK_PASSPHRASE ??
     'Test SDF Network ; September 2015',
-  contracts,
+  contracts: {
+    registry: process.env.NEXT_PUBLIC_REGISTRY_CONTRACT_ID ?? '',
+    voucher: process.env.NEXT_PUBLIC_VOUCHER_CONTRACT_ID ?? '',
+    receipt: process.env.NEXT_PUBLIC_RECEIPT_CONTRACT_ID ?? '',
+    usdc: process.env.NEXT_PUBLIC_USDC_CONTRACT_ID ?? '',
+    /** Testnet only: mints demo USDC to anyone, once a day each. */
+    faucet: process.env.NEXT_PUBLIC_FAUCET_CONTRACT_ID ?? '',
+    /**
+     * Matching-sponsor desk (#293). Optional: unset means no sponsor page,
+     * no match reads and no change to any existing flow.
+     */
+    sponsor: process.env.NEXT_PUBLIC_SPONSOR_CONTRACT_ID ?? '',
+  },
   /** Issuer of the demo USDC, needed to add the asset in a wallet. */
   usdcIssuer: process.env.NEXT_PUBLIC_USDC_ISSUER ?? '',
-  sep24Anchors,
+  sep24Anchors: parseSep24Anchors(process.env.NEXT_PUBLIC_SEP24_ANCHORS),
   /**
    * Plausible domain for cookieless usage analytics. Empty disables it
    * entirely: no script tag is rendered and no events are sent.
    */
-  plausibleDomain,
+  plausibleDomain: process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ?? '',
   /**
    * Sentry DSN for error reporting. Empty disables it entirely: the SDK is
    * never initialised and no report leaves the browser.
    */
-  sentryDsn,
+  sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN ?? '',
   /**
    * WalletConnect (Reown) project id (#163). Empty keeps the kit to
    * browser-extension and passkey wallets; set it to offer mobile wallets
    * through WalletConnect.
    */
-  walletConnectProjectId,
-  flags: featureFlags,
+  walletConnectProjectId:
+    process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '',
+  flags: {
+    sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
+    walletConnect: Boolean(process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim()),
+    analytics: Boolean(process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN?.trim()),
+    errorReporting: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()),
+    faucet: Boolean(process.env.NEXT_PUBLIC_FAUCET_CONTRACT_ID?.trim()),
+    sep24: parseSep24Anchors(process.env.NEXT_PUBLIC_SEP24_ANCHORS).length > 0,
+    testnet: (process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet') !== 'public',
+    mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
+  } satisfies FeatureFlags,
 } as const;
 
 export const flags = config.flags;

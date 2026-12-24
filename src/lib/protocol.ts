@@ -369,6 +369,16 @@ export const voucher = {
     };
   },
 
+  /** A clinic's open vouchers and value, straight from the voucher contract. */
+  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
+    const raw = await readContract<{ vouchers: number; value: bigint }>(
+      config.contracts.voucher,
+      'get_exposure',
+      [await arg.address(provider)],
+    );
+    return { vouchers: Number(raw.vouchers), value: BigInt(raw.value) };
+  },
+
   /** attestations_left(attester) -> u32, remaining today (UTC). */
   async attestationsLeft(attester: string): Promise<number> {
     return Number(
@@ -528,18 +538,12 @@ export const voucher = {
 
   /** reduce(voucher_id, new_amount) — reduce the escrowed amount. */
   async reduce(caller: string, voucherId: string, newAmount: bigint, sign: SignFn) {
-    const args = [await arg.u64(voucherId), await arg.i128(newAmount)];
+    const client = getVoucherClient();
+    const args = client.spec.funcArgsToScVals('reduce', {
+      voucher_id: BigInt(voucherId),
+      new_amount: newAmount,
+    });
     return invokeContract(config.contracts.voucher, 'reduce', args, caller, sign);
-  },
-
-  /** A clinic's open vouchers and value, straight from the voucher contract. */
-  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
-    const raw = await readContract<{ vouchers: number; value: bigint }>(
-      config.contracts.voucher,
-      'get_exposure',
-      [await arg.address(provider)],
-    );
-    return { vouchers: Number(raw.vouchers), value: BigInt(raw.value) };
   },
 
   /**
@@ -608,7 +612,11 @@ export const voucher = {
     );
   },
 
-  /** resolve_split(admin, voucher_id, to_provider): admin splits escrow, routing `to_provider` to the clinic. */
+  /**
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
+   */
   async resolveSplit(
     admin: string,
     voucherId: string,
@@ -617,7 +625,7 @@ export const voucher = {
   ) {
     const args = [
       await arg.address(admin),
-      await arg.u64(voucherId),
+      await arg.u64(BigInt(voucherId)),
       await arg.i128(toProvider),
     ];
     return invokeContract(
@@ -629,7 +637,10 @@ export const voucher = {
     );
   },
 
-  /** redirect(funder, voucher_id, new_provider): move a funded voucher to another clinic (#287). */
+  /**
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
+   */
   async redirect(
     funder: string,
     voucherId: string,
@@ -638,7 +649,7 @@ export const voucher = {
   ) {
     const args = [
       await arg.address(funder),
-      await arg.u64(voucherId),
+      await arg.u64(BigInt(voucherId)),
       await arg.address(newProvider),
     ];
     return invokeContract(
@@ -727,11 +738,12 @@ export const registry = {
     available: boolean,
     sign: SignFn,
   ) {
-    const args = [
-      await arg.address(provider),
-      await arg.u32(code),
-      await arg.bool(available),
-    ];
+    const client = getRegistryClient();
+    const args = client.spec.funcArgsToScVals('set_service_available', {
+      provider_addr: provider,
+      code,
+      available,
+    });
     return invokeContract(
       config.contracts.registry,
       'set_service_available',

@@ -1,12 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import useSWR from 'swr';
 
 import { api, type Voucher } from '@/lib/api';
-import { formatDate, formatUsdc, timeUntil, timeSince, toAmountInput } from '@/lib/amounts';
+import {
+  formatDate,
+  formatUsdc,
+  timeUntil,
+  timeSince,
+  toAmountInput,
+} from '@/lib/amounts';
 import { trackEvent, type AnalyticsEvent } from '@/lib/analytics';
 import { explorerTx } from '@/lib/config';
 import {
@@ -26,15 +39,18 @@ import {
   useStaffNote,
 } from '@/lib/staff-notes';
 import { useWallet } from '@/lib/wallet';
-import { useLocaleContext } from '@/i18n/LocaleContext';
 
 import { Button, Card, ExplorerLink, InfoTip, Modal, StatusBadge } from './ui';
 import { AddressName } from './AddressName';
 import { useToast } from './Toast';
 import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
 import { VerifyPatient } from './VerifyPatient';
-import { availableActions, type VoucherAction as Action } from '@/lib/voucher-actions';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import type { RestoreFootprintSignContext } from '@/lib/stellar';
+import {
+  availableActions,
+  type VoucherAction as Action,
+} from '@/lib/voucher-actions';
 
 /** Funnel step per contract write. Names only — never any properties. */
 const ACTION_EVENTS = {
@@ -111,20 +127,29 @@ export function VoucherRow({
   // Transaction hash when the indexer never caught up in time.
   const [staleTx, setStaleTx] = useState<string | null>(null);
   const mounted = useRef(true);
-  useEffect(() => () => {
-    mounted.current = false;
-  }, []);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
   // Disputing freezes funds, so it takes a reason and a confirmation modal.
   // Attesting pays the clinic after the dispute window, so it confirms too.
   const [disputing, setDisputing] = useState(false);
   const [attesting, setAttesting] = useState(false);
-  const [reason, setReason] = useState<DisputeReasonCode>(DISPUTE_REASONS[0].code);
+  const [reason, setReason] = useState<DisputeReasonCode>(
+    DISPUTE_REASONS[0].code,
+  );
   // Patient check (#33): keep which voucher matched, never the typed values.
   // Keying the match by voucher means a changed row cannot inherit a match.
   const [verifying, setVerifying] = useState(false);
   const [verifiedFor, setVerifiedFor] = useState<string | null>(null);
   const verificationKey = `${v.id}:${v.beneficiaryRef}`;
   const patientVerified = verifiedFor === verificationKey;
+  // Staff note (#322): kept on this device, never shared or backed up.
+  const note = useStaffNote(v.id);
+  const [draft, setDraft] = useState('');
+  const [editingNote, setEditingNote] = useState(false);
 
   // #285: a voucher funded with a presence commitment can only be claimed
   // with the code the patient brings. Read the commitment from the contract
@@ -134,18 +159,16 @@ export function VoucherRow({
     () => protocol.options(v.id),
   );
   const presenceRequired = Boolean(voucherOptions?.presenceCommitment);
-  // A code scanned from the patient's pass arrives through session storage;
+  // A code scanned from the patient's pass is held in memory;
   // typing replaces it. The fallback avoids a setState-in-effect.
   const { data: scannedPresenceCode } = useSWR(
     actions.includes('claim') ? ['presence-code', v.id] : null,
     () => getScannedPresenceCode(v.id),
   );
-  const [typedPresenceCode, setTypedPresenceCode] = useState<string | null>(null);
+  const [typedPresenceCode, setTypedPresenceCode] = useState<string | null>(
+    null,
+  );
   const presenceCode = typedPresenceCode ?? scannedPresenceCode ?? '';
-  // Staff note (#322): kept on this device, never shared or backed up.
-  const note = useStaffNote(v.id);
-  const [draft, setDraft] = useState('');
-  const [editingNote, setEditingNote] = useState(false);
 
   async function run(action: Action) {
     if (!address) return void connect();
@@ -161,7 +184,10 @@ export function VoucherRow({
         setTransactionStatus('submitting');
         return signed;
       };
-      const fns: Record<Action, () => Promise<{ hash: string; queued?: boolean }>> = {
+      const fns: Record<
+        Action,
+        () => Promise<{ hash: string; queued?: boolean }>
+      > = {
         claim: () =>
           presenceRequired
             ? protocol.claimWithProof(
@@ -250,6 +276,7 @@ export function VoucherRow({
     const clean = draft.trim().slice(0, STAFF_NOTE_MAX_LENGTH);
     saveStaffNote(v.id, clean);
     setEditingNote(false);
+    toast.success(t('components.toast.saved'));
   }
 
   function clearNote() {
@@ -313,7 +340,10 @@ export function VoucherRow({
             </p>
           </div>
           <div className="text-end">
-            <div className="mono text-lg font-semibold">${formatUsdc(v.amount)}</div>
+            <div className="mono text-lg font-semibold">
+              ${formatUsdc(v.amount)}
+            </div>
+            <LocalEstimate amount={v.amount} className="block" />
             {v.status === 'Settled' && v.settledNet && (
               <div className="text-xs text-[var(--color-ink-soft)]">
                 clinic received ${formatUsdc(v.settledNet)}
@@ -443,13 +473,20 @@ export function VoucherRow({
           {available.map((a) => (
             <Button
               key={a}
-              variant={a === 'dispute' ? 'danger' : a === 'settle' ? 'primary' : 'ghost'}
+              variant={
+                a === 'dispute'
+                  ? 'danger'
+                  : a === 'settle'
+                    ? 'primary'
+                    : 'ghost'
+              }
               disabled={
                 disabled ||
                 busy !== null ||
                 reconciling !== null ||
-                (a === 'claim' && requirePatientMatch && !patientVerified) ||
-                (a === 'claim' && presenceRequired && !presenceCode.trim())
+                (a === 'claim' &&
+                  ((requirePatientMatch && !patientVerified) ||
+                    (presenceRequired && !presenceCode.trim())))
               }
               onClick={() => {
                 if (a === 'dispute') setDisputing(true);
@@ -474,7 +511,9 @@ export function VoucherRow({
       {available.includes('claim') && presenceRequired && (
         <div className="mt-4 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
           <label className="block">
-            <span className="text-sm font-medium">{t('voucher.presenceCode')}</span>
+            <span className="text-sm font-medium">
+              {t('voucher.presenceCode')}
+            </span>
             <input
               value={presenceCode}
               onChange={(e) => setTypedPresenceCode(e.target.value.trim())}
@@ -486,7 +525,10 @@ export function VoucherRow({
             {t('voucher.presenceCodeNote')}
           </p>
           {!presenceCode.trim() && (
-            <p role="status" className="mt-2 text-xs text-[var(--color-danger)]">
+            <p
+              role="status"
+              className="mt-2 text-xs text-[var(--color-danger)]"
+            >
               {t('voucher.presenceRequired')}
             </p>
           )}

@@ -15,11 +15,13 @@ import { ConnectButton } from './ConnectButton';
 import { LowBandwidthToggle } from './LowBandwidthToggle';
 import { MockModeBadge } from './MockModeBadge';
 import { NetworkBadge } from './NetworkBadge';
+import { SearchButton } from './SearchButton';
 import { ThemeToggle } from './ThemeToggle';
 
 const LINKS = [
   { href: '/', label: 'Clinics' },
   { href: '/services', label: 'Services' },
+  { href: '/appointments', label: 'Appointments' },
   { href: '/stats', label: 'Statistics' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/my', label: 'My vouchers' },
@@ -54,11 +56,7 @@ export function SiteHeader() {
   const links = isAdmin
     ? [...LINKS, ...sponsorLink, { href: '/admin', label: 'Admin' }]
     : [...LINKS, ...sponsorLink];
-  // The seventh link would push the header controls onto a second row at the
-  // 1280px desktop width, so tighten spacing only when the optional sponsor
-  // link is shown. Deployments without the sponsor contract keep the original
-  // header (and visual snapshots) unchanged.
-  const dense = sponsorEnabled;
+  const dense = sponsorEnabled || links.length > 9;
   // Keyed by the route that opened it, so a navigation (including Back) closes
   // the panel without an effect that would set state during render.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -76,7 +74,7 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-[var(--color-line)] bg-[var(--color-surface)] print:hidden">
-      <div className={`mx-auto flex ${dense ? 'max-w-7xl' : 'max-w-6xl'} flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3`}>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 items-center gap-2">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <span
@@ -89,7 +87,7 @@ export function SiteHeader() {
           </Link>
           <nav
             aria-label="Primary"
-            className={`hidden items-center sm:flex ${dense ? 'gap-0' : 'gap-1'}`}
+            className={`hidden items-center lg:flex ${dense ? 'gap-0' : 'gap-1'}`}
           >
             {links.map((link) => (
               <NavLink key={link.href} href={link.href} compact={dense}>
@@ -105,6 +103,7 @@ export function SiteHeader() {
           <NetworkBadge />
           <MockModeBadge />
           <ConnectButton />
+          <SearchButton />
           <KeyboardShortcuts />
           <button
             type="button"
