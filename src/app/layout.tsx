@@ -130,6 +130,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </p>
                 {/* Language choice for translated text (#5). */}
                 <LanguageSwitcher />
+                <LocalCurrencySelect />
                 {/* Explicit analytics opt-out (#143); hidden when analytics
                     is not configured at build time. */}
                 <AnalyticsToggle />

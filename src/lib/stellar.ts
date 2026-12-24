@@ -720,7 +720,7 @@ async function invoke(
     if (contractId !== config.contracts.voucher || method !== 'create_voucher' || args.length !== 6) {
       throw new Error('Only voucher funding can use sponsored fees.');
     }
-    const amount: unknown = scValToNative(args[4]);
+    const amount: unknown = scValToNative(args[4]!);
     if (typeof amount !== 'bigint') throw new Error('Invalid sponsored voucher amount.');
     sponsor.requireSponsorship(amount);
   }
@@ -738,6 +738,7 @@ async function invoke(
     !sponsored,
     180,
     fee,
+    sign,
   );
   if (isMockRpc() && !sponsored) {
     const delay = mockRpcDelayMs();
@@ -883,6 +884,8 @@ async function prepareInvocation(
   allowMock: boolean,
   timeoutSeconds = 180,
   fee?: bigint,
+  signForRestore?: SignFn,
+  restoreAttempted = false,
 ): Promise<PreparedInvocation> {
   if (allowMock && isMockRpc()) {
     recordMockCall({ kind: 'invoke', contractId, method }, recordArgs(args));
@@ -1177,7 +1180,7 @@ function recordArgs(args: xdr.ScVal[]): string[] {
 }
 
 function mockReturnValue(method: string): unknown {
-  if (method === 'create_voucher') return 7n;
+  if (method === 'create_voucher' || method === 'create_voucher_with_options') return 7n;
   return null;
 }
 
@@ -1205,7 +1208,7 @@ async function mockReadResult<T>(
       return '' as T;
     case 'quote': {
       const { scValToNative } = await loadSdk();
-      const amount = scValToNative(args[0]) as bigint;
+      const amount = scValToNative(args[0]!) as bigint;
       return [0n, amount] as unknown as T;
     }
     case 'get_provider':
@@ -1247,7 +1250,7 @@ export const arg = {
     const { nativeToScVal } = await loadSdk();
     return nativeToScVal(v, { type: 'u32' });
   },
-  u64: async (v: bigint | number): Promise<xdr.ScVal> => {
+  u64: async (v: bigint | number | string): Promise<xdr.ScVal> => {
     const { nativeToScVal } = await loadSdk();
     return nativeToScVal(BigInt(v), { type: 'u64' });
   },
@@ -1271,8 +1274,35 @@ export const arg = {
     }
     return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
   },
+  bytes: async (hex: string): Promise<xdr.ScVal> => {
+    const clean = hex.startsWith('0x') ? hex.slice(2) : hex;
+    if (!/^([0-9a-fA-F]{2})*$/.test(clean)) {
+      throw new Error('Bytes must be an even-length hex string');
+    }
+    const { xdr } = await loadSdk();
+    return xdr.ScVal.scvBytes(Buffer.from(clean, 'hex'));
+  },
   bool: async (v: boolean): Promise<xdr.ScVal> => {
     const { xdr } = await loadSdk();
     return xdr.ScVal.scvBool(v);
+  },
+  /**
+   * A contract struct as an ScVal map. Keys are sorted, which is how struct
+   * encoding orders its fields.
+   */
+  struct: async (fields: Record<string, xdr.ScVal>): Promise<xdr.ScVal> => {
+    const { xdr } = await loadSdk();
+    const entries = Object.entries(fields)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(
+        ([name, val]) =>
+          new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val }),
+      );
+    return xdr.ScVal.scvMap(entries);
+  },
+  /** Soroban `Option<T>`: the value, or void for `None`. */
+  option: async (value: xdr.ScVal | null): Promise<xdr.ScVal> => {
+    const { xdr } = await loadSdk();
+    return value ?? xdr.ScVal.scvVoid();
   },
 };

@@ -27,6 +27,7 @@ const ROUTES = [
   '/faq',
   '/how-it-works',
   '/my',
+  '/recurring',
   '/privacy',
   '/services',
   '/stats',

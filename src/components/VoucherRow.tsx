@@ -125,6 +125,23 @@ export function VoucherRow({
   const [verifiedFor, setVerifiedFor] = useState<string | null>(null);
   const verificationKey = `${v.id}:${v.beneficiaryRef}`;
   const patientVerified = verifiedFor === verificationKey;
+
+  // #285: a voucher funded with a presence commitment can only be claimed
+  // with the code the patient brings. Read the commitment from the contract
+  // so the desk asks before the wallet is prompted.
+  const { data: voucherOptions } = useSWR(
+    actions.includes('claim') ? ['voucher-options', v.id] : null,
+    () => protocol.options(v.id),
+  );
+  const presenceRequired = Boolean(voucherOptions?.presenceCommitment);
+  // A code scanned from the patient's pass arrives through session storage;
+  // typing replaces it. The fallback avoids a setState-in-effect.
+  const { data: scannedPresenceCode } = useSWR(
+    actions.includes('claim') ? ['presence-code', v.id] : null,
+    () => getScannedPresenceCode(v.id),
+  );
+  const [typedPresenceCode, setTypedPresenceCode] = useState<string | null>(null);
+  const presenceCode = typedPresenceCode ?? scannedPresenceCode ?? '';
   // Staff note (#322): kept on this device, never shared or backed up.
   const note = useStaffNote(v.id);
   const [draft, setDraft] = useState('');
@@ -145,7 +162,15 @@ export function VoucherRow({
         return signed;
       };
       const fns: Record<Action, () => Promise<{ hash: string; queued?: boolean }>> = {
-        claim: () => protocol.claim(address, v.id, wrappedSign),
+        claim: () =>
+          presenceRequired
+            ? protocol.claimWithProof(
+                address,
+                v.id,
+                presenceCode.trim(),
+                wrappedSign,
+              )
+            : protocol.claim(address, v.id, wrappedSign),
         attest: () => protocol.attest(address, v.id, wrappedSign),
         settle: () => protocol.settle(address, v.id, wrappedSign),
         refund: () => protocol.refund(address, v.id, wrappedSign),
@@ -423,7 +448,8 @@ export function VoucherRow({
                 disabled ||
                 busy !== null ||
                 reconciling !== null ||
-                (a === 'claim' && requirePatientMatch && !patientVerified)
+                (a === 'claim' && requirePatientMatch && !patientVerified) ||
+                (a === 'claim' && presenceRequired && !presenceCode.trim())
               }
               onClick={() => {
                 if (a === 'dispute') setDisputing(true);
@@ -442,6 +468,28 @@ export function VoucherRow({
                   : LABELS[a]}
             </Button>
           ))}
+        </div>
+      )}
+
+      {available.includes('claim') && presenceRequired && (
+        <div className="mt-4 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
+          <label className="block">
+            <span className="text-sm font-medium">{t('voucher.presenceCode')}</span>
+            <input
+              value={presenceCode}
+              onChange={(e) => setTypedPresenceCode(e.target.value.trim())}
+              placeholder={t('voucher.presenceCodePlaceholder')}
+              className="mono mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-xs"
+            />
+          </label>
+          <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
+            {t('voucher.presenceCodeNote')}
+          </p>
+          {!presenceCode.trim() && (
+            <p role="status" className="mt-2 text-xs text-[var(--color-danger)]">
+              {t('voucher.presenceRequired')}
+            </p>
+          )}
         </div>
       )}
 

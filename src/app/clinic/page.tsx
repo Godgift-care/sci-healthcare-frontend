@@ -1,10 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useDeferredValue, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import useSWR from 'swr';
 
-import { formatUsdc, toAmountInput, toBaseUnits } from '@/lib/amounts';
+import { formatDate, formatUsdc, toAmountInput, toBaseUnits } from '@/lib/amounts';
 import { trackEvent } from '@/lib/analytics';
 import { settleableVouchers } from '@/lib/batch-settle';
 import type { VoucherStatus } from '@/lib/api';
@@ -14,15 +14,23 @@ import {
   summariseEarnings,
 } from '@/lib/clinic-earnings';
 import { explorerTx } from '@/lib/config';
+import {
+  earliestEffectiveAt,
+  fromDateTimeLocalValue,
+  isNoticeLongEnough,
+  toDateTimeLocalValue,
+} from '@/lib/price-notice';
 import { humaniseError, REGISTRY_ERRORS } from '@/lib/errors';
 import {
   useLiveUpdates,
+  useNow,
   useProvider,
   useProviderReceipts,
   useProviderStats,
   useProviderVouchers,
   useVouchers,
 } from '@/lib/hooks';
+import { saveScannedPresenceCode } from '@/lib/presence-proof';
 import { registry, voucher as protocol, type ProviderStanding } from '@/lib/protocol';
 import {
   VOUCHER_STATUSES,
@@ -30,27 +38,24 @@ import {
   statusCounts,
 } from '@/lib/voucher-filters';
 import { useWallet } from '@/lib/wallet';
-import { useVirtualList } from '@/lib/useVirtualList';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
+import { QrScannerModal } from '@/components/QrScannerModal';
+import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
+import { VoucherRow } from '@/components/VoucherRow';
+import { useToast } from '@/components/Toast';
+import { Alert, Button, Card, Empty, ExplorerLink } from '@/components/ui';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
-import {
-  ClinicEarningsSection,
-  ClinicRegistrationSection,
-  ClinicServiceManagerSection,
-  ClinicVoucherQueueSection,
-  STANDING_TEXT,
-  useClinicDesk,
-} from '@/components/clinic-desk';
+import { Skeleton, SkeletonRow } from '@/components/Skeleton';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
-import { useNow } from '@/lib/hooks/useNow';
 
 /** null while loading; 'Unregistered' when the registry has no entry. */
 type Standing = ProviderStanding | 'Unregistered' | null;
 
 const subscribeToTimeZone = () => () => {};
-const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const getBrowserTimeZone = () =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const getServerTimeZone = (): null => null;
 
 /**
@@ -73,7 +78,7 @@ function StatusTab({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex max-sm:min-h-11 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition max-sm:min-h-11 ${
         active
           ? 'border-transparent bg-[var(--color-brand)] text-[var(--color-brand-text)]'
           : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]'
@@ -92,7 +97,8 @@ function StatusTab({
 }
 
 const STANDING_TEXT: Record<Exclude<Standing, null>, string> = {
-  Unregistered: 'This wallet is not registered as a clinic yet. Register below.',
+  Unregistered:
+    'This wallet is not registered as a clinic yet. Register below.',
   Pending:
     'Registered and awaiting verification. An administrator must verify this clinic before it can list services or receive vouchers.',
   Active: 'This clinic is verified and can receive vouchers.',
@@ -102,7 +108,7 @@ const STANDING_TEXT: Record<Exclude<Standing, null>, string> = {
 
 /** `YYYY-MM` as a localised short month and year, read in UTC. */
 function monthLabel(month: string, locale: string): string {
-  const [year, monthNumber] = month.split('-').map(Number);
+  const [year = 0, monthNumber = 1] = month.split('-').map(Number);
   const tag = locale === 'fr' ? 'fr-FR' : locale === 'sw' ? 'sw-KE' : 'en-GB';
   return new Intl.DateTimeFormat(tag, {
     month: 'short',
@@ -133,6 +139,11 @@ export default function ClinicDeskPage() {
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
   const [price, setPrice] = useState('');
+  // Capacity and scheduled price changes (#284, #282).
+  const [capacityInput, setCapacityInput] = useState('');
+  const [scheduledCode, setScheduledCode] = useState('');
+  const [scheduledPrice, setScheduledPrice] = useState('');
+  const [scheduledAt, setScheduledAt] = useState('');
   // Delisting takes a second click, like disputing.
   const [confirmRemove, setConfirmRemove] = useState<number | null>(null);
   // Incoming-voucher filters. A clerk reads one number off a patient's pass,
@@ -171,7 +182,8 @@ export default function ClinicDeskPage() {
 
   // Only a registered clinic has statistics to read; an unregistered wallet
   // would get a 404 from the endpoint on every page load.
-  const earningsAddress = standing && standing !== 'Unregistered' ? address : null;
+  const earningsAddress =
+    standing && standing !== 'Unregistered' ? address : null;
   const {
     stats: clinicStats,
     error: statsError,
@@ -190,8 +202,14 @@ export default function ClinicDeskPage() {
     mutate: mutateEarningsReceipts,
   } = useProviderReceipts(earningsAddress);
 
-  const earnings = useMemo(() => summariseEarnings(earningsVouchers), [earningsVouchers]);
-  const months = useMemo(() => monthlyEarnings(earningsVouchers), [earningsVouchers]);
+  const earnings = useMemo(
+    () => summariseEarnings(earningsVouchers),
+    [earningsVouchers],
+  );
+  const months = useMemo(
+    () => monthlyEarnings(earningsVouchers),
+    [earningsVouchers],
+  );
   const now = useNow();
   const timeZone = useSyncExternalStore(
     subscribeToTimeZone,
@@ -201,7 +219,12 @@ export default function ClinicDeskPage() {
   const dailyEarnings = useMemo(
     () =>
       timeZone
-        ? summariseDailyEarnings(earningsVouchers, earningsReceipts, new Date(now), timeZone)
+        ? summariseDailyEarnings(
+            earningsVouchers,
+            earningsReceipts,
+            new Date(now),
+            timeZone,
+          )
         : null,
     [earningsVouchers, earningsReceipts, now, timeZone],
   );
@@ -218,42 +241,58 @@ export default function ClinicDeskPage() {
     void mutateStatus();
     void mutateStats();
     void mutateEarningsVouchers();
-    void mutateEarningsReceipts();
+    void mutateCapacity();
+    void mutateExposure();
+    void mutateUpcoming();
   };
 
   const services = (provider?.services ?? []).filter((s) => s.active !== false);
+  const serviceCodes = services.map((s) => s.code).join(',');
+
+  // Capacity (#284): the contract's declared maximum and the clinic's own
+  // open-voucher count, both read on chain so the desk and a funder agree.
+  const { data: capacity, mutate: mutateCapacity } = useSWR(
+    address && standing && standing !== 'Unregistered'
+      ? ['registry:capacity', address]
+      : null,
+    () => registry.capacity(address!),
+  );
+  const { data: exposure, mutate: mutateExposure } = useSWR(
+    address && standing && standing !== 'Unregistered'
+      ? ['voucher:exposure', address]
+      : null,
+    () => protocol.exposure(address!),
+  );
+  const outstanding = exposure?.vouchers ?? null;
+  const full =
+    capacity !== undefined &&
+    capacity > 0 &&
+    outstanding !== null &&
+    outstanding >= capacity;
+
+  // Scheduled price changes (#282). One read per listed service; a catalogue
+  // is small and the answer is the contract's, not the indexer's.
+  const { data: upcoming, mutate: mutateUpcoming } = useSWR(
+    address && standing === 'Active' && serviceCodes
+      ? ['registry:upcoming', address, serviceCodes]
+      : null,
+    async () => {
+      const entries = await Promise.all(
+        services.map(
+          async (service) =>
+            [service.code, await registry.upcomingPrice(address!, service.code)] as const,
+        ),
+      );
+      return Object.fromEntries(entries.filter(([, change]) => change.price > 0n));
+    },
+  );
+  const nowSec = Math.floor(now / 1000);
+  const minScheduleAt = toDateTimeLocalValue(earliestEffectiveAt(nowSec));
 
   // Vouchers past their dispute window, in list order. Everything else is
   // left alone: a voucher still inside its window cannot be settled, and a
   // batch must not try.
   const settleable = settleableVouchers(vouchers);
-
-  // Counts cover the whole inbox, not the current search, so the tabs stay a
-  // map of what is waiting rather than shrinking as a number is typed.
-  const counts = statusCounts(vouchers);
-  const statusTabs = VOUCHER_STATUSES.filter(
-    (s) => counts[s] > 0 || s === statusFilter,
-  );
-  const deferredSearch = useDeferredValue(search);
-  const visibleVouchers = useMemo(
-    () =>
-      filterVouchers(vouchers, {
-        status: statusFilter,
-        clinic: null,
-        search: deferredSearch,
-      }),
-    [vouchers, statusFilter, deferredSearch],
-  );
-  const filtering = statusFilter !== null || search.trim() !== '';
-
-  const {
-    containerRef: clinicListRef,
-    virtualItems: clinicVirtualItems,
-    totalCount: clinicTotalCount,
-    paddingTop: clinicPaddingTop,
-    paddingBottom: clinicPaddingBottom,
-    isVirtual: clinicIsVirtual,
-  } = useVirtualList(visibleVouchers);
 
   async function settleAll() {
     if (!address) return void connect();
@@ -262,25 +301,14 @@ export default function ClinicDeskPage() {
 
     setSettleAllBusy(true);
     setSettleSummary(null);
-    setSettleProgress({ done: 0, total: due.length, currentId: due[0].id });
+    setSettleProgress({ done: 0, total: due.length, currentId: due[0]!.id });
     try {
-      newPrice = toBaseUnits(scheduledPrice);
-    } catch {
-      toast.error(t('clinic.priceSchedulePrice'));
-      return;
-    }
-    if (!scheduledCode || newPrice <= 0n) {
-      toast.error(t('clinic.priceSchedulePrice'));
-      return;
-    }
-    void submit(() =>
-      registry.scheduleServicePrice(
-        address!,
-        Number(scheduledCode),
-        newPrice,
-        effectiveAt,
+      const { settled, failed } = await protocol.settleMany(
+        address,
+        due.map((v) => v.id),
         signTransaction,
-        (done, total, currentId) => setSettleProgress({ done, total, currentId }),
+        (done, total, currentId) =>
+          setSettleProgress({ done, total, currentId }),
       );
       // One funnel event per voucher actually released, names only.
       settled.forEach(() => trackEvent('voucher_settled'));
@@ -300,7 +328,10 @@ export default function ClinicDeskPage() {
     }
   }
 
-  async function submit(fn: () => Promise<{ hash: string }>, table = REGISTRY_ERRORS) {
+  async function submit(
+    fn: () => Promise<{ hash: string }>,
+    table = REGISTRY_ERRORS,
+  ) {
     if (!address) return void connect();
     setBusy(true);
     try {
@@ -310,7 +341,9 @@ export default function ClinicDeskPage() {
       toast.success(
         <>
           {t('common.submitted')}{' '}
-          <ExplorerLink href={explorerTx(res.hash)}>{t('common.viewTransaction')}</ExplorerLink>{' '}
+          <ExplorerLink href={explorerTx(res.hash)}>
+            {t('common.viewTransaction')}
+          </ExplorerLink>{' '}
           {t('common.indexerCatchUp')}
         </>,
       );
@@ -351,13 +384,62 @@ export default function ClinicDeskPage() {
     setSearch('');
   }
 
+  function saveCapacity() {
+    const value = Number(capacityInput);
+    if (
+      capacityInput.trim() === '' ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > 0xffffffff
+    ) {
+      toast.error(t('clinic.capacityPlaceholder'));
+      return;
+    }
+    void submit(() =>
+      registry.setCapacity(address!, value, signTransaction),
+    );
+  }
+
+  function schedulePriceChange() {
+    const effectiveAt = fromDateTimeLocalValue(scheduledAt);
+    if (
+      effectiveAt === null ||
+      !isNoticeLongEnough(effectiveAt, Math.floor(Date.now() / 1000))
+    ) {
+      toast.error(t('clinic.priceNoticeError'));
+      return;
+    }
+    let newPrice: bigint;
+    try {
+      newPrice = toBaseUnits(scheduledPrice);
+    } catch {
+      toast.error(t('clinic.priceSchedulePrice'));
+      return;
+    }
+    if (!scheduledCode || newPrice <= 0n) {
+      toast.error(t('clinic.priceSchedulePrice'));
+      return;
+    }
+    void submit(() =>
+      registry.scheduleServicePrice(
+        address!,
+        Number(scheduledCode),
+        newPrice,
+        effectiveAt,
+        signTransaction,
+      ),
+    );
+  }
+
   return (
     <div className="clinic-desk-page space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{d.t('clinic.title')}</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            {t('clinic.title')}
+          </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-            {d.standing === null ? d.t('clinic.checking') : STANDING_TEXT[d.standing]}
+            {standing === null ? t('clinic.checking') : STANDING_TEXT[standing]}
           </p>
           {standing !== null && standing !== 'Unregistered' && capacity !== undefined && (
             <p
@@ -379,7 +461,7 @@ export default function ClinicDeskPage() {
         <div>
           <Button
             variant="ghost"
-            onClick={() => d.setScannerOpen(true)}
+            onClick={() => setScannerOpen(true)}
             className="flex items-center gap-1.5"
             aria-label="Scan voucher QR code"
           >
@@ -398,27 +480,21 @@ export default function ClinicDeskPage() {
               <rect x="14" y="14" width="7" height="7" />
               <rect x="3" y="14" width="7" height="7" />
             </svg>
-            <span>{d.t('clinic.scanVoucherQr')}</span>
+            <span>{t('clinic.scanVoucherQr')}</span>
           </Button>
         </div>
       </div>
 
       <QrScannerModal
-        open={d.scannerOpen}
-        onClose={() => d.setScannerOpen(false)}
-        onScan={(voucherId) => {
-          d.setScannerOpen(false);
-          d.router.push(`/vouchers/${voucherId}`);
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(voucherId, presenceSecret) => {
+          setScannerOpen(false);
+          // The code stays in session storage; it is never put in a URL.
+          if (presenceSecret) saveScannedPresenceCode(voucherId, presenceSecret);
+          router.push(`/vouchers/${voucherId}`);
         }}
       />
-
-      {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
-        <ClinicChecklist
-          status={d.standing}
-          services={d.provider?.services ?? []}
-          vouchers={d.earningsVouchers}
-        />
-      )}
 
       {standing !== null &&
         (standing === 'Unregistered' || provider !== null) && (
@@ -431,7 +507,7 @@ export default function ClinicDeskPage() {
       <RecentVouchers />
       <OfflineClaimQueue />
 
-      {d.standing !== null && d.standing !== 'Unregistered' && (
+      {standing !== null && standing !== 'Unregistered' && (
         <section
           aria-labelledby="clinic-daily-summary"
           className="clinic-daily-summary space-y-4 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5"
@@ -439,65 +515,65 @@ export default function ClinicDeskPage() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-line)] pb-4">
             <div>
               <h2 id="clinic-daily-summary" className="text-lg font-semibold">
-                {d.t('clinic.dailySummary')}
+                {t('clinic.dailySummary')}
               </h2>
               <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-                {d.t('clinic.dailySummaryNote')}
+                {t('clinic.dailySummaryNote')}
               </p>
               <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
-                {d.t('clinic.dailyTimeZone', { timeZone: d.timeZone ?? '—' })}
+                {t('clinic.dailyTimeZone', { timeZone: timeZone ?? '—' })}
               </p>
             </div>
             <Button
               variant="ghost"
               onClick={() => window.print()}
-              disabled={!d.dailyEarnings || d.receiptsLoading || d.loadingEarnings}
+              disabled={!dailyEarnings || receiptsLoading || earningsLoading}
               className="print:hidden"
             >
-              {d.t('clinic.dailyPrint')}
+              {t('clinic.dailyPrint')}
             </Button>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
             {[
-              ['dailyClaimed', d.dailyEarnings?.claimedCount],
-              ['dailyAttested', d.dailyEarnings?.attestedCount],
-              ['dailySettled', d.dailyEarnings?.settledCount],
+              ['dailyClaimed', dailyEarnings?.claimedCount],
+              ['dailyAttested', dailyEarnings?.attestedCount],
+              ['dailySettled', dailyEarnings?.settledCount],
               [
                 'dailyReceived',
-                d.dailyEarnings ? `$${d.formatUsdc(d.dailyEarnings.netReceived, d.locale)}` : undefined,
+                dailyEarnings
+                  ? `$${formatUsdc(dailyEarnings.netReceived, locale)}`
+                  : undefined,
               ],
             ].map(([label, value]) => (
               <div
                 key={label}
                 className="rounded-xl border border-[var(--color-line)] p-4 print:break-inside-avoid"
               >
-                <div className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
-                  {d.t(`clinic.${label}`)}
+                <div className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
+                  {t(`clinic.${label}`)}
                 </div>
                 <div className="mt-1 text-2xl font-bold tabular-nums">
-                  {d.loadingEarnings || d.receiptsLoading || !d.timeZone ? (
-                    '—'
-                  ) : d.earningsError || d.receiptsError ? (
-                    '—'
-                  ) : (
-                    value
-                  )}
+                  {earningsLoading || receiptsLoading || !timeZone
+                    ? '—'
+                    : earningsError || receiptsError
+                      ? '—'
+                      : value}
                 </div>
               </div>
             ))}
           </div>
-          {(d.earningsError || d.receiptsError) && (
+          {(earningsError || receiptsError) && (
             <p className="text-sm text-[var(--color-ink-soft)]">
-              {d.t('clinic.earningsUnavailable')}
+              {t('clinic.earningsUnavailable')}
             </p>
           )}
-          {d.timeZone && (
+          {timeZone && (
             <p className="text-xs text-[var(--color-ink-soft)]">
               {new Intl.DateTimeFormat(
-                d.locale === 'fr' ? 'fr-FR' : d.locale === 'sw' ? 'sw-KE' : 'en-GB',
-                { dateStyle: 'long', timeZone: d.timeZone },
-              ).format(new Date(d.now))}
+                locale === 'fr' ? 'fr-FR' : locale === 'sw' ? 'sw-KE' : 'en-GB',
+                { dateStyle: 'long', timeZone },
+              ).format(new Date(now))}
             </p>
           )}
         </section>
@@ -523,7 +599,7 @@ export default function ClinicDeskPage() {
           <div className="grid gap-3 sm:grid-cols-3">
             <div role="group" aria-label={t('clinic.earningsSettled')}>
               <Card className="h-full p-4">
-                <div className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                <div className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                   {t('clinic.earningsSettled')}
                 </div>
                 <div className="mt-1 text-2xl font-bold">
@@ -538,7 +614,8 @@ export default function ClinicDeskPage() {
                     <Skeleton className="mt-1 h-3 w-28" />
                   ) : (
                     t('clinic.earningsSettledDetail', {
-                      count: clinicStats?.settledVouchers ?? earnings.settledCount,
+                      count:
+                        clinicStats?.settledVouchers ?? earnings.settledCount,
                       net: earningsReady
                         ? `$${formatUsdc(earnings.netReceived, locale)}`
                         : '—',
@@ -550,11 +627,13 @@ export default function ClinicDeskPage() {
 
             <div role="group" aria-label={t('clinic.earningsPending')}>
               <Card className="h-full p-4">
-                <div className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                <div className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                   {t('clinic.earningsPending')}
                 </div>
                 <div className="mt-1 text-2xl font-bold">
-                  {earningsReady ? `$${formatUsdc(earnings.pending, locale)}` : '—'}
+                  {earningsReady
+                    ? `$${formatUsdc(earnings.pending, locale)}`
+                    : '—'}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                   {earningsLoading ? (
@@ -572,11 +651,13 @@ export default function ClinicDeskPage() {
 
             <div role="group" aria-label={t('clinic.earningsFees')}>
               <Card className="h-full p-4">
-                <div className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                <div className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                   {t('clinic.earningsFees')}
                 </div>
                 <div className="mt-1 text-2xl font-bold">
-                  {earningsReady ? `$${formatUsdc(earnings.fees, locale)}` : '—'}
+                  {earningsReady
+                    ? `$${formatUsdc(earnings.fees, locale)}`
+                    : '—'}
                 </div>
                 <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                   {t('clinic.earningsFeesDetail')}
@@ -587,7 +668,9 @@ export default function ClinicDeskPage() {
 
           <div className="space-y-3">
             <div>
-              <h3 className="text-base font-semibold">{t('clinic.earningsMonthly')}</h3>
+              <h3 className="text-base font-semibold">
+                {t('clinic.earningsMonthly')}
+              </h3>
               <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                 {t('clinic.earningsMonthlyNote')}
               </p>
@@ -607,7 +690,9 @@ export default function ClinicDeskPage() {
                 <Empty>{t('clinic.earningsEmpty')}</Empty>
               ) : (
                 <table className="block w-full text-start text-sm sm:table">
-                  <caption className="sr-only">{t('clinic.earningsMonthly')}</caption>
+                  <caption className="sr-only">
+                    {t('clinic.earningsMonthly')}
+                  </caption>
                   <thead className="hidden sm:table-header-group">
                     <tr className="border-b border-[var(--color-line)] text-xs text-[var(--color-ink-soft)]">
                       <th scope="col" className="pb-2 font-medium">
@@ -637,48 +722,63 @@ export default function ClinicDeskPage() {
                           {monthLabel(month.month, locale)}
                         </th>
                         <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                          <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                          <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                             {t('clinic.earningsSettled')}
                           </span>
-                          <span className="mono">${formatUsdc(month.settled, locale)}</span>
+                          <span className="mono">
+                            ${formatUsdc(month.settled, locale)}
+                          </span>
                         </td>
                         <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                          <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                          <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                             {t('clinic.earningsPending')}
                           </span>
-                          <span className="mono">${formatUsdc(month.pending, locale)}</span>
+                          <span className="mono">
+                            ${formatUsdc(month.pending, locale)}
+                          </span>
                         </td>
                         <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                          <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                          <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                             {t('clinic.earningsFees')}
                           </span>
-                          <span className="mono">${formatUsdc(month.fees, locale)}</span>
+                          <span className="mono">
+                            ${formatUsdc(month.fees, locale)}
+                          </span>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="block border-t border-[var(--color-line)] font-medium sm:table-footer-group">
                     <tr className="grid grid-cols-3 gap-x-3 gap-y-1 pt-3 sm:table-row sm:pt-0">
-                      <th scope="row" className="col-span-3 text-start sm:table-cell sm:py-2.5">
+                      <th
+                        scope="row"
+                        className="col-span-3 text-start sm:table-cell sm:py-2.5"
+                      >
                         {t('clinic.earningsTotal')}
                       </th>
                       <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                        <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                        <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                           {t('clinic.earningsSettled')}
                         </span>
-                        <span className="mono">${formatUsdc(earnings.settled, locale)}</span>
+                        <span className="mono">
+                          ${formatUsdc(earnings.settled, locale)}
+                        </span>
                       </td>
                       <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                        <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                        <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                           {t('clinic.earningsPending')}
                         </span>
-                        <span className="mono">${formatUsdc(earnings.pending, locale)}</span>
+                        <span className="mono">
+                          ${formatUsdc(earnings.pending, locale)}
+                        </span>
                       </td>
                       <td className="sm:table-cell sm:py-2.5 sm:text-end">
-                        <span className="block text-[10px] uppercase tracking-wide text-[var(--color-ink-soft)] sm:hidden">
+                        <span className="block text-[10px] tracking-wide text-[var(--color-ink-soft)] uppercase sm:hidden">
                           {t('clinic.earningsFees')}
                         </span>
-                        <span className="mono">${formatUsdc(earnings.fees, locale)}</span>
+                        <span className="mono">
+                          ${formatUsdc(earnings.fees, locale)}
+                        </span>
                       </td>
                     </tr>
                   </tfoot>
@@ -701,7 +801,9 @@ export default function ClinicDeskPage() {
             />
             <input
               value={country}
-              onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))}
+              onChange={(e) =>
+                setCountry(e.target.value.toUpperCase().slice(0, 2))
+              }
               placeholder={t('clinic.countryCode')}
               className="rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
             />
@@ -710,7 +812,12 @@ export default function ClinicDeskPage() {
             disabled={busy || !name || country.length !== 2}
             onClick={() =>
               void submit(() =>
-                registry.registerProvider(address, name, country, signTransaction),
+                registry.registerProvider(
+                  address,
+                  name,
+                  country,
+                  signTransaction,
+                ),
               )
             }
           >
@@ -736,11 +843,29 @@ export default function ClinicDeskPage() {
                   <div>
                     <div className="text-sm font-medium">{s.label}</div>
                     <div className="text-xs text-[var(--color-ink-soft)]">
-                      {t('clinic.code', { code: s.code })} · <span className="mono">${formatUsdc(s.price, locale)}</span>
+                      {t('clinic.code', { code: s.code })} ·{' '}
+                      <span className="mono">
+                        ${formatUsdc(s.price, locale)}
+                      </span>
                     </div>
+                    {upcoming?.[s.code] && (
+                      <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
+                        {t('clinic.priceScheduled', {
+                          price: `$${formatUsdc(upcoming[s.code]!.price, locale)}`,
+                          date: formatDate(
+                            new Date(upcoming[s.code]!.effectiveAt * 1000),
+                            locale,
+                          ),
+                        })}
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" disabled={busy} onClick={() => edit(s)}>
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => edit(s)}
+                    >
                       {t('clinic.edit')}
                     </Button>
                     {confirmRemove === s.code ? (
@@ -750,11 +875,17 @@ export default function ClinicDeskPage() {
                           disabled={busy}
                           onClick={() =>
                             void submit(() =>
-                              registry.removeService(address, s.code, signTransaction),
+                              registry.removeService(
+                                address,
+                                s.code,
+                                signTransaction,
+                              ),
                             )
                           }
                         >
-                          {busy ? t('common.confirming') : t('clinic.confirmDelist')}
+                          {busy
+                            ? t('common.confirming')
+                            : t('clinic.confirmDelist')}
                         </Button>
                         <Button
                           variant="ghost"
@@ -789,7 +920,9 @@ export default function ClinicDeskPage() {
       {standing === 'Active' && (
         <Card className="space-y-3 p-5">
           <h2 className="font-medium">
-            {editing ? t('clinic.updateService', { code }) : t('clinic.listService')}
+            {editing
+              ? t('clinic.updateService', { code })
+              : t('clinic.listService')}
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <input
@@ -828,7 +961,100 @@ export default function ClinicDeskPage() {
               )
             }
           >
-            {busy ? t('common.confirming') : editing ? t('clinic.updateService', { code }) : t('clinic.listService')}
+            {busy
+              ? t('common.confirming')
+              : editing
+                ? t('clinic.updateService', { code })
+                : t('clinic.listService')}
+          </Button>
+        </Card>
+      )}
+
+      {standing === 'Active' && (
+        <Card className="space-y-3 p-5">
+          <div>
+            <h2 className="font-medium">{t('clinic.capacity')}</h2>
+            <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.capacityNote')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <input
+              value={capacityInput}
+              onChange={(e) => setCapacityInput(e.target.value.replace(/\D/g, ''))}
+              placeholder={
+                capacity !== undefined
+                  ? String(capacity)
+                  : t('clinic.capacityPlaceholder')
+              }
+              inputMode="numeric"
+              aria-label={t('clinic.capacity')}
+              className="mono w-40 rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+            />
+            <Button disabled={busy || capacityInput === ''} onClick={saveCapacity}>
+              {busy ? t('common.confirming') : t('clinic.capacitySave')}
+            </Button>
+            <span className="text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.capacityUnlimited')}
+            </span>
+          </div>
+        </Card>
+      )}
+
+      {standing === 'Active' && (
+        <Card className="space-y-3 p-5">
+          <div>
+            <h2 className="font-medium">{t('clinic.priceSchedule')}</h2>
+            <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.priceScheduleNote')}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.priceScheduleService')}
+              <select
+                value={scheduledCode}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setScheduledCode(next);
+                  const service = services.find((s) => String(s.code) === next);
+                  if (service) setScheduledPrice(toAmountInput(service.price));
+                }}
+                className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
+              >
+                <option value="">—</option>
+                {services.map((service) => (
+                  <option key={service.code} value={service.code}>
+                    {service.label} ({service.code})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.priceSchedulePrice')}
+              <input
+                value={scheduledPrice}
+                onChange={(e) => setScheduledPrice(e.target.value)}
+                inputMode="decimal"
+                className="mono mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs text-[var(--color-ink-soft)]">
+              {t('clinic.priceScheduleWhen')}
+              <input
+                type="datetime-local"
+                value={scheduledAt}
+                min={minScheduleAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+          <Button
+            disabled={busy || !scheduledCode || !scheduledPrice || !scheduledAt}
+            onClick={schedulePriceChange}
+          >
+            {busy ? t('common.confirming') : t('clinic.priceScheduleSubmit')}
           </Button>
         </Card>
       )}
@@ -843,12 +1069,11 @@ export default function ClinicDeskPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">{t('clinic.incomingVouchers')}</h2>
+          <h2 className="text-lg font-semibold">
+            {t('clinic.incomingVouchers')}
+          </h2>
           {settleable.length > 0 && (
-            <Button
-              disabled={settleAllBusy}
-              onClick={() => void settleAll()}
-            >
+            <Button disabled={settleAllBusy} onClick={() => void settleAll()}>
               {settleAllBusy
                 ? t('clinic.settlingCount', {
                     done: settleProgress?.done ?? 0,
@@ -864,7 +1089,9 @@ export default function ClinicDeskPage() {
             className="rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] p-3 text-sm"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
-              <span>{t('clinic.settlingVoucher', { id: settleProgress.currentId })}</span>
+              <span>
+                {t('clinic.settlingVoucher', { id: settleProgress.currentId })}
+              </span>
               <span className="mono font-medium">
                 {t('clinic.settledOf', {
                   done: settleProgress.done,
@@ -935,7 +1162,7 @@ export default function ClinicDeskPage() {
               ))}
             </div>
             <label className="block">
-              <span className="block text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+              <span className="block text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                 {t('clinic.searchVoucherNumber')}
               </span>
               <input

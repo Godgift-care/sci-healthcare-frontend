@@ -3,11 +3,11 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import { BASE_FEE } from '@stellar/stellar-sdk';
 import { DetailLink } from '@/components/DetailLink';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { use, useEffect, useMemo, useState } from 'react';
+import useSWR from 'swr';
 
 import { notFound, useSearchParams } from 'next/navigation';
-import { use, useMemo, useState } from 'react';
-import { StrKey } from '@stellar/stellar-sdk';
 
 import { ApiError, type Service } from '@/lib/api';
 import {
@@ -27,6 +27,12 @@ import {
   useVouchers,
 } from '@/lib/hooks';
 import { useSavedIdentity } from '@/lib/useSavedIdentity';
+import {
+  saveCheckoutDraft,
+  loadCheckoutDraft,
+  clearCheckoutDraft,
+  type CheckoutDraft,
+} from '@/lib/checkout-draft';
 import { config, explorerTx, isTestnet } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import {
@@ -35,44 +41,56 @@ import {
   minExpiryDate,
   type ExpiryChoice,
 } from '@/lib/expiry';
-import { usdc, voucher } from '@/lib/protocol';
-import { quoteXlmForUsdc } from '@/lib/stellar';
-import { TransactionTimeoutError, RETRY_FEE_MULTIPLIER } from '@/lib/stellar';
+import { registry, usdc, voucher } from '@/lib/protocol';
+import {
+  generatePresenceSecret,
+  presenceCommitment,
+  savePresenceSecret,
+} from '@/lib/presence-proof';
+import {
+  quoteXlmForUsdc,
+  RETRY_FEE_MULTIPLIER,
+  TransactionTimeoutError,
+  type RestoreFootprintSignContext,
+} from '@/lib/stellar';
+import type { DecodedTransactionDetails } from '@/lib/decode-transaction';
+import { clinicMetadataUrl } from '@/lib/clinic-metadata';
+import { ClinicMetadataLink } from '@/components/ClinicMetadataLink';
 import { sponsorshipAvailable, SPONSOR_MAX_AMOUNT } from '@/lib/sponsorship';
 import { useWallet } from '@/lib/wallet';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import { Sep7FundPanel } from '@/components/Sep7FundPanel';
 import { TestUsdc } from '@/components/TestUsdc';
 import { CopyValue } from '@/components/CopyValue';
 import { useToast } from '@/components/Toast';
+import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
 import { Alert, Button, Card, ExplorerLink, Field } from '@/components/ui';
 import { SkeletonDetail } from '@/components/Skeleton';
 import { FavouriteButton } from '@/components/FavouriteButton';
-import { ClinicMetadataLink } from '@/components/ClinicMetadataLink';
-import { clinicMetadataUrl } from '@/lib/clinic-metadata';
 
+/**
+ * Registry status in the words a funder reads. A funder choosing a clinic
+ * needs to know it is verified, and an unknown status is shown as such
+ * rather than assumed verified.
+ */
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   Active: {
-    label: 'Active',
-    className: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+    label: 'Verified',
+    className: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   },
-  PendingVerification: {
-    label: 'Pending verification',
+  Pending: {
+    label: 'Verification pending',
     className: 'bg-amber-50 text-amber-800 ring-amber-200',
   },
   Suspended: {
     label: 'Suspended',
-    className: 'bg-rose-50 text-rose-800 ring-rose-200',
-  },
-  Retired: {
-    label: 'Retired',
-    className: 'bg-slate-50 text-slate-700 ring-slate-200',
+    className: 'bg-red-50 text-red-700 ring-red-200',
   },
 };
-
 const UNKNOWN_STATUS = {
-  label: 'Unknown',
-  className: 'bg-slate-100 text-slate-700 ring-slate-200',
+  label: 'Status unknown',
+  className: 'bg-slate-100 text-slate-600 ring-slate-200',
 };
 
 function isValidAddress(value: string): boolean {
@@ -85,8 +103,8 @@ export default function ClinicPage({
   params: Promise<{ address: string }>;
 }) {
   const { address } = use(params);
-  const { t } = useLocaleContext();
   const { address: wallet, signTransaction, connect } = useWallet();
+  const { t, locale } = useLocaleContext();
   const searchParams = useSearchParams();
 
   // Validate the route parameter before it reaches any API or contract call.
@@ -104,9 +122,13 @@ export default function ClinicPage({
     (service) =>
       service.code === prefilledServiceCode && service.active !== false,
   );
-
-  const [selectedCodesOverride, setSelectedCodesOverride] = useState<number[] | null>(null);
-  const firstActive = provider?.services.find((s) => s.active !== false) ?? null;
+  // Until the funder changes the basket, the clinic's first active service
+  // is selected, as before baskets existed: most funders pay for one thing.
+  const [selectedCodesOverride, setSelectedCodesOverride] = useState<
+    number[] | null
+  >(null);
+  const firstActive =
+    provider?.services.find((s) => s.active !== false) ?? null;
   const selectedCodes = useMemo(
     () =>
       selectedCodesOverride ??
@@ -117,10 +139,8 @@ export default function ClinicPage({
           : []),
     [selectedCodesOverride, prefilledService, firstActive],
   );
-
   const setSelectedCodes = (update: (current: number[]) => number[]) =>
     setSelectedCodesOverride(update(selectedCodes));
-
   const selectedServices = useMemo(() => {
     if (!provider) return [] as Service[];
     return provider.services.filter((service) =>
@@ -144,8 +164,8 @@ export default function ClinicPage({
   const [draftDismissed, setDraftDismissed] = useState(false);
   const isDraftVisible = Boolean(
     existingDraftOnMount &&
-      existingDraftOnMount.selectedCodes.length > 0 &&
-      !draftDismissed,
+    existingDraftOnMount.selectedCodes.length > 0 &&
+    !draftDismissed,
   );
 
   const restoreDraft = () => {
@@ -173,31 +193,36 @@ export default function ClinicPage({
       ),
     [selectedServices],
   );
-    const requestedAmount =
-      selected && prefilledServiceCode === selected.code
-        ? searchParams.get('amount')
-        : null;
-    const validPrefilledAmount =
-      selected &&
-      requestedAmount !== null &&
-      validateAmountInput(requestedAmount, BigInt(selected.price)) === null
-        ? requestedAmount
-        : null;
+  const requestedAmount =
+    selected && prefilledServiceCode === selected.code
+      ? searchParams.get('amount')
+      : null;
+  const validPrefilledAmount =
+    selected &&
+    requestedAmount !== null &&
+    validateAmountInput(requestedAmount, BigInt(selected.price)) === null
+      ? requestedAmount
+      : null;
   const amount =
     amountOverride ??
     (selected
-        ? validPrefilledAmount ?? toAmountInput(selected.price)
+      ? (validPrefilledAmount ?? toAmountInput(selected.price))
       : selectedServices.length > 0
         ? toAmountInput(String(selectionTotal))
         : '');
   const amountMinimum = selected ? BigInt(selected.price) : selectionTotal;
   const amountError =
-    selectedServices.length > 0 ? validateAmountInput(amount, amountMinimum) : null;
+    selectedServices.length > 0
+      ? validateAmountInput(amount, amountMinimum)
+      : null;
   const [walletBalance, setWalletBalance] = useState<bigint | null>(null);
   const [expiryChoice, setExpiryChoice] = useState<ExpiryChoice>(30);
   const [customExpiry, setCustomExpiry] = useState('');
   const [generatedKey, setGeneratedKey] = useState(false);
+  // #285: an optional code the patient must bring to the clinic.
+  const [requirePresence, setRequirePresence] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [decodedTx, setDecodedTx] = useState<DecodedTransactionDetails | null>(null);
   const [sponsored, setSponsored] = useState(false);
   const [busy, setBusy] = useState(false);
   const [xlmSwapQuote, setXlmSwapQuote] = useState<Awaited<
@@ -269,6 +294,42 @@ export default function ClinicPage({
     error: settledError,
   } = useVouchers({ provider: address, status: 'Settled', limit: 1 });
 
+  // Capacity (#284): read from the registry and the voucher contract, not
+  // the indexer, so a funder's money is never sent to a clinic the contract
+  // will refuse.
+  const { data: capacity } = useSWR(['registry:capacity', address], () =>
+    registry.capacity(address),
+  );
+  const { data: exposure } = useSWR(['voucher:exposure', address], () =>
+    voucher.exposure(address),
+  );
+  const openVouchers = exposure?.vouchers ?? null;
+  const clinicFull =
+    capacity !== undefined &&
+    capacity > 0 &&
+    openVouchers !== null &&
+    openVouchers >= capacity;
+
+  // Upcoming price changes (#282): the contract keeps the scheduled price,
+  // so funders can be warned before it lands.
+  const serviceCodeKey = (provider?.services ?? [])
+    .map((service) => service.code)
+    .join(',');
+  const { data: upcomingPrices } = useSWR(
+    provider && serviceCodeKey
+      ? ['registry:upcoming', address, serviceCodeKey]
+      : null,
+    async () => {
+      const entries = await Promise.all(
+        (provider?.services ?? []).map(
+          async (service) =>
+            [service.code, await registry.upcomingPrice(address, service.code)] as const,
+        ),
+      );
+      return Object.fromEntries(entries.filter(([, change]) => change.price > 0n));
+    },
+  );
+
   // The amount as base units, or null while the field is not a number.
   // Taken from `amount` — the typed override for a single service, the
   // basket total otherwise (the field is read-only there) — because that is
@@ -297,14 +358,19 @@ export default function ClinicPage({
   // What the clinic actually receives, read from the contract so the fee
   // shown is the fee charged. Kept with the amount it was quoted for, so a
   // stale quote is never shown against a newer amount.
-  const [quote, setQuote] = useState<{ amount: bigint; fee: bigint; net: bigint } | null>(null);
+  const [quote, setQuote] = useState<{
+    amount: bigint;
+    fee: bigint;
+    net: bigint;
+  } | null>(null);
   useEffect(() => {
     if (baseAmount === null) return;
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
         const [fee, net] = await voucher.quote(baseAmount);
-        if (!ignore) setQuote({ amount: baseAmount, fee: BigInt(fee), net: BigInt(net) });
+        if (!ignore)
+          setQuote({ amount: baseAmount, fee: BigInt(fee), net: BigInt(net) });
       } catch {
         // A quote is a convenience; funding still validates on chain.
       }
@@ -347,7 +413,9 @@ export default function ClinicPage({
               provider: address,
               serviceCode: service.code,
               amount:
-                selectedServices.length === 1 ? baseAmount : BigInt(service.price),
+                selectedServices.length === 1
+                  ? baseAmount
+                  : BigInt(service.price),
               expiresAt,
             }),
           ),
@@ -360,7 +428,8 @@ export default function ClinicPage({
           });
         }
       } catch {
-        if (!ignore) setNetworkFee({ key: feeRequestKey, fee: null, failed: true });
+        if (!ignore)
+          setNetworkFee({ key: feeRequestKey, fee: null, failed: true });
       }
     }, 350);
 
@@ -368,16 +437,26 @@ export default function ClinicPage({
       ignore = true;
       clearTimeout(timer);
     };
-  }, [address, baseAmount, customExpiry, expiryChoice, feeRequestKey, selectedServices, wallet]);
+  }, [
+    address,
+    baseAmount,
+    customExpiry,
+    expiryChoice,
+    feeRequestKey,
+    selectedServices,
+    wallet,
+  ]);
 
-  const currentNetworkFee = networkFee?.key === feeRequestKey ? networkFee : null;
+  const currentNetworkFee =
+    networkFee?.key === feeRequestKey ? networkFee : null;
   const networkFeeText = !wallet
     ? 'Connect wallet to estimate'
     : !feeRequestKey
       ? 'Enter a valid amount to estimate'
       : currentNetworkFee?.failed
         ? 'Estimate unavailable'
-        : currentNetworkFee?.fee !== null && currentNetworkFee?.fee !== undefined
+        : currentNetworkFee?.fee !== null &&
+            currentNetworkFee?.fee !== undefined
           ? `${formatXlm(currentNetworkFee.fee)} XLM`
           : 'Estimating…';
 
@@ -418,18 +497,26 @@ export default function ClinicPage({
     walletBalance !== null &&
     walletBalance < baseAmount;
   const missingUsdcForFunding =
-    wallet !== null && baseAmount !== null && walletBalance !== null && insufficientUsdcBalance;
-  const usdcShortfall =
-    missingUsdcForFunding ? baseAmount - walletBalance : null;
+    wallet !== null &&
+    baseAmount !== null &&
+    walletBalance !== null &&
+    insufficientUsdcBalance;
+  const usdcShortfall = missingUsdcForFunding
+    ? baseAmount - walletBalance
+    : null;
   let sponsorAmount = 0n;
   try {
     sponsorAmount = toBaseUnits(amount);
   } catch {
     // Incomplete/invalid amounts cannot opt into sponsorship.
   }
-  const canSponsor = sponsorshipAvailable() && selectedServices.length === 1 &&
-    sponsorAmount > 0n && sponsorAmount <= SPONSOR_MAX_AMOUNT &&
-    walletBalance !== null && walletBalance >= sponsorAmount;
+  const canSponsor =
+    sponsorshipAvailable() &&
+    selectedServices.length === 1 &&
+    sponsorAmount > 0n &&
+    sponsorAmount <= SPONSOR_MAX_AMOUNT &&
+    walletBalance !== null &&
+    walletBalance >= sponsorAmount;
   const useSponsor = sponsored;
   const maskedSecret = secret
     ? secret.length <= 8
@@ -451,8 +538,16 @@ export default function ClinicPage({
   async function fund() {
     if (!wallet) return void connect();
     if (selectedServices.length === 0) return;
+    // The contract would reject this with ProviderAtCapacity (#25); say so
+    // before the wallet is asked to sign.
+    if (clinicFull) {
+      toast.error(t('clinic.capacityFullFunders'));
+      return;
+    }
     if (useSponsor && !canSponsor) {
-      toast.error('Sponsored funding requires one voucher up to 100 USDC and enough USDC in your wallet.');
+      toast.error(
+        'Sponsored funding requires one voucher up to 100 USDC and enough USDC in your wallet.',
+      );
       return;
     }
 
@@ -502,7 +597,11 @@ export default function ClinicPage({
 
     try {
       const ref = await beneficiaryRef(identifier, secret);
-      await localIdentity.save(saved.selectedNickname || 'Saved patient', identifier, secret);
+      await localIdentity.save(
+        saved.selectedNickname || 'Saved patient',
+        identifier,
+        secret,
+      );
 
       const wrappedSign = async (
         xdr: string,
@@ -515,11 +614,14 @@ export default function ClinicPage({
       };
 
       for (let i = 0; i < requests.length; i++) {
-        const request = { ...requests[i], beneficiaryRef: ref };
+        const base = requests[i];
+        const service = selectedServices[i];
+        if (!base || !service) continue;
+        const request = { ...base, beneficiaryRef: ref };
         setBatchProgress({
           current: i + 1,
           total: requests.length,
-          label: selectedServices[i].label,
+          label: service.label,
         });
 
         try {
@@ -531,24 +633,52 @@ export default function ClinicPage({
             if (held < request.amount) missingUsdc = request.amount - held;
           }
           if (useSponsor && missingUsdc > 0n) {
-            throw new Error('Sponsored funding requires enough USDC; XLM swaps are not sponsored.');
+            throw new Error(
+              'Sponsored funding requires enough USDC; XLM swaps are not sponsored.',
+            );
           }
-          setTransactionStatus('signing');
+          if (requirePresence && useSponsor) {
+            throw new Error('Turn off sponsored fees to require a presence code.');
+          }
+          if (requirePresence && missingUsdc > 0n) {
+            throw new Error('A presence code needs enough USDC; an XLM swap cannot carry one.');
+          }
+
+          // A presence secret is generated here and only its hash is signed.
+          // The secret is stored locally for the patient's pass.
+          const secretForVoucher = requirePresence
+            ? generatePresenceSecret()
+            : null;
+          const presence = secretForVoucher
+            ? {
+                secret: secretForVoucher,
+                commitment: await presenceCommitment(secretForVoucher),
+              }
+            : null;
           const res =
-            missingUsdc > 0n
-              ? await voucher.createWithXlmSwap(
-                  { ...request, swapAmount: missingUsdc },
-                  wrappedSign,
-                  100,
+            presence && requirePresence
+              ? await voucher.createWithOptions(
+                  { ...request },
+                  { presenceCommitment: presence.commitment },
+                  signTransaction,
                 )
-              : await voucher.create(request, wrappedSign, useSponsor);
-          setTransactionStatus('confirming');
+              : missingUsdc > 0n
+                ? await voucher.createWithXlmSwap(
+                    { ...request, swapAmount: missingUsdc },
+                    signTransaction,
+                    100,
+                  )
+                : await voucher.create(request, signTransaction, useSponsor);
           const balance = await usdc.balance(wallet).catch(() => null);
           if (balance !== null) setWalletBalance(balance);
 
           let newId: string | null = null;
-          if (typeof res.returnValue === 'bigint' || typeof res.returnValue === 'number') {
+          if (
+            typeof res.returnValue === 'bigint' ||
+            typeof res.returnValue === 'number'
+          ) {
             newId = String(res.returnValue);
+            if (presence) savePresenceSecret(newId, presence.secret);
             succeeded.push(newId);
             successfulTxs.push({ hash: res.hash, id: newId });
             void invalidateVouchers(newId);
@@ -574,7 +704,10 @@ export default function ClinicPage({
               const balance = await usdc.balance(wallet).catch(() => null);
               if (balance !== null) setWalletBalance(balance);
               let newId: string | null = null;
-              if (typeof retry.returnValue === 'bigint' || typeof retry.returnValue === 'number') {
+              if (
+                typeof retry.returnValue === 'bigint' ||
+                typeof retry.returnValue === 'number'
+              ) {
                 newId = String(retry.returnValue);
                 succeeded.push(newId);
                 successfulTxs.push({ hash: retry.hash, id: newId });
@@ -587,20 +720,20 @@ export default function ClinicPage({
               continue;
             } catch (retryErr) {
               failed.push({
-                label: selectedServices[i].label,
+                label: service.label,
                 error: humaniseError(retryErr, VOUCHER_ERRORS),
               });
             }
           }
 
           failed.push({
-            label: selectedServices[i].label,
+            label: service.label,
             error: humaniseError(err, VOUCHER_ERRORS),
           });
           setBatchProgress(null);
           setBatchSummary({ succeeded, failed });
           toast.error(
-            `Funded ${succeeded.length} of ${requests.length} service${requests.length === 1 ? '' : 's'} before ${selectedServices[i].label} failed: ${failed[failed.length - 1].error}`,
+            `Funded ${succeeded.length} of ${requests.length} service${requests.length === 1 ? '' : 's'} before ${service.label} failed: ${failed[failed.length - 1]?.error ?? ''}`,
           );
           return;
         }
@@ -617,24 +750,35 @@ export default function ClinicPage({
       const lastHash = successfulTxs.at(-1)?.hash ?? null;
       toast.success(
         <>
-          {requests.length === 1 ? 'Voucher funded.' : `${succeeded.length} vouchers funded.`}
+          {requests.length === 1
+            ? 'Voucher funded.'
+            : `${succeeded.length} vouchers funded.`}
           {firstId && (
             <>
               {' '}
-              <DetailLink detail={{ kind: 'voucher', id: firstId }} className="underline underline-offset-2">
+              <DetailLink
+                detail={{ kind: 'voucher', id: firstId }}
+                className="underline underline-offset-2"
+              >
                 Open voucher #{firstId}
-              </DetailLink>
-              {' '}
+              </DetailLink>{' '}
               ·{' '}
             </>
           )}
-          {lastHash && <ExplorerLink href={explorerTx(lastHash)}>View transaction</ExplorerLink>}
+          {lastHash && (
+            <ExplorerLink href={explorerTx(lastHash)}>
+              View transaction
+            </ExplorerLink>
+          )}
         </>,
       );
     } catch (err) {
       const message = humaniseError(err, VOUCHER_ERRORS);
       setBatchProgress(null);
-      setBatchSummary({ succeeded, failed: [{ label: 'Funding', error: message }] });
+      setBatchSummary({
+        succeeded,
+        failed: [{ label: 'Funding', error: message }],
+      });
       toast.error(message);
     } finally {
       setBusy(false);
@@ -651,11 +795,10 @@ export default function ClinicPage({
   }
 
   const status = STATUS_BADGES[provider.status] ?? UNKNOWN_STATUS;
-  // Shown only for a clinic that published a location (#303). Both links are
-  // inert until tapped, so opening this page contacts no maps provider.
-  const directions = clinicDirectionsLinks(provider);
-  const registeredAt = Number.isFinite(new Date(provider.registeredAt).getTime())
-    ? String(provider.registeredAt)
+  const registeredAt = Number.isFinite(
+    new Date(provider.registeredAt).getTime(),
+  )
+    ? provider.registeredAt
     : null;
   const showSettled = !loadingSettled && !settledError;
   const websiteUrl = clinicMetadataUrl(provider.metadata?.website);
@@ -667,7 +810,9 @@ export default function ClinicPage({
         <Card className="p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold tracking-tight">{provider.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {provider.name}
+              </h1>
               <p className="mono mt-1 text-xs text-[var(--color-ink-soft)]">
                 {provider.country} ·{' '}
                 <CopyValue
@@ -678,7 +823,10 @@ export default function ClinicPage({
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <FavouriteButton address={provider.address} clinicName={provider.name} />
+              <FavouriteButton
+                address={provider.address}
+                clinicName={provider.name}
+              />
               <span
                 className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${status.className}`}
               >
@@ -687,11 +835,11 @@ export default function ClinicPage({
             </div>
           </div>
 
-          {(registeredAt || showSettled) && (
+          {(registeredAt || showSettled || capacity !== undefined) && (
             <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--color-line)] pt-4 sm:grid-cols-3">
               {registeredAt && (
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                  <dt className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                     Registered
                   </dt>
                   <dd className="mt-0.5 text-sm">{formatDate(registeredAt)}</dd>
@@ -699,10 +847,35 @@ export default function ClinicPage({
               )}
               {showSettled && (
                 <div>
-                  <dt className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                  <dt className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                     Vouchers settled
                   </dt>
-                  <dd className="mt-0.5 text-sm tabular-nums">{settledCount}</dd>
+                  <dd className="mt-0.5 text-sm tabular-nums">
+                    {settledCount}
+                  </dd>
+                </div>
+              )}
+              {capacity !== undefined && (
+                <div>
+                  <dt className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                    {t('clinic.capacity')}
+                  </dt>
+                  <dd
+                    className={`mt-0.5 text-sm font-medium ${
+                      clinicFull ? 'text-[var(--color-danger)]' : 'text-emerald-700'
+                    }`}
+                  >
+                    {clinicFull
+                      ? t('clinic.capacityFull')
+                      : capacity === 0
+                        ? t('clinic.capacityUnlimitedShort', {
+                            open: openVouchers ?? 0,
+                          })
+                        : t('clinic.capacityOutstanding', {
+                            open: openVouchers ?? 0,
+                            max: capacity,
+                          })}
+                  </dd>
                 </div>
               )}
             </dl>
@@ -752,7 +925,20 @@ export default function ClinicPage({
                       </div>
                     </div>
                   </div>
-                  <div className="mono text-sm">${formatUsdc(s.price)}</div>
+                  <div className="text-end">
+                    <div className="mono text-sm">${formatUsdc(s.price)}</div>
+                    {upcomingPrices?.[s.code] && (
+                      <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
+                        {t('clinic.priceScheduled', {
+                          price: `$${formatUsdc(upcomingPrices[s.code]!.price, locale)}`,
+                          date: formatDate(
+                            new Date(upcomingPrices[s.code]!.effectiveAt * 1000),
+                            locale,
+                          ),
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </button>
               );
             })}
@@ -767,28 +953,8 @@ export default function ClinicPage({
       <Card className="h-fit space-y-4 p-5">
         <h2 className="font-medium">Fund care</h2>
 
-        {isDraftVisible && existingDraftOnMount && (
-          <div
-            data-testid="checkout-draft-banner"
-            className="rounded-lg border border-[var(--color-brand)]/30 bg-[var(--color-brand-soft)]/20 p-3 text-sm space-y-2"
-          >
-            <div className="font-medium text-xs text-[var(--color-ink)]">
-              {t('checkoutDraft.foundTitle')}
-            </div>
-            <p className="text-xs text-[var(--color-ink-soft)]">
-              {t('checkoutDraft.foundDescription', {
-                count: existingDraftOnMount.selectedCodes.length,
-              })}
-            </p>
-            <div className="flex items-center gap-2 pt-1">
-              <Button onClick={restoreDraft}>
-                {t('checkoutDraft.restore')}
-              </Button>
-              <Button variant="ghost" onClick={discardDraft}>
-                {t('checkoutDraft.discard')}
-              </Button>
-            </div>
-          </div>
+        {clinicFull && (
+          <Alert kind="info">{t('clinic.capacityFullFunders')}</Alert>
         )}
 
         {batchProgress && (
@@ -825,7 +991,8 @@ export default function ClinicPage({
                 {batchSummary.failed.length === 1 ? '' : 's'}:{' '}
                 {batchSummary.failed
                   .map((failure) => `${failure.label} (${failure.error})`)
-                  .join(', ')}.
+                  .join(', ')}
+                .
               </Alert>
             )}
           </div>
@@ -842,14 +1009,22 @@ export default function ClinicPage({
             <Field label="Selected services">
               <div className="space-y-2">
                 {selectedServices.map((service) => (
-                  <div key={service.code} className="flex items-center justify-between gap-3">
+                  <div
+                    key={service.code}
+                    className="flex items-center justify-between gap-3"
+                  >
                     <span className="text-sm">{service.label}</span>
-                    <span className="mono text-sm">${formatUsdc(service.price)}</span>
+                    <span className="mono text-sm">
+                      ${formatUsdc(service.price)}
+                    </span>
                   </div>
                 ))}
                 <div className="flex items-center justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-sm font-medium">
                   <span>Total</span>
-                  <span className="mono">${formatUsdc(selectionTotal)}</span>
+                  <span className="flex flex-col items-end">
+                    <span className="mono">${formatUsdc(selectionTotal)}</span>
+                    <LocalEstimate amount={selectionTotal} />
+                  </span>
                 </div>
               </div>
             </Field>
@@ -863,8 +1038,25 @@ export default function ClinicPage({
               }}
             />
 
+            {/* #285: a secret generated here, committed on chain, carried by
+                the patient. Nothing about it goes to the API. */}
+            <label className="flex items-start gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-3">
+              <input
+                type="checkbox"
+                checked={requirePresence}
+                onChange={(e) => setRequirePresence(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span className="text-sm">
+                {t('clinic.requirePresence')}
+                <span className="mt-0.5 block text-xs text-[var(--color-ink-soft)]">
+                  {t('clinic.requirePresenceNote')}
+                </span>
+              </span>
+            </label>
+
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+              <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                 Patient reference
               </span>
               <input
@@ -876,7 +1068,7 @@ export default function ClinicPage({
             </label>
 
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+              <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                 Secret key (32+ characters)
               </span>
               <div className="mt-1 flex gap-2">
@@ -901,21 +1093,21 @@ export default function ClinicPage({
                 </Button>
               </div>
               <span className="mt-1 block text-xs text-[var(--color-ink-soft)]">
-                Used to derive an opaque reference. Never sent anywhere, and never
-                written to the ledger.
+                Used to derive an opaque reference. Never sent anywhere, and
+                never written to the ledger.
               </span>
             </label>
 
             {generatedKey && (
               <Alert kind="info">
-                This key is the only way to look up this patient&apos;s care history
-                later. Save the patient on this browser or keep a separate backup;
-                the key cannot be recovered.
+                This key is the only way to look up this patient&apos;s care
+                history later. Save the patient on this browser or keep a
+                separate backup; the key cannot be recovered.
               </Alert>
             )}
 
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+              <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                 Amount (USDC)
               </span>
               <input
@@ -924,11 +1116,16 @@ export default function ClinicPage({
                 inputMode="decimal"
                 readOnly={selectedServices.length > 1}
                 aria-invalid={Boolean(amountError)}
-                aria-describedby={amountError ? 'clinic-amount-error' : undefined}
+                aria-describedby={
+                  amountError ? 'clinic-amount-error' : undefined
+                }
                 className={`mono mt-1 w-full rounded-lg border px-3 py-2 text-sm ${amountError ? 'border-red-500' : 'border-[var(--color-line)]'}`}
               />
               {amountError ? (
-                <span id="clinic-amount-error" className="mt-1 block text-xs text-red-600">
+                <span
+                  id="clinic-amount-error"
+                  className="mt-1 block text-xs text-red-600"
+                >
                   {amountError}
                 </span>
               ) : selectedServices.length > 0 ? (
@@ -939,11 +1136,11 @@ export default function ClinicPage({
               <div className="mt-2 flex items-center justify-between gap-3 text-xs">
                 <span className="text-[var(--color-ink-soft)]">
                   Wallet USDC balance:{' '}
-                  {wallet ? (
-                    walletBalance === null ? '—' : `$${formatUsdc(walletBalance)}`
-                  ) : (
-                    'Connect wallet'
-                  )}
+                  {wallet
+                    ? walletBalance === null
+                      ? '—'
+                      : `$${formatUsdc(walletBalance)}`
+                    : 'Connect wallet'}
                 </span>
                 {usdcShortfall !== null && (
                   <span className="font-medium text-red-600">
@@ -957,30 +1154,37 @@ export default function ClinicPage({
                   {formatUsdc(currentQuote.fee)} protocol fee. Refunds are free.
                 </span>
               )}
-              <span role="status" className="mt-1 block text-xs text-[var(--color-ink-soft)]">
+              <span
+                role="status"
+                className="mt-1 block text-xs text-[var(--color-ink-soft)]"
+              >
                 Estimated network fee: {networkFeeText}
               </span>
               {xlmSwapQuote && (
                 <span className="mt-2 block rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-900">
                   XLM swap: {formatXlm(xlmSwapQuote.xlmCost)} XLM quoted to buy{' '}
-                  {formatUsdc(xlmSwapQuote.usdcAmount)} USDC, with a 1% slippage cap of{' '}
-                  {formatXlm(xlmSwapQuote.maxXlm)} XLM before the transaction aborts.
+                  {formatUsdc(xlmSwapQuote.usdcAmount)} USDC, with a 1% slippage
+                  cap of {formatXlm(xlmSwapQuote.maxXlm)} XLM before the
+                  transaction aborts.
                 </span>
               )}
               {!xlmSwapQuote && insufficientUsdcBalance && (
                 <span className="mt-2 block text-xs text-red-600">
-                  Not enough USDC in your wallet for this. You need ${formatUsdc(usdcShortfall ?? 0n)} more.
+                  Not enough USDC in your wallet for this. You need $
+                  {formatUsdc(usdcShortfall ?? 0n)} more.
                 </span>
               )}
             </label>
 
             <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+              <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                 Patient must attend within
               </span>
               <select
                 value={expiryChoice}
-                onChange={(e) => setExpiryChoice(e.target.value as ExpiryChoice)}
+                onChange={(e) =>
+                  setExpiryChoice(e.target.value as ExpiryChoice)
+                }
                 className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
               >
                 {EXPIRY_OPTIONS.map((d) => (
@@ -995,7 +1199,7 @@ export default function ClinicPage({
             {expiryChoice === 'custom' && (
               <div>
                 <label className="block">
-                  <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
+                  <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
                     Expiry date
                   </span>
                   <input
@@ -1036,14 +1240,19 @@ export default function ClinicPage({
             {sponsorshipAvailable() && (
               <div className="space-y-2 text-sm">
                 <label className="flex items-start gap-2">
-                  <input type="checkbox" checked={useSponsor} disabled={(!canSponsor && !sponsored) || busy}
-                    onChange={(event) => setSponsored(event.target.checked)} />
+                  <input
+                    type="checkbox"
+                    checked={useSponsor}
+                    disabled={(!canSponsor && !sponsored) || busy}
+                    onChange={(event) => setSponsored(event.target.checked)}
+                  />
                   <span>Request sponsored fees (first voucher)</span>
                 </label>
                 <p className="text-xs text-[var(--color-ink-soft)]">
-                  Testnet only: one voucher up to 100 USDC, with fees up to 1 XLM.
-                  You still need an active account and enough USDC. The sponsor checks
-                  eligibility. If declined, you can turn this off to pay fees with XLM.
+                  Testnet only: one voucher up to 100 USDC, with fees up to 1
+                  XLM. You still need an active account and enough USDC. The
+                  sponsor checks eligibility. If declined, you can turn this off
+                  to pay fees with XLM.
                 </p>
               </div>
             )}
@@ -1079,7 +1288,10 @@ export default function ClinicPage({
                   setReviewing(true);
                 }}
                 disabled={
-                  busy || trustline.status === 'checking' || (insufficientUsdcBalance && !xlmSwapQuote)
+                  busy ||
+                  clinicFull ||
+                  trustline.status === 'checking' ||
+                  (insufficientUsdcBalance && !xlmSwapQuote)
                 }
                 className="w-full"
               >
@@ -1097,7 +1309,7 @@ export default function ClinicPage({
               </Button>
             )}
 
-            {selected && baseAmount !== null && !useSponsor && (
+            {selected && baseAmount !== null && !useSponsor && !requirePresence && (
               <Sep7FundPanel
                 amount={baseAmount}
                 expiresAt={fundingExpiresAt}
@@ -1112,7 +1324,9 @@ export default function ClinicPage({
                   toast.success(
                     <>
                       Voucher funded from a SEP-7 wallet.{' '}
-                      <ExplorerLink href={explorerTx(hash)}>View transaction</ExplorerLink>
+                      <ExplorerLink href={explorerTx(hash)}>
+                        View transaction
+                      </ExplorerLink>
                     </>,
                   );
                 }}
@@ -1126,8 +1340,8 @@ export default function ClinicPage({
                 chars={4}
                 label={t('components.copyValue.labels.contractId')}
               />{' '}
-              and released to the clinic only after an attester confirms delivery.
-              Unclaimed vouchers are refundable after {expirySummary}.
+              and released to the clinic only after an attester confirms
+              delivery. Unclaimed vouchers are refundable after {expirySummary}.
             </p>
           </>
         )}
@@ -1138,7 +1352,10 @@ export default function ClinicPage({
               <h3 className="text-lg font-medium">Review funding</h3>
               <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
                 Check the details below before signing{' '}
-                {selectedServices.length === 1 ? 'the voucher' : `${selectedServices.length} vouchers`}.
+                {selectedServices.length === 1
+                  ? 'the voucher'
+                  : `${selectedServices.length} vouchers`}
+                .
               </p>
             </div>
 
@@ -1151,21 +1368,43 @@ export default function ClinicPage({
                 <dt className="text-[var(--color-ink-soft)]">Services</dt>
                 <dd className="text-end font-medium">
                   {selectedServices
-                    .map((service) => `${service.label} · $${formatUsdc(service.price)}`)
+                    .map(
+                      (service) =>
+                        `${service.label} · $${formatUsdc(service.price)}`,
+                    )
                     .join(', ')}
                 </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <dt className="text-[var(--color-ink-soft)]">Patient reference</dt>
-                <dd className="text-end font-medium">{identifier || 'Not set'}</dd>
+                <dt className="text-[var(--color-ink-soft)]">
+                  Patient reference
+                </dt>
+                <dd className="text-end font-medium">
+                  {identifier || 'Not set'}
+                </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-[var(--color-ink-soft)]">Patient key</dt>
                 <dd className="mono text-end font-medium">{maskedSecret}</dd>
               </div>
+              {requirePresence && (
+                <div className="flex items-start justify-between gap-3">
+                  <dt className="text-[var(--color-ink-soft)]">
+                    {t('clinic.requirePresence')}
+                  </dt>
+                  <dd className="text-end font-medium text-emerald-700">
+                    {t('clinic.requirePresenceReview')}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-[var(--color-ink-soft)]">Amount</dt>
-                <dd className="mono text-end font-medium">${reviewAmount}</dd>
+                <dd className="text-end font-medium">
+                  <span className="mono">${reviewAmount}</span>
+                  {baseAmount !== null && (
+                    <LocalEstimate amount={baseAmount} className="block" />
+                  )}
+                </dd>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <dt className="text-[var(--color-ink-soft)]">Protocol fee</dt>
@@ -1183,8 +1422,8 @@ export default function ClinicPage({
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-[var(--color-ink-soft)]">Paid in XLM</dt>
                   <dd className="mono text-end font-medium">
-                    up to {formatXlm(xlmSwapQuote.maxXlm)} XLM for {formatUsdc(xlmSwapQuote.usdcAmount)}{' '}
-                    USDC
+                    up to {formatXlm(xlmSwapQuote.maxXlm)} XLM for{' '}
+                    {formatUsdc(xlmSwapQuote.usdcAmount)} USDC
                   </dd>
                 </div>
               )}
@@ -1194,22 +1433,64 @@ export default function ClinicPage({
               </div>
             </dl>
 
+            {/* Decoded Transaction Details (#334) */}
+            <details
+              className="group rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4 text-xs"
+              data-testid="decoded-transaction-details"
+            >
+              <summary className="cursor-pointer font-medium text-[var(--color-ink)] hover:text-[var(--color-primary)] focus:outline-none flex items-center justify-between">
+                <span>Transaction details (decoded contract call)</span>
+                <span className="text-[var(--color-ink-soft)] text-xs group-open:hidden">+ Show</span>
+                <span className="text-[var(--color-ink-soft)] text-xs hidden group-open:inline">− Hide</span>
+              </summary>
+              <div className="mt-3 space-y-2 border-t border-[var(--color-line)] pt-3 text-[var(--color-ink-soft)] font-mono text-[11px] break-all">
+                {decodedTx ? (
+                  <>
+                    <div>
+                      <span className="text-[var(--color-ink)] font-semibold">Contract:</span>{' '}
+                      {decodedTx.operations[0]?.contractId || config.contracts.voucher}
+                    </div>
+                    <div>
+                      <span className="text-[var(--color-ink)] font-semibold">Function:</span>{' '}
+                      {decodedTx.operations[0]?.method || 'create_voucher'}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-[var(--color-ink)] font-semibold">Decoded Arguments:</div>
+                      {decodedTx.operations[0]?.args?.map((arg: { name?: string; value: string }) => (
+                        <div key={arg.name} className="pl-2 flex flex-col sm:flex-row sm:gap-2">
+                          <span className="text-[var(--color-ink)]">{arg.name}:</span>
+                          <span>{arg.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div>Decoding transaction envelope from Soroban…</div>
+                )}
+              </div>
+            </details>
+
             {useSponsor && (
               <Alert kind="info">
-                Requesting sponsored transaction fees. Your signed funding transaction
-                is sent to the sponsor; your patient identifier and secret key stay here.
-                A declined request will not fall back to charging your XLM.
+                Requesting sponsored transaction fees. Your signed funding
+                transaction is sent to the sponsor; your patient identifier and
+                secret key stay here. A declined request will not fall back to
+                charging your XLM.
               </Alert>
             )}
 
             <div className="flex gap-2">
-              <Button variant="ghost" className="flex-1" onClick={() => setReviewing(false)}>
+              <Button
+                variant="ghost"
+                className="flex-1"
+                onClick={() => setReviewing(false)}
+              >
                 Back
               </Button>
               <Button
                 className="flex-1"
                 onClick={() => void fund()}
-                disabled={busy || (insufficientUsdcBalance && !xlmSwapQuote)}
+                disabled={busy || clinicFull || (insufficientUsdcBalance && !xlmSwapQuote)}
               >
                 {busy
                   ? txStatus === 'signing'

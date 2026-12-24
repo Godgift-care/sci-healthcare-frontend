@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Voucher } from '@sci-healthcare/client';
 
 import { formatDate, shortAddress } from '@/lib/amounts';
 import { api } from '@/lib/api';
@@ -23,6 +22,7 @@ import { useSavedIdentity } from '@/lib/useSavedIdentity';
 import {
   DEFAULT_SORT,
   SORT_LABELS,
+  VOUCHER_STATUSES,
   clinicOptions,
   filterVouchers,
   parseSort,
@@ -34,41 +34,43 @@ import { groupVouchersByPatient } from '@/lib/voucher-groups';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
+import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { RecentVouchers } from '@/components/RecentVouchers';
+import { ShareReceiptButton } from '@/components/ShareReceiptButton';
 import { TestUsdc } from '@/components/TestUsdc';
-import {
-  PatientCareHistory,
-  VoucherBulkActions,
-  VoucherFilterBar,
-  VoucherTable,
-  VoucherTotals,
-} from '@/components/my-vouchers';
+import { VoucherRow } from '@/components/VoucherRow';
+import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 export default function MyPage() {
   const { address, signTransaction, connect } = useWallet();
   const { t } = useLocaleContext();
   useLiveUpdates();
 
+  // The filter choices are view state, so they live in the URL — but they are
+  // written with the History API rather than a Next navigation. Reading them
+  // through `useSearchParams` forces the whole page through client rendering,
+  // which leaves only the Suspense fallback in the prerendered HTML and pushes
+  // Largest Contentful Paint past its budget (lighthouserc.json).
   const [query, setQuery] = useState('');
+  // Two selects changed in quick succession would both build on the query from
+  // the render before the first write landed, so the later write would drop the
+  // earlier choice. Build every write on the last query we wrote instead.
   const queryRef = useRef('');
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const selectVisibleRef = useRef<HTMLInputElement>(null);
-
   useEffect(() => {
     const sync = () => {
       const next = window.location.search.replace(/^\?/, '');
       queryRef.current = next;
       setQuery(next);
     };
+    // The prerendered HTML cannot see the URL, so the unfiltered view renders
+    // first and the query is applied on hydration. Vouchers arrive after that
+    // anyway, so no unfiltered rows flash in.
     sync();
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
 
   const searchParams = useMemo(() => new URLSearchParams(query), [query]);
-  const statusFilter = parseStatus(searchParams.get('status'));
-  const clinicFilter = searchParams.get('clinic');
-  const sort = parseSort(searchParams.get('sort'));
 
   const saved = useSavedIdentity();
   // null until the user types, so the saved values show through.
@@ -170,18 +172,19 @@ export default function MyPage() {
   const seenIds = new Set(walletFunded.map((v) => v.id));
   const funded = [...walletFunded, ...refVouchers.filter((v) => !seenIds.has(v.id))];
 
-  const statusChoices = useMemo(
-    () => Array.from(new Set(funded.map((v) => v.status))).sort(),
-    [funded],
-  );
+  // Filters and sort live in the URL, so a reload keeps the view.
+  const statusFilter = parseStatus(searchParams.get('status'));
+  const clinicFilter = searchParams.get('clinic');
+  const sort = parseSort(searchParams.get('sort'));
 
   const clinics = clinicOptions(funded);
-  const clinicChoices = useMemo(
-    () =>
-      clinicFilter && !clinics.some((c) => c.address === clinicFilter)
-        ? [...clinics, { address: clinicFilter, name: shortAddress(clinicFilter, 6) }]
-        : clinics,
-    [clinics, clinicFilter],
+  const clinicChoices =
+    clinicFilter && !clinics.some((c) => c.address === clinicFilter)
+      ? [...clinics, { address: clinicFilter, name: shortAddress(clinicFilter, 6) }]
+      : clinics;
+  // Only statuses in use are offered, plus a stale one still in the URL.
+  const statusChoices = VOUCHER_STATUSES.filter(
+    (s) => s === statusFilter || funded.some((v) => v.status === s),
   );
   const visible = sortVouchers(
     filterVouchers(funded, { status: statusFilter, clinic: clinicFilter }),
@@ -210,6 +213,7 @@ export default function MyPage() {
 
   function setParam(key: 'status' | 'clinic' | 'sort', value: string) {
     writeParams((params) => {
+      // Defaults are omitted, so an unfiltered /my stays a clean link.
       if (!value || (key === 'sort' && value === DEFAULT_SORT)) params.delete(key);
       else params.set(key, value);
     });
@@ -228,31 +232,31 @@ export default function MyPage() {
   const selectedRefundable = selectedVouchers.filter((v) => v.isRefundable);
   const allVisibleSelected =
     visible.length > 0 && visible.every((v) => selectedIds.has(v.id));
+  const someVisibleSelected = visible.some((v) => selectedIds.has(v.id));
 
-  function toggleVisibleSelection(checked: boolean) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      for (const v of visible) {
-        if (checked) next.add(v.id);
-        else next.delete(v.id);
-      }
-      return next;
-    });
-  }
+  useEffect(() => {
+    if (selectVisibleRef.current) {
+      selectVisibleRef.current.indeterminate =
+        someVisibleSelected && !allVisibleSelected;
+    }
+  }, [allVisibleSelected, someVisibleSelected]);
 
   function toggleVoucherSelection(id: string, checked: boolean) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
   }
 
-  function clearSelected(idsToRemove: string[]) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      for (const id of idsToRemove) next.delete(id);
+  function toggleVisibleSelection(checked: boolean) {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      for (const voucher of visible) {
+        if (checked) next.add(voucher.id);
+        else next.delete(voucher.id);
+      }
       return next;
     });
   }
@@ -485,7 +489,7 @@ export default function MyPage() {
         await cameraElement.play();
 
         controls = await reader.decodeFromVideoDevice(
-          devices[0].deviceId,
+          devices[0]!.deviceId,
           cameraElement,
           async (result, error) => {
             if (cancelled) return;
@@ -565,6 +569,12 @@ export default function MyPage() {
               className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
             >
               Transaction history
+            </Link>
+            <Link
+              href="/recurring"
+              className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
+            >
+              Recurring funding
             </Link>
             {walletFunded.length > 0 && (
               <Button variant="ghost" onClick={() => void downloadFundedVouchersCsv()}>
@@ -659,7 +669,6 @@ export default function MyPage() {
         {address && funded.length === 0 && (
           <Empty>No vouchers yet. Pick a clinic to fund care.</Empty>
         )}
-
         {funded.length > 0 && (
           <Card className="space-y-3 p-4">
             <div className="grid gap-3 sm:grid-cols-3">
@@ -982,15 +991,25 @@ export default function MyPage() {
                       {formatDate(r.settledAt)}
                     </div>
                   </div>
-                  <div className="mono">${r.amountDisplay}</div>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="mono">${r.amountDisplay}</div>
+                    <ShareReceiptButton
+                      receipt={{
+                        voucherId: r.voucherId,
+                        service: r.serviceLabel ?? `Service ${r.serviceCode}`,
+                        clinic: r.providerName ?? null,
+                        amount: r.amountDisplay,
+                        settledOn: formatDate(r.settledAt),
+                      }}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
           </Card>
         )}
       </section>
-
-      <PatientCareHistory />
+      <ExpiryReminders vouchers={funded} />
     </div>
   );
 }

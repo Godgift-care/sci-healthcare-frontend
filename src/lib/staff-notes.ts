@@ -50,10 +50,9 @@ function writeNotes(notes: StaffNotes): boolean {
   if (typeof window === 'undefined') return false;
   try {
     cachedNotes = { ...notes };
-    window.localStorage.setItem(
-      STAFF_NOTES_STORAGE_KEY,
-      JSON.stringify(cachedNotes),
-    );
+    if (!setStorageItem(STAFF_NOTES_STORAGE_KEY, JSON.stringify(cachedNotes))) {
+      return false;
+    }
     window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
     return true;
   } catch {

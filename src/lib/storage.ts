@@ -27,6 +27,10 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  RECURRING_PLANS: 'sci:recurring-plans',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_CACHE: 'sci-fx-rates',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -153,6 +157,30 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
+    key: STORAGE_KEYS.RECURRING_PLANS,
+    purpose: 'Funder recurring voucher funding plans with amount, interval, clinic, services and opaque patient reference.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Opt-in preference for browser reminders before a voucher expires.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Selected local currency for optional approximate USDC estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Cached daily exchange rates for optional local-currency estimates.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
 ] as const;
 
 function getStorage(): Storage | null {
@@ -214,6 +242,41 @@ export function removeStorageItem(key: StorageKey): boolean {
 /**
  * Clears all registered keys managed by this application.
  */
+/** Reads a raw local-storage value, including keys with dynamic suffixes. */
+export function readStoredValue(key: string): string | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Writes a raw local-storage value, including keys with dynamic suffixes. */
+export function writeStoredValue(key: string, value: string): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes a raw local-storage value, including keys with dynamic suffixes. */
+export function deleteStoredValue(key: string): boolean {
+  const storage = getStorage();
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function clearAppStorage(): void {
   const storage = getStorage();
   if (!storage) return;
