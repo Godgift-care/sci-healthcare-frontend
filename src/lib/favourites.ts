@@ -123,7 +123,7 @@ export function setClinicFavourite(
       cachedRaw = JSON.stringify(next);
       cachedList = next;
     } else {
-      // Storage might be disabled/quota exceeded.
+      // Storage might be disabled/quota exceeded. Keep in-memory cache updated for this session.
       memoryFallback = next;
       cachedRaw = null;
       cachedList = next;

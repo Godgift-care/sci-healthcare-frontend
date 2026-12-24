@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Voucher } from '@sci-healthcare/client';
 
 import { formatDate, shortAddress } from '@/lib/amounts';
 import { api } from '@/lib/api';
@@ -48,15 +49,20 @@ import {
 } from '@/lib/voucher-folders';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { ShareReceiptButton } from '@/components/ShareReceiptButton';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
+import { SecretKeyInput } from '@/components/SecretKeyInput';
 import { RecentVouchers } from '@/components/RecentVouchers';
+import { SkeletonCard } from '@/components/Skeleton';
+import { VoucherRecommendations } from '@/components/VoucherRecommendations';
+import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { TestUsdc } from '@/components/TestUsdc';
 import {
-  VoucherFolderControls,
   PatientCareHistory,
+  VoucherFolderControls,
 } from '@/components/my-vouchers';
-import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 import { VoucherRow } from '@/components/VoucherRow';
+import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 export default function MyPage() {
   const { address, signTransaction, connect } = useWallet();
@@ -79,80 +85,6 @@ export default function MyPage() {
     funder: string | null;
     message: string | null;
   }>({ funder: null, message: null });
-
-  const folderData =
-    folderState.funder === address
-      ? folderState.data
-      : address
-        ? readVoucherFolders(address)
-        : EMPTY_VOUCHER_FOLDERS;
-  const activeFolder =
-    folderSelection.funder === address ? folderSelection.folder : null;
-  const folderError =
-    folderErrorState.funder === address ? folderErrorState.message : null;
-
-  function setActiveFolder(folder: string | null) {
-    setFolderSelection({ funder: address ?? null, folder });
-  }
-
-  function setFolderError(message: string | null) {
-    setFolderErrorState({ funder: address ?? null, message });
-  }
-
-  function saveFolderData(next: VoucherFolderData): boolean {
-    if (!address || !writeVoucherFolders(address, next)) {
-      setFolderError('Could not save your folders in this browser.');
-      return false;
-    }
-    setFolderState({ funder: address, data: next });
-    setFolderError(null);
-    return true;
-  }
-
-  function createFolder(value: string): boolean {
-    const name = value.trim();
-    if (!name || name.length > 40) {
-      setFolderError('Enter a folder name up to 40 characters long.');
-      return false;
-    }
-    if (
-      folderData.folders.some(
-        (folder) => folder.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      setFolderError('A folder with that name already exists.');
-      return false;
-    }
-    return saveFolderData({
-      ...folderData,
-      folders: [...folderData.folders, name],
-    });
-  }
-
-  function moveVoucherToFolder(voucherId: string, folder: string | null) {
-    if (folder !== null && !folderData.folders.includes(folder)) return;
-    const assignments = { ...folderData.assignments };
-    if (folder) assignments[voucherId] = folder;
-    else delete assignments[voucherId];
-    saveFolderData({ ...folderData, assignments });
-  }
-
-  function deleteFolder(name: string) {
-    const assignments = Object.fromEntries(
-      Object.entries(folderData.assignments).filter(
-        ([, folder]) => folder !== name,
-      ),
-    );
-    if (
-      saveFolderData({
-        folders: folderData.folders.filter((folder) => folder !== name),
-        assignments,
-      }) &&
-      activeFolder === name
-    ) {
-      setActiveFolder(null);
-    }
-  }
 
   useEffect(() => {
     const sync = () => {
@@ -240,6 +172,7 @@ export default function MyPage() {
   const {
     vouchers: walletFunded,
     error: fundedError,
+    isLoading: fundedLoading,
     mutate: mutateFunded,
   } = useVouchers(address ? { funder: address } : null);
 
@@ -290,6 +223,16 @@ export default function MyPage() {
     filterVouchers(funded, { status: statusFilter, clinic: clinicFilter }),
     sort,
   );
+  const folderData =
+    folderState.funder === address
+      ? folderState.data
+      : address
+        ? readVoucherFolders(address)
+        : EMPTY_VOUCHER_FOLDERS;
+  const activeFolder =
+    folderSelection.funder === address ? folderSelection.folder : null;
+  const folderError =
+    folderErrorState.funder === address ? folderErrorState.message : null;
   const folderVisible =
     activeFolder === null
       ? visible
@@ -297,6 +240,70 @@ export default function MyPage() {
           (voucher) =>
             (folderData.assignments[voucher.id] ?? '') === activeFolder,
         );
+
+  function setActiveFolder(folder: string | null) {
+    setFolderSelection({ funder: address ?? null, folder });
+  }
+
+  function setFolderError(message: string | null) {
+    setFolderErrorState({ funder: address ?? null, message });
+  }
+
+  function saveFolderData(next: VoucherFolderData): boolean {
+    if (!address || !writeVoucherFolders(address, next)) {
+      setFolderError('Could not save your folders in this browser.');
+      return false;
+    }
+    setFolderState({ funder: address, data: next });
+    setFolderError(null);
+    return true;
+  }
+
+  function createFolder(value: string): boolean {
+    const name = value.trim();
+    if (!name || name.length > 40) {
+      setFolderError('Enter a folder name up to 40 characters long.');
+      return false;
+    }
+    if (
+      folderData.folders.some(
+        (folder) => folder.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      setFolderError('A folder with that name already exists.');
+      return false;
+    }
+    return saveFolderData({
+      ...folderData,
+      folders: [...folderData.folders, name],
+    });
+  }
+
+  function moveVoucherToFolder(voucherId: string, folder: string | null) {
+    if (folder !== null && !folderData.folders.includes(folder)) return;
+    const assignments = { ...folderData.assignments };
+    if (folder) assignments[voucherId] = folder;
+    else delete assignments[voucherId];
+    saveFolderData({ ...folderData, assignments });
+  }
+
+  function deleteFolder(name: string) {
+    const assignments = Object.fromEntries(
+      Object.entries(folderData.assignments).filter(
+        ([, folder]) => folder !== name,
+      ),
+    );
+    if (
+      saveFolderData({
+        folders: folderData.folders.filter((folder) => folder !== name),
+        assignments,
+      }) &&
+      activeFolder === name
+    ) {
+      setActiveFolder(null);
+    }
+  }
+
   // Group by the patient saved on this device. Without one, every row would
   // sit under "Unknown patients", so the flat list is clearer.
   const groups = savedRef
@@ -335,7 +342,6 @@ export default function MyPage() {
       params.delete('clinic');
       params.delete('sort');
     });
-    setActiveFolder(null);
   }
 
   const refundable = funded.filter((v) => v.isRefundable);
@@ -613,7 +619,8 @@ export default function MyPage() {
         if (cancelled) return;
         const devices = await BrowserQRCodeReader.listVideoInputDevices();
         if (cancelled) return;
-        if (devices.length === 0) {
+        const device = devices[0];
+        if (!device) {
           throw new Error('No camera is available on this device.');
         }
 
@@ -635,7 +642,7 @@ export default function MyPage() {
         await cameraElement.play();
 
         controls = await reader.decodeFromVideoDevice(
-          devices[0].deviceId,
+          device.deviceId,
           cameraElement,
           async (result, error) => {
             if (cancelled) return;
@@ -685,15 +692,7 @@ export default function MyPage() {
   // Batch selection wraps every row, whether the list is grouped by patient or
   // flat, so the two renderings cannot drift apart.
   const renderVoucherRow = (v: (typeof visible)[number]) => (
-    <div
-      key={v.id}
-      draggable
-      onDragStart={(event) => {
-        event.dataTransfer.setData('text/plain', v.id);
-        event.dataTransfer.effectAllowed = 'move';
-      }}
-      className="flex items-start gap-3"
-    >
+    <div key={v.id} className="flex items-start gap-3">
       <label className="inline-flex min-h-11 shrink-0 items-center">
         <input
           type="checkbox"
@@ -707,26 +706,6 @@ export default function MyPage() {
         />
       </label>
       <div className="min-w-0 flex-1">
-        <div className="mb-1 flex justify-end">
-          <label className="sr-only" htmlFor={`voucher-folder-${v.id}`}>
-            Move voucher #{v.id} to folder
-          </label>
-          <select
-            id={`voucher-folder-${v.id}`}
-            value={folderData.assignments[v.id] ?? ''}
-            onChange={(event) =>
-              moveVoucherToFolder(v.id, event.target.value || null)
-            }
-            className="min-h-11 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs"
-          >
-            <option value="">Uncategorized</option>
-            {folderData.folders.map((folder) => (
-              <option key={folder} value={folder}>
-                {folder}
-              </option>
-            ))}
-          </select>
-        </div>
         <VoucherRow
           v={v}
           actions={['dispute', 'refund', 'settle']}
@@ -740,6 +719,7 @@ export default function MyPage() {
     <div className="space-y-8">
       <TestUsdc />
       <RecentVouchers />
+      <VoucherRecommendations providers={providers} vouchers={walletFunded} />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -813,6 +793,7 @@ export default function MyPage() {
             {t('my.selectedCount', { count: selectedVouchers.length })}
           </p>
         )}
+        {address && !fundedError && <ExpiryReminders vouchers={walletFunded} />}
         {batchProgress && (
           <div className="rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] p-3 text-sm">
             <div className="flex items-center justify-between text-xs text-[var(--color-ink-soft)]">
@@ -863,7 +844,14 @@ export default function MyPage() {
         {!address && (
           <Empty>Connect a wallet to see vouchers you have funded.</Empty>
         )}
-        {address && funded.length === 0 && (
+        {address && fundedLoading && funded.length === 0 && (
+          <div className="space-y-3">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        )}
+
+        {address && !fundedLoading && funded.length === 0 && (
           <Empty>No vouchers yet. Pick a clinic to fund care.</Empty>
         )}
 
@@ -950,7 +938,7 @@ export default function MyPage() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
               <span aria-live="polite">
-                Showing {visible.length} of {funded.length} voucher
+                Showing {folderVisible.length} of {funded.length} voucher
                 {funded.length === 1 ? '' : 's'}
               </span>
               {!isDefaultView && (
@@ -1184,17 +1172,11 @@ export default function MyPage() {
                 className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
               />
             </label>
-            <label className="block">
-              <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                Secret key
-              </span>
-              <input
-                type="password"
-                value={secret}
-                onChange={(e) => setSecret(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-              />
-            </label>
+            <SecretKeyInput
+              label="Secret key"
+              value={secret}
+              onChange={setSecret}
+            />
           </div>
           {historyError && <Alert>{historyError}</Alert>}
           <Button onClick={() => void loadHistory()}>Look up history</Button>
@@ -1245,7 +1227,18 @@ export default function MyPage() {
                       {formatDate(r.settledAt)}
                     </div>
                   </div>
-                  <div className="mono">${r.amountDisplay}</div>
+                  <div className="flex flex-col items-end gap-1.5">
+                    <div className="mono">${r.amountDisplay}</div>
+                    <ShareReceiptButton
+                      receipt={{
+                        voucherId: r.voucherId,
+                        service: r.serviceLabel ?? `Service ${r.serviceCode}`,
+                        clinic: r.providerName ?? null,
+                        amount: r.amountDisplay,
+                        settledOn: formatDate(r.settledAt),
+                      }}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -1253,7 +1246,6 @@ export default function MyPage() {
         )}
       </section>
 
-      <PatientCareHistory />
     </div>
   );
 }
