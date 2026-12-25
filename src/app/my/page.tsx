@@ -57,10 +57,7 @@ import { SkeletonCard } from '@/components/Skeleton';
 import { VoucherRecommendations } from '@/components/VoucherRecommendations';
 import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { TestUsdc } from '@/components/TestUsdc';
-import {
-  PatientCareHistory,
-  VoucherFolderControls,
-} from '@/components/my-vouchers';
+import { VoucherFolderControls } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
 import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 

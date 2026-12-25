@@ -12,7 +12,9 @@ test.describe('Live updates and SWR cache invalidation (#63, #64)', () => {
     let streamUrl = '';
 
     await page.addInitScript(() => {
-      window.__SCI_POLL_INTERVAL_MS__ = 60_000;
+      (
+        window as unknown as { __SCI_POLL_INTERVAL_MS__?: number }
+      ).__SCI_POLL_INTERVAL_MS__ = 60_000;
     });
     await useMockWallet(page, FUNDER);
     await page.route('http://localhost:8080/**', async (route) => {
