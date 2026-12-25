@@ -9,6 +9,10 @@ import ha from '@/messages/ha.json';
 import sw from '@/messages/sw.json';
 import yo from '@/messages/yo.json';
 
-import type { Messages } from './config';
+import { locales, type Messages } from './config';
+import { registerCatalog } from './translate';
 
 export const messages: Messages = { en, fr, sw, yo, ha };
+
+// Server components call translate() directly, so it needs every language too.
+for (const locale of locales) registerCatalog(locale, messages[locale]);
