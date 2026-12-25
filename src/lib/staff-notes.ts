@@ -49,14 +49,12 @@ function readNotes(): StaffNotes {
 function writeNotes(notes: StaffNotes): boolean {
   if (typeof window === 'undefined') return false;
   cachedNotes = { ...notes };
-  const saved = setStorageItem(
-    STAFF_NOTES_STORAGE_KEY,
-    JSON.stringify(cachedNotes),
-  );
-  if (saved) {
-    window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
+  // Storage may be unavailable in private browsing or by user policy.
+  if (!setStorageItem(STAFF_NOTES_STORAGE_KEY, JSON.stringify(cachedNotes))) {
+    return false;
   }
-  return saved;
+  window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
+  return true;
 }
 
 /** All staff notes on this device, keyed by voucher id. */

@@ -2,8 +2,8 @@ import { batchSettleMethod } from './batch-settle';
 import type { xdr } from '@stellar/stellar-sdk';
 
 import { claimOrQueue } from './claim-queue';
-import { rememberFundedClinic } from './recent-clinics';
 import { config, isTestnet, sponsorEnabled } from './config';
+import { rememberFundedClinic } from './recent-clinics';
 import {
   FaucetClient,
   ProviderCategory,
@@ -109,69 +109,40 @@ function createVoucherArgs(params: CreateVoucherParams): xdr.ScVal[] {
   });
 }
 
+/**
+ * `create_voucher_with_options` arguments, encoded against the contract's
+ * published ABI. Built here rather than through the checked-in voucher
+ * bindings because those predate the options method.
+ */
+async function createVoucherOptionsArgs(
+  params: CreateVoucherParams,
+  options: { presenceCommitment?: string; disputeWindow?: number },
+): Promise<xdr.ScVal[]> {
+  const clean = params.beneficiaryRef.startsWith('0x')
+    ? params.beneficiaryRef.slice(2)
+    : params.beneficiaryRef;
+  const commitment = options.presenceCommitment
+    ? await arg.bytes32(options.presenceCommitment)
+    : null;
+  return [
+    await arg.address(params.funder),
+    await arg.bytes32(clean),
+    await arg.address(params.provider),
+    await arg.u32(params.serviceCode),
+    await arg.i128(params.amount),
+    await arg.u64(params.expiresAt),
+    await arg.struct({
+      presence_commitment: await arg.option(commitment),
+      dispute_window: await arg.option(
+        options.disputeWindow === undefined
+          ? null
+          : await arg.u64(options.disputeWindow),
+      ),
+    }),
+  ];
+}
+
 export const voucher = {
-  async createWithOptions(
-    params: CreateVoucherParams,
-    presenceCommitment: string,
-    sign: SignFn,
-  ) {
-    const args = [
-      await arg.address(params.funder),
-      await arg.bytes32(params.beneficiaryRef),
-      await arg.address(params.provider),
-      await arg.u32(params.serviceCode),
-      await arg.i128(params.amount),
-      await arg.u64(params.expiresAt),
-      await arg.bytes32(presenceCommitment),
-    ];
-    return invokeContract(
-      config.contracts.voucher,
-      'create_voucher_with_options',
-      args,
-      params.funder,
-      sign,
-    );
-  },
-  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
-    const raw = await readContract<{ vouchers: number; value: bigint }>(
-      config.contracts.voucher,
-      'get_exposure',
-      [await arg.address(provider)],
-    );
-    return {
-      vouchers: Number(raw.vouchers),
-      value: BigInt(raw.value),
-    };
-  },
-  async options(voucherId: string): Promise<{ presenceCommitment: string | null }> {
-    const raw = await readContract<{ presence_commitment?: string | null; presenceCommitment?: string | null }>(
-      config.contracts.voucher,
-      'get_voucher_options',
-      [await arg.u64(Number(voucherId))],
-    );
-    return {
-      presenceCommitment:
-        raw?.presence_commitment ?? raw?.presenceCommitment ?? null,
-    };
-  },
-  async claimWithProof(
-    provider: string,
-    voucherId: string,
-    secret: string,
-    sign: SignFn,
-  ) {
-    return invokeContract(
-      config.contracts.voucher,
-      'claim_with_proof',
-      [
-        await arg.address(provider),
-        await arg.u64(Number(voucherId)),
-        await arg.bytes(secret),
-      ],
-      provider,
-      sign,
-    );
-  },
   /** get_config() -> Config */
   async admin(): Promise<string> {
     const result = await readContract<{ admin: string }>(
@@ -196,6 +167,25 @@ export const voucher = {
     // and only the clinic's public address.
     rememberFundedClinic(params.provider);
     return result;
+  },
+
+  /**
+   * `create_voucher_with_options`: the same call with optional terms (#285).
+   * `presenceCommitment` is `SHA-256(secret)` as hex; `disputeWindow` is in
+   * seconds. Both unset behaves exactly like `create`.
+   */
+  async createWithOptions(
+    params: CreateVoucherParams,
+    options: { presenceCommitment?: string; disputeWindow?: number },
+    sign: SignFn,
+  ) {
+    return invokeContract(
+      config.contracts.voucher,
+      'create_voucher_with_options',
+      await createVoucherOptionsArgs(params, options),
+      params.funder,
+      sign,
+    );
   },
 
   /** Simulates create_voucher without signing or submitting it. */
@@ -341,6 +331,60 @@ export const voucher = {
    */
   async claim(provider: string, voucherId: string, sign: SignFn) {
     return claimOrQueue(provider, voucherId, sign);
+  },
+
+  /**
+   * claim_with_proof(provider, voucher_id, secret): claims a voucher funded
+   * with a presence commitment by revealing the patient's code (#285).
+   */
+  async claimWithProof(
+    provider: string,
+    voucherId: string,
+    secret: string,
+    sign: SignFn,
+  ) {
+    return invokeContract(
+      config.contracts.voucher,
+      'claim_with_proof',
+      [
+        await arg.address(provider),
+        await arg.u64(BigInt(voucherId)),
+        await arg.bytes(secret),
+      ],
+      provider,
+      sign,
+    );
+  },
+
+  /** The voucher's optional terms (#285); absent fields read as null. */
+  async options(voucherId: string): Promise<{
+    presenceCommitment: string | null;
+    disputeWindow: number | null;
+  }> {
+    const raw = await readContract<{
+      presence_commitment: Uint8Array | Buffer | null;
+      dispute_window: bigint | null;
+    }>(config.contracts.voucher, 'get_voucher_options', [
+      await arg.u64(BigInt(voucherId)),
+    ]);
+    const commitment = raw.presence_commitment;
+    return {
+      presenceCommitment: commitment
+        ? Buffer.from(commitment).toString('hex')
+        : null,
+      disputeWindow:
+        raw.dispute_window === null ? null : Number(raw.dispute_window),
+    };
+  },
+
+  /** A clinic's open vouchers and value, straight from the voucher contract. */
+  async exposure(provider: string): Promise<{ vouchers: number; value: bigint }> {
+    const raw = await readContract<{ vouchers: number; value: bigint }>(
+      config.contracts.voucher,
+      'get_exposure',
+      [await arg.address(provider)],
+    );
+    return { vouchers: Number(raw.vouchers), value: BigInt(raw.value) };
   },
 
   /** attestations_left(attester) -> u32, remaining today (UTC). */
@@ -576,41 +620,50 @@ export const voucher = {
     );
   },
 
-  /** resolve_split(admin, voucher_id, to_provider): admin splits escrow, routing `to_provider` to the clinic. */
+  /**
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
+   */
   async resolveSplit(
     admin: string,
     voucherId: string,
     toProvider: bigint,
     sign: SignFn,
   ) {
+    const args = [
+      await arg.address(admin),
+      await arg.u64(BigInt(voucherId)),
+      await arg.i128(toProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'resolve_split',
-      [
-        await arg.address(admin),
-        await arg.u64(Number(voucherId)),
-        await arg.i128(toProvider),
-      ],
+      args,
       admin,
       sign,
     );
   },
 
-  /** redirect(funder, voucher_id, new_provider): move a funded voucher to another clinic (#287). */
+  /**
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
+   */
   async redirect(
     funder: string,
     voucherId: string,
     newProvider: string,
     sign: SignFn,
   ) {
+    const args = [
+      await arg.address(funder),
+      await arg.u64(BigInt(voucherId)),
+      await arg.address(newProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'redirect',
-      [
-        await arg.address(funder),
-        await arg.u64(Number(voucherId)),
-        await arg.address(newProvider),
-      ],
+      args,
       funder,
       sign,
     );

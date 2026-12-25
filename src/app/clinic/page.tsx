@@ -1,16 +1,26 @@
 'use client';
 
-import { formatUsdc, toBaseUnits } from '@/lib/amounts';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import Link from 'next/link';
+
+import { toBaseUnits } from '@/lib/amounts';
+import { saveScannedPresenceCode } from '@/lib/presence-proof';
 import { registry } from '@/lib/protocol';
-import { Button, Card, Empty } from '@/components/ui';
+import { Button, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
-import { QrScannerModal } from '@/components/QrScannerModal';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
+import { WidgetBoundary } from '@/components/WidgetBoundary';
 import {
+  ClinicAnalyticsSection,
+  ClinicCapacitySection,
+  ClinicDailySummarySection,
+  ClinicDocumentsSection,
   ClinicCheckIn,
   ClinicEarningsSection,
+  ClinicPriceScheduleSection,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
   ClinicVoucherQueueSection,
@@ -18,21 +28,61 @@ import {
   useClinicDesk,
 } from '@/components/clinic-desk';
 
+// The camera decoder is large, so it loads when the scanner is opened.
+const QrScannerModal = dynamic(
+  () =>
+    import('@/components/QrScannerModal').then(
+      (module) => module.QrScannerModal,
+    ),
+  { ssr: false },
+);
+
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
   }
 
   return (
-    <div className="space-y-8">
+    <div className="clinic-desk-page space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{d.t('clinic.title')}</h1>
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
             {d.standing === null ? d.t('clinic.checking') : STANDING_TEXT[d.standing]}
           </p>
+          {d.standing !== null &&
+            d.standing !== 'Unregistered' &&
+            d.capacity !== undefined && (
+              <p
+                className={`mt-1 text-sm font-medium ${
+                  d.full
+                    ? 'text-[var(--color-danger)]'
+                    : 'text-[var(--color-brand)]'
+                }`}
+              >
+                {d.full
+                  ? d.t('clinic.capacityFull')
+                  : d.capacity === 0
+                    ? d.t('clinic.capacityUnlimitedShort', {
+                        open: d.outstanding ?? 0,
+                      })
+                    : d.t('clinic.capacityOutstanding', {
+                        open: d.outstanding ?? 0,
+                        max: d.capacity,
+                      })}
+              </p>
+            )}
         </div>
         <div>
           <Button
@@ -61,121 +111,59 @@ export default function ClinicDeskPage() {
         </div>
       </div>
 
-      <QrScannerModal
-        open={d.scannerOpen}
-        onClose={() => d.setScannerOpen(false)}
-        onScan={(voucherId) => {
-          d.setScannerOpen(false);
-          d.router.push(`/vouchers/${voucherId}`);
-        }}
-      />
-
-      {d.standing === 'Active' && (
-        <>
-          {d.capacity !== undefined && (
-            <Card className="space-y-3 p-5">
-              <h2 className="font-medium">{d.t('clinic.capacity')}</h2>
-              {d.full && (
-                <p className="text-sm font-medium text-[var(--color-danger)]">
-                  {d.t('clinic.capacityFull')}
-                </p>
-              )}
-              <p className="text-xs text-[var(--color-ink-soft)]">
-                {d.t('clinic.capacityNote')}
-              </p>
-              <label className="block">
-                <span className="text-xs text-[var(--color-ink-soft)]">
-                  {d.t('clinic.capacity')}
-                </span>
-                <input
-                  aria-label="Voucher capacity"
-                  type="number"
-                  min="0"
-                  value={d.capacityDraft}
-                  onChange={(event) => d.setCapacityDraft(event.target.value)}
-                  placeholder={d.t('clinic.capacityPlaceholder')}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-                />
-              </label>
-              <p className="text-xs text-[var(--color-ink-soft)]">
-                {d.t('clinic.capacityUnlimited')}
-              </p>
-              <Button
-                disabled={!d.capacityDraft}
-                onClick={() => void d.setCapacity()}
-              >
-                {d.t('clinic.capacitySave')}
-              </Button>
-            </Card>
-          )}
-
-          <Card className="space-y-3 p-5">
-            <h2 className="font-medium">{d.t('clinic.priceSchedule')}</h2>
-            <p className="text-xs text-[var(--color-ink-soft)]">
-              {d.t('clinic.priceScheduleNote')}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block">
-                <span className="text-xs text-[var(--color-ink-soft)]">
-                  {d.t('clinic.priceScheduleService')}
-                </span>
-                <select
-                  aria-label="Service"
-                  value={d.scheduledCode}
-                  onChange={(event) => {
-                    d.setScheduledCode(event.target.value);
-                    const service = d.provider?.services.find(
-                      (item) => String(item.code) === event.target.value,
-                    );
-                    if (service) d.setScheduledPrice(formatUsdc(service.price));
-                  }}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-                >
-                  <option value="">Select a service</option>
-                  {d.provider?.services.map((service) => (
-                    <option key={service.code} value={service.code}>
-                      {service.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs text-[var(--color-ink-soft)]">
-                  {d.t('clinic.priceSchedulePrice')}
-                </span>
-                <input
-                  value={d.scheduledPrice}
-                  onChange={(event) => d.setScheduledPrice(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs text-[var(--color-ink-soft)]">
-                  {d.t('clinic.priceScheduleWhen')}
-                </span>
-                <input
-                  aria-label="Takes effect"
-                  type="datetime-local"
-                  value={d.scheduledAt}
-                  onChange={(event) => d.setScheduledAt(event.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-                />
-              </label>
-            </div>
-            <Button
-              disabled={!d.scheduledCode || !d.scheduledPrice || !d.scheduledAt}
-              onClick={() => void d.schedulePrice()}
-            >
-              {d.t('clinic.priceScheduleSubmit')}
-            </Button>
-          </Card>
-        </>
+      {d.scannerOpen && (
+        <WidgetBoundary label="The scanner">
+          <QrScannerModal
+            open={d.scannerOpen}
+            onClose={() => d.setScannerOpen(false)}
+            onScan={(voucherId, presenceSecret) => {
+              d.setScannerOpen(false);
+              // The code stays in memory; it is never put in a URL or stored.
+              if (presenceSecret) {
+                saveScannedPresenceCode(voucherId, presenceSecret);
+              }
+              d.router.push(`/vouchers/${voucherId}`);
+            }}
+          />
+        </WidgetBoundary>
       )}
 
+      <div role="group" aria-label={d.t('clinic.tabs.label')} className="flex flex-wrap gap-2">
+        {CLINIC_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`inline-flex max-sm:min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+              tab === item.id
+                ? 'border-transparent bg-[var(--color-brand)] text-[var(--color-brand-text)]'
+                : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            {d.t(item.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'analytics' && (
+        <ClinicAnalyticsSection
+          vouchers={d.earningsVouchers}
+          receipts={d.earningsReceipts}
+          now={d.now}
+          t={d.t}
+        />
+      )}
+
+      {tab === 'documents' && (
+        <ClinicDocumentsSection clinicAddress={d.address} t={d.t} />
+      )}
+
+      {tab === 'desk' && (
+        <>
       {/* Keyboard-first check-in (#505): code → patient → claim. Only an
           active clinic can claim, so only it is offered the flow. */}
       {d.standing === 'Active' && <ClinicCheckIn onDone={d.refreshAll} />}
-
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}
@@ -187,93 +175,36 @@ export default function ClinicDeskPage() {
       <OfflineClaimQueue />
 
       {d.standing !== null && d.standing !== 'Unregistered' && (
-        <section
-          aria-labelledby="clinic-daily-summary"
-          className="clinic-daily-summary space-y-4 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-5"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-line)] pb-4">
-            <div>
-              <h2 id="clinic-daily-summary" className="text-lg font-semibold">
-                {d.t('clinic.dailySummary')}
-              </h2>
-              <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
-                {d.t('clinic.dailySummaryNote')}
-              </p>
-              <p className="mt-1 text-xs text-[var(--color-ink-soft)]">
-                {d.t('clinic.dailyTimeZone', { timeZone: d.timeZone ?? '—' })}
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              onClick={() => window.print()}
-              disabled={!d.dailyEarnings || d.receiptsLoading || d.loadingEarnings}
-              className="print:hidden"
-            >
-              {d.t('clinic.dailyPrint')}
-            </Button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2">
-            {[
-              ['dailyClaimed', d.dailyEarnings?.claimedCount],
-              ['dailyAttested', d.dailyEarnings?.attestedCount],
-              ['dailySettled', d.dailyEarnings?.settledCount],
-              [
-                'dailyReceived',
-                d.dailyEarnings
-                  ? `$${d.formatUsdc(d.dailyEarnings.netReceived, d.locale)}`
-                  : undefined,
-              ],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-xl border border-[var(--color-line)] p-4 print:break-inside-avoid"
-              >
-                <div className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
-                  {d.t(`clinic.${label}`)}
-                </div>
-                <div className="mt-1 text-2xl font-bold tabular-nums">
-                  {d.loadingEarnings || d.receiptsLoading || !d.timeZone
-                    ? '—'
-                    : d.earningsError || d.receiptsError
-                      ? '—'
-                      : value}
-                </div>
-              </div>
-            ))}
-          </div>
-          {(d.earningsError || d.receiptsError) && (
-            <p className="text-sm text-[var(--color-ink-soft)]">
-              {d.t('clinic.earningsUnavailable')}
-            </p>
-          )}
-          {d.timeZone && (
-            <p className="text-xs text-[var(--color-ink-soft)]">
-              {new Intl.DateTimeFormat(
-                d.locale === 'fr'
-                  ? 'fr-FR'
-                  : d.locale === 'sw'
-                    ? 'sw-KE'
-                    : 'en-GB',
-                { dateStyle: 'long', timeZone: d.timeZone },
-              ).format(new Date(d.now))}
-            </p>
-          )}
-        </section>
-      )}
-
-      {d.standing !== null && d.standing !== 'Unregistered' && (
-        <ClinicEarningsSection
-          clinicStats={d.stats}
-          earnings={d.earnings}
-          earningsReady={!d.loadingEarnings && d.earnings !== null}
+        <ClinicDailySummarySection
+          dailyEarnings={d.dailyEarnings}
           earningsLoading={d.loadingEarnings}
-          statsError={d.statsError}
+          receiptsLoading={d.receiptsLoading}
           earningsError={d.earningsError}
-          months={d.months}
+          receiptsError={d.receiptsError}
+          now={d.now}
+          timeZone={d.timeZone}
           locale={d.locale}
           t={d.t}
         />
+      )}
+
+      {d.standing !== null && d.standing !== 'Unregistered' && (
+        <div className="space-y-3">
+          <ClinicEarningsSection
+            clinicStats={d.stats}
+            earnings={d.earnings}
+            earningsReady={!d.loadingEarnings && d.earnings !== null}
+            earningsLoading={d.loadingEarnings}
+            statsError={d.statsError}
+            earningsError={d.earningsError}
+            months={d.months}
+            locale={d.locale}
+            t={d.t}
+          />
+          <Link href="/clinic/earnings" className="inline-block text-sm underline">
+            {d.t('earningsPage.viewHistory')}
+          </Link>
+        </div>
       )}
 
       {d.standing === 'Unregistered' && (
@@ -328,6 +259,45 @@ export default function ClinicDeskPage() {
         />
       )}
 
+      {d.standing === 'Active' && (
+        <ClinicCapacitySection
+          capacity={d.capacity}
+          submitting={d.busy}
+          onSave={(maxOutstanding) =>
+            void d.submit(() =>
+              registry.setCapacity(
+                d.address!,
+                maxOutstanding,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
+        />
+      )}
+
+      {d.standing === 'Active' && (
+        <ClinicPriceScheduleSection
+          services={(d.provider?.services ?? []).filter(
+            (service) => service.active !== false,
+          )}
+          now={d.now}
+          submitting={d.busy}
+          onSchedule={(code, price, effectiveAt) =>
+            void d.submit(() =>
+              registry.scheduleServicePrice(
+                d.address!,
+                code,
+                price,
+                effectiveAt,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
+        />
+      )}
+
       {d.standing === 'Active' && d.provider?.country && (
         <Sep24Cashout
           account={d.address}
@@ -355,6 +325,8 @@ export default function ClinicDeskPage() {
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }

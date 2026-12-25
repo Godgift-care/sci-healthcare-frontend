@@ -27,6 +27,9 @@
  */
 
 const CACHE = 'sci-healthcare-shell-v1';
+const REMINDER_DB = 'sci-healthcare-reminders-v1';
+const REMINDER_STORE = 'reminders';
+const REMINDER_SYNC_TAG = 'expiry-reminders';
 const API_CACHE = 'sci-healthcare-api-v1';
 const API_CACHE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -73,9 +76,29 @@ self.addEventListener('install', (event) => {
           cache.add(new Request(url, { cache: 'reload' })).catch(() => undefined),
         ),
       );
+      await cacheShellAssets(cache);
     })(),
   );
 });
+
+/**
+ * The scripts and styles the cached document needs.
+ *
+ * On a first visit they load before this worker controls the page, so the
+ * fetch handler never sees them. Chromium can still replay them from its HTTP
+ * cache while offline; WebKit cannot, and the shell stayed at "Loading…" on an
+ * iPhone. They are immutable and were just downloaded, so this normally reads
+ * the HTTP cache rather than the network.
+ */
+async function cacheShellAssets(cache) {
+  const shell = await cache.match('/');
+  if (!shell) return;
+  const html = await shell.text();
+  const assets = new Set(html.match(/\/_next\/static\/[^"'\\\s)]+/g) ?? []);
+  await Promise.all(
+    [...assets].map((url) => cache.add(url).catch(() => undefined)),
+  );
+}
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
@@ -96,48 +119,6 @@ self.addEventListener('activate', (event) => {
     })(),
   );
 });
-
-const REMINDER_DB = 'sci-expiry-reminders';
-const REMINDER_STORE = 'reminders';
-
-function openReminderDb() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(REMINDER_DB, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(REMINDER_STORE)) {
-        db.createObjectStore(REMINDER_STORE);
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function replaceReminders(reminders) {
-  const db = await openReminderDb();
-  await new Promise((resolve, reject) => {
-    const transaction = db.transaction(REMINDER_STORE, 'readwrite');
-    const store = transaction.objectStore(REMINDER_STORE);
-    store.clear();
-    store.put(reminders, 'active');
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-  });
-  db.close();
-}
-
-async function readReminders() {
-  const db = await openReminderDb();
-  const reminders = await new Promise((resolve, reject) => {
-    const transaction = db.transaction(REMINDER_STORE, 'readonly');
-    const request = transaction.objectStore(REMINDER_STORE).get('active');
-    request.onsuccess = () => resolve(request.result ?? []);
-    request.onerror = () => reject(request.error);
-  });
-  db.close();
-  return reminders;
-}
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SET_EXPIRY_REMINDERS') {
@@ -319,12 +300,37 @@ async function cacheFirst(request) {
 
 /** Stale-while-revalidate for public API responses (#343). */
 async function staleWhileRevalidateApi(request) {
-  try {
-    return await fetch(request);
-  } catch {
-    return new Response(JSON.stringify({ error: 'Network unavailable' }), {
-      status: 503,
-      headers: { 'content-type': 'application/json' },
-    });
+  const cache = await caches.open(API_CACHE);
+  const cached = await cache.match(request);
+
+  const fetchPromise = fetch(request)
+    .then(async (response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        const headers = new Headers(copy.headers);
+        headers.set('sw-cached-at', Date.now().toString());
+        const responseToCache = new Response(await copy.blob(), {
+          status: copy.status,
+          statusText: copy.statusText,
+          headers,
+        });
+        await cache.put(request, responseToCache);
+      }
+      return response;
+    })
+    // With nothing cached, fail as the network did. An invented answer would
+    // reach the page as a reply from the indexer, not as "cannot reach it".
+    .catch(() => cached || Response.error());
+
+  if (cached) {
+    const cachedAt = Number(cached.headers.get('sw-cached-at') || 0);
+    const isFresh = Date.now() - cachedAt < API_CACHE_MAX_AGE_MS;
+    if (isFresh) {
+      // Revalidate in background
+      fetchPromise.catch(() => undefined);
+      return cached;
+    }
   }
+
+  return fetchPromise;
 }

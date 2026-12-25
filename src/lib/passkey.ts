@@ -90,7 +90,9 @@ export async function connectPasskeyWallet(): Promise<{
 
   const storedAddr = getStoredPasskeyAddress();
   const storedId =
-    typeof window !== 'undefined' ? getStorageItem(PASSKEY_STORAGE_ID) : null;
+    typeof window !== 'undefined'
+      ? getStorageItem(PASSKEY_STORAGE_ID)
+      : null;
 
   if (storedAddr && storedId) {
     try {

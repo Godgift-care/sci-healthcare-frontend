@@ -89,7 +89,7 @@ describe('installTrustedTypesDefaultPolicy', () => {
     vi.resetModules();
   });
 
-  it('creates the default policy with framework script and HTML rules', async () => {
+  it('creates the default policy with a script-URL rule only', async () => {
     const { createPolicy } = stubWindow();
     vi.resetModules();
     const { installTrustedTypesDefaultPolicy } =
@@ -100,9 +100,9 @@ describe('installTrustedTypesDefaultPolicy', () => {
 
     const [name, rules] = createPolicy.mock.calls[0] as [string, Rules];
     expect(name).toBe('default');
-    // The framework needs HTML and script URLs, but inline script creation
-    // remains outside the default policy.
-    expect(Object.keys(rules)).toEqual(['createScriptURL', 'createHTML']);
+    // No createHTML/createScript: inline markup and inline script must keep
+    // throwing under enforcement.
+    expect(Object.keys(rules)).toEqual(['createScriptURL']);
   });
 
   it('allows same-origin and the analytics origin, and nothing else', async () => {

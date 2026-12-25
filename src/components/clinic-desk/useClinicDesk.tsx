@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 
-import { formatUsdc, toAmountInput, toBaseUnits } from '@/lib/amounts';
+import { formatUsdc, toAmountInput } from '@/lib/amounts';
 import { monthlyEarnings, summariseDailyEarnings, summariseEarnings } from '@/lib/clinic-earnings';
 import { useNow } from '@/lib/hooks/useNow';
 import { useSyncExternalStore } from 'react';
@@ -71,10 +71,6 @@ export function useClinicDesk() {
     total: number;
     currentId: string;
   } | null>(null);
-  const [capacityDraft, setCapacityDraft] = useState('');
-  const [scheduledCode, setScheduledCode] = useState('');
-  const [scheduledPrice, setScheduledPrice] = useState('');
-  const [scheduledAt, setScheduledAt] = useState('');
   const [settleSummary, setSettleSummary] = useState<{
     settled: string[];
     failed: { id: string; error: string }[];
@@ -140,18 +136,27 @@ export function useClinicDesk() {
         ? provider.status
         : null;
 
-  const { data: capacity } = useSWR(
-    address && standing === 'Active' ? ['registry-capacity', address] : null,
+  // Capacity (#284): the contract's declared maximum and the clinic's own
+  // open-voucher count, both read on chain so the desk and a funder agree.
+  const registered = standing !== null && standing !== 'Unregistered';
+  const { data: capacity, mutate: mutateCapacity } = useSWR(
+    address && registered ? ['registry:capacity', address] : null,
     () => registry.capacity(address!),
   );
-  const { data: exposure } = useSWR(
-    address && standing === 'Active' ? ['voucher-exposure', address] : null,
+  const { data: exposure, mutate: mutateExposure } = useSWR(
+    address && registered ? ['voucher:exposure', address] : null,
     () => protocol.exposure(address!),
   );
-  const outstanding = exposure?.vouchers ?? 0;
-  const full = capacity !== undefined && capacity > 0 && outstanding >= capacity;
+  const outstanding = exposure?.vouchers ?? null;
+  const full =
+    capacity !== undefined &&
+    capacity > 0 &&
+    outstanding !== null &&
+    outstanding >= capacity;
 
   function refreshAll() {
+    void mutateCapacity();
+    void mutateExposure();
     void refreshProvider();
     void refreshStats();
     void refreshEarnings();
@@ -203,19 +208,8 @@ export function useClinicDesk() {
         id: f.id,
         error: humaniseError(f.error, undefined, locale),
       }));
+      // The summary on the desk lists what was paid and what was not.
       setSettleSummary({ settled: res.settled, failed });
-      if (res.settled.length > 0 && failed.length === 0) {
-        toast.success(t('clinic.settledCountSuccess', { count: res.settled.length }));
-      } else if (res.settled.length > 0) {
-        toast.error(
-          t('clinic.settledPartial', {
-            settled: res.settled.length,
-            failed: failed.length,
-          }),
-        );
-      } else if (failed.length > 0) {
-        toast.error(t('clinic.settleAllFailed'));
-      }
     } catch (err) {
       toast.error(humaniseError(err, undefined, locale));
     } finally {
@@ -236,31 +230,6 @@ export function useClinicDesk() {
     setCode('');
     setLabel('');
     setPrice('');
-  }
-
-  async function setCapacity() {
-    if (!address) return;
-    const maxOutstanding = Number(capacityDraft);
-    if (!Number.isInteger(maxOutstanding) || maxOutstanding < 0) return;
-    await submit(() => registry.setCapacity(address, maxOutstanding, signTransaction!));
-  }
-
-  async function schedulePrice() {
-    if (!address || !scheduledCode || !scheduledPrice || !scheduledAt) return;
-    const effectiveAt = Math.floor(new Date(scheduledAt).getTime() / 1000);
-    if (!Number.isFinite(effectiveAt) || effectiveAt - Math.floor(Date.now() / 1000) < 86_400) {
-      toast.error(t('clinic.priceNoticeError'));
-      return;
-    }
-    await submit(() =>
-      registry.scheduleServicePrice(
-        address,
-        Number(scheduledCode),
-        toBaseUnits(scheduledPrice),
-        effectiveAt,
-        signTransaction!,
-      ),
-    );
   }
 
   const counts = statusCounts(vouchers);
@@ -328,16 +297,6 @@ export function useClinicDesk() {
     capacity,
     outstanding,
     full,
-    capacityDraft,
-    setCapacityDraft,
-    scheduledCode,
-    setScheduledCode,
-    scheduledPrice,
-    setScheduledPrice,
-    scheduledAt,
-    setScheduledAt,
-    setCapacity,
-    schedulePrice,
     refreshAll,
     submit,
     settleable,

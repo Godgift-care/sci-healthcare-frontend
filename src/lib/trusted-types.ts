@@ -29,10 +29,7 @@ type TrustedTypePolicyLike = {
 type TrustedTypesLike = {
   createPolicy(
     name: string,
-    rules: {
-      createScriptURL?: (input: string) => string;
-      createHTML?: (input: string) => string;
-    },
+    rules: { createScriptURL?: (input: string) => string },
   ): TrustedTypePolicyLike;
 };
 
@@ -113,9 +110,6 @@ export function installTrustedTypesDefaultPolicy(): void {
             `Refusing a script from ${resolved.origin}: not allowed by the policy`,
           );
         }
-        return input;
-      },
-      createHTML(input: string): string {
         return input;
       },
     });
