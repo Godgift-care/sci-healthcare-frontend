@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 
 import { useToast } from '@/components/Toast';
@@ -48,9 +48,6 @@ export default function DisputeManagementPage() {
   const [evidence, setEvidence] = useState<EvidenceFiles>({});
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [resolution, setResolution] = useState<Resolution | null>(null);
-  const [quote, setQuote] = useState<[bigint, bigint] | null>(null);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const { data, error, mutate } = useSWR(
@@ -63,34 +60,21 @@ export default function DisputeManagementPage() {
       }),
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    setQuote(null);
-    setQuoteError(null);
-    if (!resolution || resolution.refundFunder) {
-      setQuoteLoading(false);
-      return;
-    }
-
-    setQuoteLoading(true);
-    void voucherContract
-      .quote(BigInt(resolution.voucher.amount))
-      .then((amounts) => {
-        if (!cancelled) setQuote(amounts);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled)
-          setQuoteError(
-            cause instanceof Error ? cause.message : String(cause),
-          );
-      })
-      .finally(() => {
-        if (!cancelled) setQuoteLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [resolution]);
+  // What the clinic would be paid; a refund returns the full amount.
+  const quoteAmount =
+    resolution && !resolution.refundFunder ? resolution.voucher.amount : null;
+  const {
+    data: quote,
+    error: quoteFailure,
+    isLoading: quoteLoading,
+  } = useSWR(quoteAmount ? ['dispute-quote', quoteAmount] : null, () =>
+    voucherContract.quote(BigInt(quoteAmount!)),
+  );
+  const quoteError = quoteFailure
+    ? quoteFailure instanceof Error
+      ? quoteFailure.message
+      : String(quoteFailure)
+    : null;
 
   const visible = useMemo(
     () => filterAndSortDisputes(data?.vouchers ?? [], search, priorities),
@@ -200,7 +184,7 @@ export default function DisputeManagementPage() {
     !busy &&
     !quoteLoading &&
     !quoteError &&
-    (resolution.refundFunder || quote !== null);
+    (resolution.refundFunder || quote !== undefined);
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,5 @@
 'use client';
 
-import * as Sentry from '@sentry/browser';
 import { useEffect } from 'react';
 
 import { ErrorReportLink } from '@/components/ErrorReportLink';
@@ -8,6 +7,7 @@ import { ErrorReporter } from '@/components/ErrorReporter';
 import { Button, Card } from '@/components/ui';
 
 import { isChunkLoadError } from '@/lib/chunk-error';
+import { reportError } from '@/lib/sentry';
 
 import './globals.css';
 
@@ -25,7 +25,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    reportError(error);
   }, [error]);
 
   return (
@@ -42,8 +42,16 @@ export default function GlobalError({
               without your wallet&apos;s approval, so nothing was submitted by
               this error.
             </p>
+            {/* A failed download is remembered, so only a reload can fix it
+                (#511). */}
             <div className="flex flex-wrap items-center gap-4">
-              <Button onClick={() => reset()}>Try again</Button>
+              {isChunkLoadError(error) ? (
+                <Button onClick={() => window.location.reload()}>
+                  Reload the page
+                </Button>
+              ) : (
+                <Button onClick={() => reset()}>Try again</Button>
+              )}
               <ErrorReportLink digest={error.digest} />
             </div>
           </Card>

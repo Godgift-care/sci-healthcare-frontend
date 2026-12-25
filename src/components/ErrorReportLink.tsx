@@ -1,6 +1,6 @@
 import { errorReportUrl } from '@/lib/error-reporting';
 
-export function ErrorReportLink({ digest }: { digest?: string }) {
+export function ErrorReportLink({ digest }: { digest?: string | undefined }) {
   return (
     <a
       href={errorReportUrl(digest)}

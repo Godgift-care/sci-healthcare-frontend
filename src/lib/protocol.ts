@@ -612,19 +612,22 @@ export const voucher = {
     );
   },
 
-  /** Resolve a dispute by splitting escrow between the clinic and funder. */
+  /**
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
+   */
   async resolveSplit(
     admin: string,
     voucherId: string,
     toProvider: bigint,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('resolve_split', {
-      admin,
-      voucher_id: BigInt(voucherId),
-      to_provider: toProvider,
-    });
+    const args = [
+      await arg.address(admin),
+      await arg.u64(BigInt(voucherId)),
+      await arg.i128(toProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'resolve_split',
@@ -632,6 +635,37 @@ export const voucher = {
       admin,
       sign,
     );
+  },
+
+  /**
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
+   */
+  async redirect(
+    funder: string,
+    voucherId: string,
+    newProvider: string,
+    sign: SignFn,
+  ) {
+    const args = [
+      await arg.address(funder),
+      await arg.u64(BigInt(voucherId)),
+      await arg.address(newProvider),
+    ];
+    return invokeContract(
+      config.contracts.voucher,
+      'redirect',
+      args,
+      funder,
+      sign,
+    );
+  },
+
+  /** Current administrator of the voucher contract. */
+  async getAdmin(): Promise<string> {
+    const client = getVoucherClient();
+    const args = client.spec.funcArgsToScVals('get_admin', {});
+    return readContract<string>(config.contracts.voucher, 'get_admin', args);
   },
 
   /** Nominated (pending) administrator, or null when no handover is in flight. */

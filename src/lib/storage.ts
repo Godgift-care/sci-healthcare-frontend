@@ -27,6 +27,13 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
+  EXPIRY_REMINDERS: 'expiry-reminders-enabled',
+  LOCAL_CURRENCY: 'sci-local-currency',
+  FX_CACHE: 'sci-fx-rates',
+  CLINIC_DOCUMENTS: 'sci:clinic-documents',
+  BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
+  PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
+  APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
   CLINIC_FORM_DRAFTS: 'sci:clinic-form-drafts',
 } as const;
 
@@ -163,6 +170,55 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose: 'Local clinic staff annotations and triage notes per voucher.',
     duration: 'Persistent',
     sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.EXPIRY_REMINDERS,
+    purpose: 'Whether voucher expiry reminders are turned on for this browser.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.LOCAL_CURRENCY,
+    purpose: 'Currency chosen for the local estimate shown beside USDC prices.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Daily public exchange rates used for the local currency estimate.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_DOCUMENTS,
+    purpose: 'Local metadata for clinic verification documents and licences.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.BENEFICIARY_FEEDBACK,
+    purpose: 'Post-redemption beneficiary feedback ratings and comments.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PROTOCOL_PARAMETERS,
+    purpose: 'Locally saved protocol parameter drafts for admin review.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.APPOINTMENTS,
+    purpose: 'Clinic appointments booked in this browser: the clinic, service and time.',
+    duration: 'Persistent',
+    sensitive: true,
+  },
+  {
+    // A prefix: one entry per voucher, ending in the voucher number.
+    key: STORAGE_KEY_PREFIXES.PRESENCE_SECRET,
+    purpose: 'Codes a patient must bring to the clinic, kept so the funder can print the pass again.',
+    duration: 'Persistent',
+    sensitive: true,
   },
   {
     key: STORAGE_KEYS.CLINIC_FORM_DRAFTS,

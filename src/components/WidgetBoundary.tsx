@@ -1,7 +1,9 @@
 'use client';
 
-import * as Sentry from '@sentry/browser';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+
+import { isChunkLoadError } from '@/lib/chunk-error';
+import { reportError } from '@/lib/sentry';
 
 import { ErrorReportLink } from './ErrorReportLink';
 import { Button } from './ui';
@@ -35,7 +37,7 @@ export class WidgetBoundary extends Component<
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    Sentry.captureException(error, {
+    reportError(error, {
       tags: { widget: this.props.label },
       extra: { componentStack: info.componentStack },
     });
@@ -57,9 +59,13 @@ export class WidgetBoundary extends Component<
         <div className="mt-3 flex flex-wrap items-center justify-center gap-4">
           <Button
             variant="ghost"
-            onClick={() => this.setState({ failed: false })}
+            onClick={() =>
+              notDownloaded
+                ? window.location.reload()
+                : this.setState({ failed: false })
+            }
           >
-            Try again
+            {notDownloaded ? 'Reload the page' : 'Try again'}
           </Button>
           <ErrorReportLink />
         </div>

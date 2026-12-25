@@ -205,7 +205,7 @@ export function ClinicMap({
       map.off('moveend zoomend', drawMarkers);
       markerLayer.remove();
     };
-  }, [mapReady, providers, router]);
+  }, [mapReady, providers, router, t]);
 
   if (failure) throw failure;
 
