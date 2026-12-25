@@ -39,6 +39,7 @@ export const STORAGE_KEYS = {
   PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
   APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
   FILTER_PRESETS: 'sci-filter-presets',
+  CLINIC_FORM_DRAFTS: 'sci:clinic-form-drafts',
 } as const;
 
 /** Families of keys that end in a record id, one entry per record. */
@@ -254,6 +255,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.FILTER_PRESETS,
     purpose: 'Named filter combinations for the clinic directory and voucher lists.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_FORM_DRAFTS,
+    purpose: 'Unsubmitted clinic registration and service form fields, keyed by public wallet address.',
     duration: 'Persistent',
     sensitive: false,
   },

@@ -167,10 +167,18 @@ export default function ClinicDeskPage() {
           setCountry={d.setCountry}
           submitting={d.busy}
           registerClinic={() =>
-            void d.submit(() =>
-              registry.registerProvider(d.address!, d.name, d.country, d.signTransaction!),
-            )
+            void d.submit(async () => {
+              const res = await registry.registerProvider(
+                d.address!,
+                d.name,
+                d.country,
+                d.signTransaction!,
+              );
+              d.resetRegistrationForm();
+              return res;
+            })
           }
+          draftSaved={d.draftSaved}
           t={d.t}
         />
       )}
@@ -206,6 +214,7 @@ export default function ClinicDeskPage() {
           }
           edit={d.edit}
           resetServiceForm={d.resetServiceForm}
+          draftSaved={d.draftSaved}
           locale={d.locale}
           t={d.t}
         />
