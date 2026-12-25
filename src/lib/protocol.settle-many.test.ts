@@ -69,7 +69,13 @@ vi.mock('./stellar', () => ({
   invokeContractBatch: vi.fn(),
   invokePathPaymentThenContract: vi.fn(),
   readContract: vi.fn(),
-  arg: {},
+  // Methods the vendored bindings predate (resolve_split, redirect) build
+  // their arguments through these instead of the generated spec encoder.
+  arg: {
+    address: async (value: string) => ({ type: 'address', value }),
+    u64: async (value: bigint) => ({ type: 'u64', value }),
+    i128: async (value: bigint) => ({ type: 'i128', value }),
+  },
 }));
 
 const { voucher } = await import('./protocol');
@@ -241,15 +247,13 @@ describe('dispute resolution', () => {
 
     const result = await voucher.resolveSplit(CALLER, '82', 12_000_000n, sign);
 
-    expect(state.encoded).toEqual([
-      {
-        method: 'resolve_split',
-        args: {
-          admin: CALLER,
-          voucher_id: 82n,
-          to_provider: 12_000_000n,
-        },
-      },
+    // The vendored bindings predate resolve_split, so its arguments are built
+    // directly rather than through the generated spec encoder.
+    expect(state.encoded).toEqual([]);
+    expect(state.lastCall?.args).toEqual([
+      { type: 'address', value: CALLER },
+      { type: 'u64', value: 82n },
+      { type: 'i128', value: 12_000_000n },
     ]);
     expect(state.lastCall).toMatchObject({
       method: 'resolve_split',

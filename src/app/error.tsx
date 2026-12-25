@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 
 import { ErrorReportLink } from '@/components/ErrorReportLink';
 import { Button, Card } from '@/components/ui';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { isChunkLoadError } from '@/lib/chunk-error';
+import { recordClientError } from '@/lib/diagnostics';
 
 /**
  * Route error boundary. Next renders this in place of the page when a
@@ -23,6 +25,11 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  // Kept (scrubbed) for the diagnostics support bundle (#500).
+  useEffect(() => {
+    recordClientError(error);
+  }, [error]);
+
   const { t } = useLocaleContext();
   const notDownloaded = isChunkLoadError(error);
 
@@ -56,6 +63,12 @@ export default function Error({
             className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2 hover:opacity-80"
           >
             Back to clinics
+          </Link>
+          <Link
+            href="/diagnostics"
+            className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2 hover:opacity-80"
+          >
+            Copy details for support
           </Link>
         </div>
       </Card>

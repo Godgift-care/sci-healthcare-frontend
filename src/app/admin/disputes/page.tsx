@@ -48,9 +48,16 @@ export default function DisputeManagementPage() {
   const [evidence, setEvidence] = useState<EvidenceFiles>({});
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [resolution, setResolution] = useState<Resolution | null>(null);
-  const [quote, setQuote] = useState<[bigint, bigint] | null>(null);
-  const [quoteError, setQuoteError] = useState<string | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState(false);
+  /**
+   * The contract payout for one voucher. Keyed by the voucher it was asked
+   * for, so opening another dispute shows "calculating" rather than the
+   * previous voucher's figures, without clearing state during render.
+   */
+  const [quoted, setQuoted] = useState<{
+    voucherId: string;
+    quote: [bigint, bigint] | null;
+    error: string | null;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const { data, error, mutate } = useSWR(
@@ -64,33 +71,35 @@ export default function DisputeManagementPage() {
   );
 
   useEffect(() => {
+    if (!resolution || resolution.refundFunder) return;
+    const { id: voucherId, amount } = resolution.voucher;
     let cancelled = false;
-    setQuote(null);
-    setQuoteError(null);
-    if (!resolution || resolution.refundFunder) {
-      setQuoteLoading(false);
-      return;
-    }
-
-    setQuoteLoading(true);
     void voucherContract
-      .quote(BigInt(resolution.voucher.amount))
+      .quote(BigInt(amount))
       .then((amounts) => {
-        if (!cancelled) setQuote(amounts);
+        if (!cancelled) setQuoted({ voucherId, quote: amounts, error: null });
       })
       .catch((cause: unknown) => {
         if (!cancelled)
-          setQuoteError(
-            cause instanceof Error ? cause.message : String(cause),
-          );
-      })
-      .finally(() => {
-        if (!cancelled) setQuoteLoading(false);
+          setQuoted({
+            voucherId,
+            quote: null,
+            error: cause instanceof Error ? cause.message : String(cause),
+          });
       });
     return () => {
       cancelled = true;
     };
   }, [resolution]);
+
+  // Only the figures asked for by the dispute now open count.
+  const quotedNow =
+    resolution && quoted?.voucherId === resolution.voucher.id ? quoted : null;
+  const quote = quotedNow?.quote ?? null;
+  const quoteError = quotedNow?.error ?? null;
+  const quoteLoading = Boolean(
+    resolution && !resolution.refundFunder && !quotedNow,
+  );
 
   const visible = useMemo(
     () => filterAndSortDisputes(data?.vouchers ?? [], search, priorities),
