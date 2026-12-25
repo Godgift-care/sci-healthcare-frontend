@@ -58,7 +58,10 @@
         "faq": "Frequently asked questions",
         "privacy": "Privacy information",
         "adminLabel": "Admin",
-        "admin": "Administration"
+        "admin": "Administration",
+        "help": "Gyara matsalolin walat da ma'amaloli",
+        "inbox": "Abin da ke bukatar kulawarka",
+        "import": "Biya takardun shaida daga fayil na CSV ko JSON"
       }
     },
     "demoTour": {
@@ -213,7 +216,8 @@
     "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated.",
     "installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
     "installApp": "Sanya manhajar",
-    "installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa."
+    "installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa.",
+    "howToFix": "Yadda za a gyara wannan"
   },
   "social": {
     "footer": "SCI Healthcare — care vouchers on Stellar",
@@ -243,7 +247,11 @@
     "attesters": "Attesters",
     "privacy": "Privacy",
     "docs": "Docs",
-    "sponsor": "Sponsor"
+    "sponsor": "Sponsor",
+    "help": "Taimako",
+    "inbox": "Abubuwan da ke jira",
+    "import": "Biya daga jeri",
+    "inboxAllRoles": "Duba duk abin da ke jiran wannan walat."
   },
   "language": {
     "en": "English",

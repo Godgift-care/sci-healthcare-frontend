@@ -201,6 +201,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <Link href="/diagnostics" className="hover:text-[var(--color-brand)]">
                     Diagnostics
                   </Link>
+                  <Link href="/help" className="hover:text-[var(--color-brand)]">
+                    Help
+                  </Link>
+                  <Link
+                    href="/inbox"
+                    className="hover:text-[var(--color-brand)]"
+                  >
+                    Inbox
+                  </Link>
                   <a
                     href="https://godgift-care.github.io/sci-healthcare-contracts/"
                     target="_blank"
