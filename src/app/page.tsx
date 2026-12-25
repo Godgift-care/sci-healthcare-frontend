@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -16,6 +17,8 @@ import { useFavouriteClinics } from '@/lib/favourites';
 import type { PresetFilters } from '@/lib/filter-presets';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
+import { ClinicComparison } from '@/components/ClinicComparison';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
 import { FilterPresets } from '@/components/FilterPresets';
 import { Alert, Button, Card, Empty } from '@/components/ui';
@@ -193,6 +196,20 @@ export default function HomePage() {
         if (filters[key]) params.set(key, filters[key]);
         else params.delete(key);
       }
+    });
+  }
+
+  const { t } = useLocaleContext();
+  // Pins live in the URL so they survive visiting a clinic and coming back.
+  const pinned = (searchParams.get('compare') ?? '').split(',').filter(Boolean);
+
+  function togglePin(address: string) {
+    writeParams((params) => {
+      const next = pinned.includes(address)
+        ? pinned.filter((a) => a !== address)
+        : [...pinned, address];
+      if (next.length === 0) params.delete('compare');
+      else params.set('compare', next.join(','));
     });
   }
 
@@ -396,10 +413,32 @@ export default function HomePage() {
           </Empty>
         )}
 
+        <ClinicComparison
+          providers={providers}
+          pinned={pinned}
+          onUnpin={togglePin}
+        />
+
         {activeView === 'list' && visible.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <ClinicCard key={p.address} provider={p} />
+              <div key={p.address} className="flex flex-col gap-1">
+                <div className="flex-1">
+                  <ClinicCard provider={p} />
+                </div>
+                <Button
+                  variant="ghost"
+                  aria-pressed={pinned.includes(p.address)}
+                  aria-label={t('clinicCompare.pinName', { name: p.name })}
+                  onClick={() => togglePin(p.address)}
+                >
+                  {t(
+                    pinned.includes(p.address)
+                      ? 'clinicCompare.pinned'
+                      : 'clinicCompare.pin',
+                  )}
+                </Button>
+              </div>
             ))}
           </div>
         )}
@@ -498,7 +537,10 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
               <span className="min-w-0 break-words text-[var(--color-ink-soft)]">
                 {s.label}
               </span>
-              <span className="mono shrink-0">${formatUsdc(s.price)}</span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="mono">${formatUsdc(s.price)}</span>
+                <LocalEstimate amount={s.price} />
+              </span>
             </li>
           ))}
           {p.services.length === 0 && (
