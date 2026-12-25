@@ -8,15 +8,17 @@ a story that throws or introduces an accessibility violation fails
 
 ## Components with stories
 
-| Component                                                                                        | Story file               | States                                        |
-| ------------------------------------------------------------------------------------------------ | ------------------------ | --------------------------------------------- |
-| `ui.tsx` (Button, Card, Alert, Empty, Field, StatusBadge, ExplorerLink, Tooltip, InfoTip, Modal) | `ui.stories.tsx`         | variants, disabled, open modals, long content |
-| `Toast.tsx`                                                                                      | `Toast.stories.tsx`      | success, failure, long message                |
-| `CopyValue.tsx`                                                                                  | `CopyValue.stories.tsx`  | address, known name, button-only, long hash   |
-| `DataTable.tsx`                                                                                  | `DataTable.stories.tsx`  | sorted, empty, long content                   |
-| `Skeleton.tsx`                                                                                   | `Skeleton.stories.tsx`   | base block, list rows, cards                  |
-| `VoucherRow.tsx`                                                                                 | `VoucherRow.stories.tsx` | the statuses a row can show                   |
-| `TestUsdc.tsx`                                                                                   | `TestUsdc.stories.tsx`   | the testnet faucet panel                      |
+| Component                                                                                        | Story file                  | States                                        |
+| ------------------------------------------------------------------------------------------------ | --------------------------- | --------------------------------------------- |
+| `ui.tsx` (Button, Card, Alert, Empty, Field, StatusBadge, ExplorerLink, Tooltip, InfoTip, Modal) | `ui.stories.tsx`; dedicated `Button/Button.stories.tsx`, `Alert/Alert.stories.tsx`, `Card/Card.stories.tsx`, `Modal/Modal.stories.tsx` with `.mdx` usage guides | variants, disabled, open modals, long content               |
+| `Toast.tsx`                                                                                      | `Toast.stories.tsx`         | success, failure, long message                |
+| `CopyValue.tsx`                                                                                  | `CopyValue.stories.tsx`     | address, known name, button-only, long hash   |
+| `DataTable.tsx`                                                                                  | `DataTable.stories.tsx`     | sorted, empty, long content                   |
+| `Skeleton.tsx`                                                                                   | `Skeleton.stories.tsx`      | base block, list rows, cards                  |
+| `VoucherRow.tsx`                                                                                 | `VoucherRow.stories.tsx`    | the statuses a row can show                   |
+| `TestUsdc.tsx`                                                                                   | `TestUsdc.stories.tsx`      | the testnet faucet panel                      |
+| `MultiStepForm.tsx`                                                                              | `MultiStepForm.stories.tsx` | first step with progress                      |
+| `Form.tsx` (TextInput, SelectField, TextAreaField, CheckboxField)                                | `Form.stories.tsx`; guide in `Form.mdx`                                                                                                                         | hint, error, input group action, select, textarea, checkbox |
 
 ## Components without stories, and why
 
@@ -34,7 +36,7 @@ provider Storybook does not start, so their behaviour is covered by tests
 | `ConnectButton.tsx`                                                                                                                                                                                                                            | reads the wallet provider; the disconnected form is the only state Storybook can render, and `ConnectButton.test.tsx` covers the menu, connecting and low-balance states |
 | `QrScannerModal.tsx`, `VoucherQr.tsx`                                                                                                                                                                                                          | need a camera or a real voucher to show anything                                                                                                                         |
 | `ClinicMap.tsx`                                                                                                                                                                                                                                | loads Leaflet on demand and needs network tiles; the map has its own end-to-end spec                                                                                     |
-| `CommandPalette.tsx`, `DemoTour.tsx`, `SiteHeader.tsx`, `NetworkBadge.tsx`, `LanguageSwitcher.tsx`, `ThemeToggle.tsx`, `LowBandwidthToggle.tsx`, `FavouriteButton.tsx`, `AddressName.tsx`, `PendingTransactionGuard.tsx`, `WidgetBoundary.tsx` | page chrome driven by routing, the wallet or the theme; snapshotted in `tests/visual` on the pages they belong to                                                        |
+| `CommandPalette.tsx`, `SearchButton.tsx`, `DemoTour.tsx`, `SiteHeader.tsx`, `NetworkBadge.tsx`, `LanguageSwitcher.tsx`, `ThemeToggle.tsx`, `LowBandwidthToggle.tsx`, `FavouriteButton.tsx`, `AddressName.tsx`, `PendingTransactionGuard.tsx`, `WidgetBoundary.tsx` | page chrome driven by routing, the wallet or the theme; snapshotted in `tests/visual` on the pages they belong to                                                        |
 | `ClinicChecklist.tsx`, `ClinicEarnings.tsx` (desk panels), `RecentVouchers.tsx`, `SavedPatientControls.tsx`, `Sep24Cashout.tsx`, `Sep7FundPanel.tsx`, `VerifyPatient.tsx`                                                                      | page sections that fetch from the API; shown by the desktop and mobile visual snapshots, where their loading, empty and error states appear with real layout             |
 
 If one of these grows a state worth choosing (a new empty state, a new error

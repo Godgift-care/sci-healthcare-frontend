@@ -2,16 +2,22 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { providerLocation, type Provider } from '@/lib/api';
 import { formatUsdc } from '@/lib/amounts';
-import { LocalEstimate } from '@/components/LocalEstimate';
-import { clinicCountries, filterClinics, parseCountry } from '@/lib/clinic-filters';
+import {
+  clinicCountries,
+  filterClinics,
+  parseCountry,
+} from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
+import { ClinicComparison } from '@/components/ClinicComparison';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
@@ -26,7 +32,9 @@ const ClinicMap = dynamic(
   () => import('@/components/ClinicMap').then((m) => m.ClinicMap),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-96 w-full rounded-xl" />,
+    loading: () => (
+      <Skeleton className="h-96 w-full rounded-xl" />
+    ),
   },
 );
 
@@ -180,6 +188,20 @@ export default function HomePage() {
     });
   }
 
+  const { t } = useLocaleContext();
+  // Pins live in the URL so they survive visiting a clinic and coming back.
+  const pinned = (searchParams.get('compare') ?? '').split(',').filter(Boolean);
+
+  function togglePin(address: string) {
+    writeParams((params) => {
+      const next = pinned.includes(address)
+        ? pinned.filter((a) => a !== address)
+        : [...pinned, address];
+      if (next.length === 0) params.delete('compare');
+      else params.set('compare', next.join(','));
+    });
+  }
+
   function clearFilters() {
     writeParams((params) => {
       params.delete('q');
@@ -308,10 +330,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div
-          role="search"
-          className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]"
-        >
+        <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <label className="block">
             <span className="sr-only">Search clinics by name or service</span>
             <input
@@ -377,10 +396,32 @@ export default function HomePage() {
           </Empty>
         )}
 
+        <ClinicComparison
+          providers={providers}
+          pinned={pinned}
+          onUnpin={togglePin}
+        />
+
         {activeView === 'list' && visible.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <ClinicCard key={p.address} provider={p} />
+              <div key={p.address} className="flex flex-col gap-1">
+                <div className="flex-1">
+                  <ClinicCard provider={p} />
+                </div>
+                <Button
+                  variant="ghost"
+                  aria-pressed={pinned.includes(p.address)}
+                  aria-label={t('clinicCompare.pinName', { name: p.name })}
+                  onClick={() => togglePin(p.address)}
+                >
+                  {t(
+                    pinned.includes(p.address)
+                      ? 'clinicCompare.pinned'
+                      : 'clinicCompare.pin',
+                  )}
+                </Button>
+              </div>
             ))}
           </div>
         )}
@@ -463,12 +504,12 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
       <Card className="h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="font-medium break-words">{p.name}</h3>
+            <h3 className="break-words font-medium">{p.name}</h3>
             <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
               {p.country}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
             Verified
           </span>
         </div>
@@ -476,7 +517,9 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
         <ul className="mt-4 space-y-1.5">
           {p.services.slice(0, 3).map((s) => (
             <li key={s.code} className="flex justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">{s.label}</span>
+              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">
+                {s.label}
+              </span>
               <span className="flex shrink-0 flex-col items-end">
                 <span className="mono">${formatUsdc(s.price)}</span>
                 <LocalEstimate amount={s.price} />

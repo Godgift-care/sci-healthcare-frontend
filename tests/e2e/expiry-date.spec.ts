@@ -3,7 +3,12 @@ import { expect, test } from '@playwright/test';
 
 import { E2E_CONTRACTS } from './contracts';
 import { CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokeArgs, mockInvokes, useMockWallet, waitForHydration } from './helpers';
+import {
+  mockBackend,
+  mockInvokeArgs,
+  mockInvokes,
+  useMockWallet,
+} from './helpers';
 
 /**
  * Funder flow: choose an exact expiry date instead of a preset window (#26).
@@ -28,7 +33,6 @@ function dateInputValue(days: number): string {
 test('a custom expiry date becomes the voucher expiry', async ({ page }) => {
   await page.goto(`/clinics/${CLINIC.address}`);
 
-  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill('CARD-123');
   await page.getByPlaceholder('stays on this device').fill('s'.repeat(32));
 
@@ -74,7 +78,6 @@ test('a custom date without a day chosen is refused before signing', async ({
 }) => {
   await page.goto(`/clinics/${CLINIC.address}`);
 
-  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill('CARD-123');
   await page.getByPlaceholder('stays on this device').fill('s'.repeat(32));
 

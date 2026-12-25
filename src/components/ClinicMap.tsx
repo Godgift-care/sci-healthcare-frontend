@@ -8,11 +8,7 @@ import { useRouter } from 'next/navigation';
 import { prefetchDetail } from '@/lib/detail-prefetch';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
-import {
-  providerLocation,
-  type Provider,
-  type ProviderLocation,
-} from '@/lib/api';
+import { providerLocation, type Provider, type ProviderLocation } from '@/lib/api';
 import { directionsLinks } from '@/lib/maps';
 
 /**
@@ -81,36 +77,24 @@ export function ClinicMap({ providers }: { providers: Provider[] }) {
         const link = document.createElement('a');
         link.href = `/clinics/${encodeURIComponent(provider.address)}`;
         link.textContent = 'View clinic';
-        const warm = () =>
-          prefetchDetail({ kind: 'clinic', id: provider.address }, (href) =>
-            router.prefetch(href),
-          );
+        const warm = () => prefetchDetail({ kind: 'clinic', id: provider.address }, (href) => router.prefetch(href));
         link.addEventListener('mouseenter', warm);
         link.addEventListener('focus', warm);
         link.addEventListener('click', (event) => {
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return;
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           router.push(link.getAttribute('href')!);
         });
         popup.append(link);
-        // Tapping the pin should offer the route (#303). The web fallback is
-        // used here because a Leaflet popup cannot pick a maps handler; the
-        // clinic page carries the geo: link.
-        const directions = directionsLinks(location);
+        const directions = directionsLinks(location, provider.name);
         if (directions) {
-          const route = document.createElement('a');
-          route.href = directions.web;
-          route.target = '_blank';
-          route.rel = 'noreferrer';
-          route.textContent = t('clinic.openInOpenStreetMap');
-          popup.append(document.createElement('br'), route);
+          popup.append(document.createElement('br'));
+          const mapLink = document.createElement('a');
+          mapLink.href = directions.web;
+          mapLink.target = '_blank';
+          mapLink.rel = 'noreferrer';
+          mapLink.textContent = t('clinic.openInOpenStreetMap');
+          popup.append(mapLink);
         }
         L.circleMarker([location.lat, location.lng], {
           radius: 8,

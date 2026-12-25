@@ -20,6 +20,32 @@ describe('decodeTransactionDetails (#334)', () => {
     );
   });
 
+  it('never substitutes mock details for an envelope without base64 padding', async () => {
+    const funder = Keypair.random();
+    const contract = new Contract(
+      'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM',
+    );
+    // XDR grows in 4-byte steps, so one of three lengths has no padding.
+    const envelopes = ['a', 'abcde', 'abcdefghi'].map((text) =>
+      new TransactionBuilder(new Account(funder.publicKey(), '100'), {
+        fee: BASE_FEE,
+        networkPassphrase: Networks.TESTNET,
+      })
+        .addOperation(
+          contract.call('note', nativeToScVal(text, { type: 'string' })),
+        )
+        .setTimeout(100)
+        .build()
+        .toXDR(),
+    );
+    expect(envelopes.some((xdr) => !xdr.includes('='))).toBe(true);
+    for (const xdr of envelopes) {
+      const decoded = await decodeTransactionDetails(xdr, Networks.TESTNET);
+      expect(decoded.source).toBe(funder.publicKey());
+      expect(decoded.operations[0]!.method).toBe('note');
+    }
+  });
+
   it('decodes a built Soroban transaction envelope directly from XDR', async () => {
     const funder = Keypair.random();
     const account = new Account(funder.publicKey(), '100');
@@ -50,23 +76,23 @@ describe('decodeTransactionDetails (#334)', () => {
     expect(decoded.sequence).toBe('101');
     expect(decoded.operations).toHaveLength(1);
 
-    const op = decoded.operations[0];
-    expect(op!.type).toBe('invokeHostFunction');
-    expect(op!.contractId).toBe(contractId);
-    expect(op!.method).toBe('create_voucher');
+    const op = decoded.operations[0]!;
+    expect(op.type).toBe('invokeHostFunction');
+    expect(op.contractId).toBe(contractId);
+    expect(op.method).toBe('create_voucher');
 
     // Verify args:
-    expect(op!.args).toBeDefined();
-    expect(op!.args).toHaveLength(6);
+    expect(op.args).toBeDefined();
+    expect(op.args).toHaveLength(6);
 
-    const funderArg = op!.args?.find((a) => a.name === 'funder');
+    const funderArg = op.args?.find((a) => a.name === 'funder');
     expect(funderArg?.value).toBe(funder.publicKey());
 
     // Beneficiary ref must be shown only as the opaque hex hash, never raw text
-    const refArg = op!.args?.find((a) => a.name === 'beneficiary_ref');
+    const refArg = op.args?.find((a) => a.name === 'beneficiary_ref');
     expect(refArg?.value).toBe('0x' + 'aa'.repeat(32));
 
-    const amountArg = op!.args?.find((a) => a.name === 'amount');
+    const amountArg = op.args?.find((a) => a.name === 'amount');
     expect(amountArg?.value).toBe('50000000');
   });
 });

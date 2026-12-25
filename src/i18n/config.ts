@@ -18,40 +18,13 @@ export function isLocale(value: unknown): value is Locale {
 /** Message catalog, English as base with allowlisted keys. Extra keys permitted. */
 export type Messages = Record<Locale, Record<string, unknown>>;
 
-/**
- * Catalogues still being translated (#5). Their missing strings show in
- * English, which `translate` already does key by key; merging here says so in
- * one place and ships no duplicated English text in the bundle. Take a locale
- * off this list once its catalogue is complete, and the catalogue test holds
- * it to every English key again.
- */
-export const PARTIAL_LOCALES: readonly Locale[] = ['yo', 'ha'];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-/** `catalogue` over `base`, key by key, so every base key is present. */
-function withFallback(
-  catalogue: Record<string, unknown>,
-  base: Record<string, unknown>,
-): Record<string, unknown> {
-  const merged: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(catalogue)) {
-    const fallback = base[key];
-    merged[key] =
-      isRecord(value) && isRecord(fallback) ? withFallback(value, fallback) : value;
-  }
-  return merged;
-}
-
 /** Message catalog, English as the base with optional extra keys. */
 export const messages: Messages = {
   en,
   fr,
   sw,
-  yo: withFallback(yo, en),
-  ha: withFallback(ha, en),
+  yo,
+  ha,
 };
 
 export const localeLabels: Record<Locale, string> = {

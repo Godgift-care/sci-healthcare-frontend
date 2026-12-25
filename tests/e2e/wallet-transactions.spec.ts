@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { blockAnalytics } from '../analytics-guard';
 import { CLINIC, FUNDER, PROVIDER } from './fixtures';
-import { mockBackend, useMockWallet, waitForHydration } from './helpers';
+import { mockBackend, useMockWallet } from './helpers';
 
 /**
  * The wallet's transaction history (#165).
@@ -171,7 +171,6 @@ test.describe('Wallet transaction history (#165)', () => {
   }) => {
     await page.goto('/my/transactions');
 
-    await waitForHydration(page.getByRole('combobox', { name: 'Show' }));
     await page.getByRole('combobox', { name: 'Show' }).selectOption('signed');
 
     await expect

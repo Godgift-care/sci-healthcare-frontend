@@ -1,4 +1,11 @@
+import { isChunkLoadError } from './chunk-error';
 import { config } from './config';
+import {
+  WalletRejectedError,
+  WalletTimeoutError,
+  errorText,
+} from './wallet-errors';
+import { CryptoUnavailableError } from './web-crypto';
 
 /**
  * Contract error codes, mirrored from the Rust `#[contracterror]` enums.
@@ -39,10 +46,6 @@ export const VOUCHER_ERRORS: Record<number, string> = {
   29: 'That code does not match this voucher.',
   30: 'This voucher was not funded with a presence code.',
   31: 'That dispute window is outside the allowed range.',
-  32: 'This voucher is above the presence-code threshold, so it must be funded with a presence code.',
-  33: 'The presence threshold cannot be negative.',
-  34: 'The token moved a different amount than requested, so nothing changed. Fund with standard USDC.',
-  42: 'The clinic’s price changed since you saw the quote. Nothing was escrowed; review the new price and try again.',
 };
 
 export const REGISTRY_ERRORS: Record<number, string> = {
@@ -60,8 +63,6 @@ export const REGISTRY_ERRORS: Record<number, string> = {
   12: 'A price change must give at least 24 hours’ notice.',
   13: 'A price increase needs notice. Schedule it instead of setting it immediately.',
   14: 'That status change is not allowed.',
-  15: 'That price change is unusually large. Confirm the large change explicitly if it is intended.',
-  16: 'Give a reason code for this status change.',
 };
 
 export const SPONSOR_ERRORS: Record<number, string> = {
@@ -100,9 +101,6 @@ export const FAUCET_ERRORS: Record<number, string> = {
   3: 'You are not authorised to do that.',
   4: 'The faucet amount must be greater than zero.',
   5: 'You have already had test USDC today. Try again later.',
-  6: 'The faucet has reached today’s limit. Try again tomorrow.',
-  7: 'The faucet is paused right now.',
-  8: 'This address has received its lifetime allowance from the faucet.',
 };
 
 export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
@@ -126,24 +124,19 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
     16: 'Le calcul a dépassé la capacité.',
     17: "Aucun transfert d'administration n'est en attente.",
     18: 'La clinique a suspendu ce service.',
+    19: "Cet attestateur a atteint la limite d'attestations du jour.",
+    20: "Le plafond d'attestations doit être d'au moins un.",
+    21: "La part de l'attestateur ne peut pas dépasser les frais du protocole.",
+    22: "Le nouveau montant n'est pas inférieur au montant sous séquestre.",
+    23: "Le contrat détient moins d'USDC que le montant sous séquestre de ce bon.",
+    24: "Le jeton a refusé le paiement. Rien n'a été transféré ; réessayez plus tard.",
     25: "Cette clinique est à capacité et n'accepte pas de nouveaux bons. Réessayez lorsque certains bons en cours seront réglés ou remboursés.",
+    26: 'Cette clinique a atteint sa limite de séquestre pour le moment.',
+    27: 'La limite de séquestre ne peut pas être négative.',
     28: "Ce bon nécessite le code apporté par le patient. Demandez-le à l'accueil et saisissez-le avant de réclamer.",
     29: 'Ce code ne correspond pas à ce bon.',
     30: 'Ce bon n’a pas été financé avec un code de présence.',
-    // English until translated: added to the contracts after this table.
-    19: VOUCHER_ERRORS[19]!,
-    20: VOUCHER_ERRORS[20]!,
-    21: VOUCHER_ERRORS[21]!,
-    22: VOUCHER_ERRORS[22]!,
-    23: VOUCHER_ERRORS[23]!,
-    24: VOUCHER_ERRORS[24]!,
-    26: VOUCHER_ERRORS[26]!,
-    27: VOUCHER_ERRORS[27]!,
-    31: VOUCHER_ERRORS[31]!,
-    32: VOUCHER_ERRORS[32]!,
-    33: VOUCHER_ERRORS[33]!,
-    34: VOUCHER_ERRORS[34]!,
-    42: VOUCHER_ERRORS[42]!,
+    31: 'Cette période de contestation est hors de la plage autorisée.',
   },
   sw: {
     1: 'Mkataba huu tayari umewekwa.',
@@ -164,24 +157,19 @@ export const VOUCHER_ERRORS_I18N: Record<string, Record<number, string>> = {
     16: 'Hesabu imezidi uwezo.',
     17: 'Hakuna makabidhiano ya usimamizi yanayosubiriwa.',
     18: 'Kliniki imesimamisha huduma hii.',
+    19: 'Mthibitishaji huyu amefikia kikomo cha uthibitisho cha leo.',
+    20: 'Kikomo cha uthibitisho lazima kiwe angalau kimoja.',
+    21: 'Sehemu ya mthibitishaji haiwezi kuzidi ada ya itifaki.',
+    22: 'Kiasi kipya si kidogo kuliko kiasi kilichoshikiliwa.',
+    23: 'Mkataba una USDC kidogo kuliko kiasi kinachoshikiliwa na vocha hii.',
+    24: 'Tokeni imekataa malipo. Hakuna kilichohamishwa; jaribu tena baadaye.',
     25: 'Kliniki hii imefikia uwezo wake na haipokei vocha mpya kwa sasa. Jaribu tena baadhi ya vocha zake zikitolewa au kurejeshwa.',
+    26: 'Kliniki hii imefikia kikomo chake cha fedha zinazoshikiliwa kwa sasa.',
+    27: 'Kikomo cha fedha zinazoshikiliwa hakiwezi kuwa hasi.',
     28: 'Vocha hii inahitaji msimbo alioletea mgonjwa. Mwombe apokeee na uuweke kabla ya kudai.',
     29: 'Msimbo huo haulingani na vocha hii.',
     30: 'Vocha hii haikufadhiliwa kwa msimbo wa uwepo.',
-    // English until translated: added to the contracts after this table.
-    19: VOUCHER_ERRORS[19]!,
-    20: VOUCHER_ERRORS[20]!,
-    21: VOUCHER_ERRORS[21]!,
-    22: VOUCHER_ERRORS[22]!,
-    23: VOUCHER_ERRORS[23]!,
-    24: VOUCHER_ERRORS[24]!,
-    26: VOUCHER_ERRORS[26]!,
-    27: VOUCHER_ERRORS[27]!,
-    31: VOUCHER_ERRORS[31]!,
-    32: VOUCHER_ERRORS[32]!,
-    33: VOUCHER_ERRORS[33]!,
-    34: VOUCHER_ERRORS[34]!,
-    42: VOUCHER_ERRORS[42]!,
+    31: 'Muda huo wa mzozo uko nje ya kiwango kinachoruhusiwa.',
   },
   yo: {
     1: 'A ti ṣètò àdéhùn yìí tẹ́lẹ̀.',
@@ -221,9 +209,6 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
     12: 'Un changement de prix doit être annoncé au moins 24 heures à l’avance.',
     13: 'Une hausse de prix doit être planifiée, pas appliquée immédiatement.',
     14: 'Ce changement de statut n’est pas autorisé.',
-    // English until translated: added to the contracts after this table.
-    15: REGISTRY_ERRORS[15]!,
-    16: REGISTRY_ERRORS[16]!,
   },
   sw: {
     1: 'Rejesta hii tayari imewekwa.',
@@ -240,9 +225,6 @@ export const REGISTRY_ERRORS_I18N: Record<string, Record<number, string>> = {
     12: 'Mabadiliko ya bei lazima yatangazwe angalau saa 24 kabla.',
     13: 'Ongezeko la bei linapaswa kupangwa, si kuwekwa papo hapo.',
     14: 'Mabadiliko hayo ya hali hayaruhusiwi.',
-    // English until translated: added to the contracts after this table.
-    15: REGISTRY_ERRORS[15]!,
-    16: REGISTRY_ERRORS[16]!,
   },
 };
 
@@ -299,10 +281,6 @@ export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
     3: "Vous n'êtes pas autorisé à faire cela.",
     4: 'Le montant du robinet doit être supérieur à zéro.',
     5: "Vous avez déjà reçu des USDC de test aujourd'hui. Réessayez plus tard.",
-    // English until translated: added to the contracts after this table.
-    6: FAUCET_ERRORS[6]!,
-    7: FAUCET_ERRORS[7]!,
-    8: FAUCET_ERRORS[8]!,
   },
   sw: {
     1: 'Bomba hili tayari limewekwa.',
@@ -310,10 +288,6 @@ export const FAUCET_ERRORS_I18N: Record<string, Record<number, string>> = {
     3: 'Huna mamlaka ya kufanya hivyo.',
     4: 'Kiasi cha bomba lazima kiwe zaidi ya sifuri.',
     5: 'Tayari umepokea USDC ya majaribio leo. Jaribu tena baadaye.',
-    // English until translated: added to the contracts after this table.
-    6: FAUCET_ERRORS[6]!,
-    7: FAUCET_ERRORS[7]!,
-    8: FAUCET_ERRORS[8]!,
   },
   yo: {
     2: 'A kò ṣètò bọ́mbù USDC ìdánwò lórí nẹ́tíwọ́kì yìí.',
@@ -334,27 +308,56 @@ export function humaniseError(
   table: Record<number, string> = VOUCHER_ERRORS,
   locale = 'en',
 ): string {
-  const message = err instanceof Error ? err.message : String(err);
+  if (err instanceof WalletRejectedError) {
+    if (locale === 'fr')
+      return "Vous avez refusé la demande dans votre portefeuille. Rien n'a été envoyé.";
+    if (locale === 'sw')
+      return 'Umekataa ombi kwenye pochi yako. Hakuna kilichotumwa.';
+    if (locale === 'yo')
+      return 'O kọ ìbéèrè náà nínú àpò rẹ. A kò fi nǹkan kan ránṣẹ́.';
+    return err.message;
+  }
+  if (err instanceof WalletTimeoutError) {
+    if (locale === 'fr')
+      return "Votre portefeuille n'a pas répondu à temps : rien n'a été envoyé. Ouvrez-le, puis réessayez.";
+    if (locale === 'sw')
+      return 'Pochi yako haikujibu kwa wakati, kwa hiyo hakuna kilichotumwa. Ifungue, kisha ujaribu tena.';
+    if (locale === 'yo')
+      return 'Àpò rẹ kò dáhùn ní àkókò, nítorí náà a kò fi nǹkan kan ránṣẹ́. Ṣí i, kí o sì tún gbìyànjú.';
+    return err.message;
+  }
+  if (isChunkLoadError(err)) {
+    if (locale === 'fr')
+      return "Une partie de l'application n'a pas pu être téléchargée. Vérifiez votre connexion, puis rechargez la page.";
+    if (locale === 'sw')
+      return 'Sehemu ya programu haikuweza kupakuliwa. Angalia muunganisho wako, kisha upakie ukurasa upya.';
+    if (locale === 'yo')
+      return 'Apá kan nínú ètò yìí kò lè wọlé. Ṣàyẹ̀wò ìsopọ̀ rẹ, kí o sì tún ojú-ìwé gbé.';
+    return 'Part of the app could not be downloaded. Check your connection, then reload the page.';
+  }
+  if (err instanceof CryptoUnavailableError) {
+    if (locale === 'fr')
+      return "Ce navigateur ne peut pas protéger les données du patient sur cette page : rien n'a été envoyé. Ouvrez l'application en https dans un navigateur à jour.";
+    if (locale === 'sw')
+      return 'Kivinjari hiki hakiwezi kulinda taarifa za mgonjwa kwenye ukurasa huu, kwa hiyo hakuna kilichotumwa. Fungua programu kwa https kwenye kivinjari kilichosasishwa.';
+    if (locale === 'yo')
+      return 'Aṣàwákiri yìí kò lè dáàbò bo ìsọfúnni aláìsàn lójú-ìwé yìí, nítorí náà a kò fi nǹkan kan ránṣẹ́. Ṣí ètò náà pẹ̀lú https nínú aṣàwákiri tuntun.';
+    return err.message;
+  }
+  const message = errorText(err);
   // Token failures surface through our contracts with the token's own error
   // number (a missing trustline is #13, which in the voucher table means
   // something else entirely), so recognise them by text before looking the
   // number up.
   if (/trustline/i.test(message)) {
-    if (locale === 'fr')
-      return 'Votre portefeuille nécessite une trustline USDC pour détenir ou envoyer des USDC.';
-    if (locale === 'sw')
-      return 'Pochi yako inahitaji trustline ya USDC kabla ya kupokea au kutuma USDC.';
-    if (locale === 'yo')
-      return 'Àpò rẹ nílò trustline USDC kí ó tó lè gba tàbí fi USDC ránṣẹ́.';
+    if (locale === 'fr') return 'Votre portefeuille nécessite une trustline USDC pour détenir ou envoyer des USDC.';
+    if (locale === 'sw') return 'Pochi yako inahitaji trustline ya USDC kabla ya kupokea au kutuma USDC.';
+    if (locale === 'yo') return 'Àpò rẹ nílò trustline USDC kí ó tó lè gba tàbí fi USDC ránṣẹ́.';
     return 'Your wallet needs a USDC trustline before it can hold or send USDC.';
   }
-  if (
-    /insufficient balance|balance is not sufficient|underflow/i.test(message)
-  ) {
-    if (locale === 'fr')
-      return 'Solde USDC insuffisant dans votre portefeuille.';
-    if (locale === 'sw')
-      return 'Huna USDC ya kutosha kwenye pochi yako kwa hili.';
+  if (/insufficient balance|balance is not sufficient|underflow/i.test(message)) {
+    if (locale === 'fr') return 'Solde USDC insuffisant dans votre portefeuille.';
+    if (locale === 'sw') return 'Huna USDC ya kutosha kwenye pochi yako kwa hili.';
     if (locale === 'yo') return 'Kò sí USDC tó tó nínú àpò rẹ fún èyí.';
     return 'Not enough USDC in your wallet for this.';
   }

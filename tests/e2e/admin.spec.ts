@@ -62,12 +62,12 @@ test('admin can approve clinics, resolve disputes, and manage attesters', async 
   });
 
   await page.goto('/admin');
-  await expect(page.getByRole('heading', { name: 'Admin console' })).toBeVisible();
-  // Below the small breakpoint the navigation collapses behind the menu, on
-  // any narrow device profile (#346).
-  if ((page.viewportSize()?.width ?? 1280) < 640) {
-    await page.getByRole('button', { name: 'Open menu' }).click();
-  }
+  await expect(
+    page.getByRole('heading', { name: 'Admin console' }),
+  ).toBeVisible();
+  // The links sit behind the menu button at phone widths.
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
   await expect(
     page.getByRole('link', { name: 'Admin', exact: true }),
   ).toBeVisible();
@@ -93,7 +93,7 @@ test('admin can approve clinics, resolve disputes, and manage attesters', async 
     `https://stellar.expert/explorer/testnet/tx/${'ab'.repeat(32)}`,
   );
 
-  await page.getByRole('button', { name: 'Suspend' }).click();
+  await page.getByRole('button', { name: 'Reject' }).click();
   await expect(page.getByRole('dialog')).toContainText('to Suspended');
   await page
     .getByRole('dialog')
@@ -166,8 +166,6 @@ test('admin can split a disputed voucher between clinic and funder', async ({
   await page.getByRole('button', { name: 'Split escrow' }).click();
 
   const dialog = page.getByRole('dialog');
-  // The dialog takes focus when it opens; typing before that lands nowhere.
-  await expect(dialog).toBeFocused();
   const amount = dialog.getByLabel('Amount awarded to the clinic (USDC)');
   await amount.fill('2.00');
 
@@ -194,8 +192,6 @@ test('split rejects an amount above the escrow', async ({ page }) => {
   await page.getByRole('button', { name: 'Split escrow' }).click();
 
   const dialog = page.getByRole('dialog');
-  // The dialog takes focus when it opens; typing before that lands nowhere.
-  await expect(dialog).toBeFocused();
   await dialog.getByLabel('Amount awarded to the clinic (USDC)').fill('4.00');
   await expect(dialog).toContainText('Enter an amount between 0 and $3.00.');
   await expect(

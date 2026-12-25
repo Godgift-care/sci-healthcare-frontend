@@ -19,5 +19,4 @@ export type {
 export type { Provider, ServiceItem, ProviderStatus } from './generated/registry';
 export type { Voucher as ContractVoucher, VoucherStatus as ContractVoucherStatus, Config as VoucherConfig } from './generated/voucher';
 export type { FaucetConfig } from './generated/faucet';
-export type { Receipt as ContractReceipt } from './generated/receipt';
 export type { SponsorRules } from '../sponsor-rules';

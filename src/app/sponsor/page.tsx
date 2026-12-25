@@ -65,9 +65,6 @@ export default function SponsorPage() {
     mutate: mutateBudget,
   } = useSWR(enabled ? ['sponsor-budget'] : null, () => desk.budgetSummary());
 
-  // Until the sponsor's saved rules arrive the form shows defaults, and
-  // saving then would overwrite the real rules (or fail validation).
-  const accountLoading = Boolean(enabled && address) && account === undefined && !accountError;
   const savedRules = account && account.rules.matchBps > 0 ? account.rules : null;
   const matchPercentValue = matchPercent ?? (savedRules ? String(savedRules.matchBps / 100) : '');
   const capValue = cap ?? (savedRules ? formatUsdc(savedRules.capPerVoucher, locale) : '');
@@ -321,7 +318,12 @@ export default function SponsorPage() {
             />
           </Field>
         </div>
-        <Button disabled={busy !== null || accountLoading} onClick={saveRules}>
+        {/* Until the saved rules arrive the form is blank, and saving would
+            complain about fields the sponsor has already filled in. */}
+        <Button
+          disabled={busy !== null || (!account && !accountError)}
+          onClick={saveRules}
+        >
           {busy === 'rules' ? t('common.confirming') : t('sponsor.saveRules')}
         </Button>
       </Card>

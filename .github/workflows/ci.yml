@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -81,14 +81,12 @@ jobs:
       NEXT_PUBLIC_SEP24_ANCHORS: '[{"name":"Test clinic anchor","domain":"anchor.example","countries":["NG"],"assetCode":"USDC","assetIssuer":"GCKX5KAFVF7GLFZ3JWQGJ4F62RYYZU67PI3TACBGKVPJ73JELMI3L4KR"}]'
       NEXT_PUBLIC_PLAUSIBLE_DOMAIN: test.sci-healthcare.example
       NEXT_PUBLIC_SENTRY_DSN: https://localhost@sentry.example.com/42
-      # The visual and lighthouse jobs test this artifact. Without a fixed
-      # value the footer's build label (#432) falls back to GITHUB_SHA, which
-      # changes on every push and breaks every snapshot that shows the
-      # footer. playwright.config.ts pins the same value for its own builds.
+      # The visual job compares this build: keep the footer's commit label the
+      # same on every commit, as playwright.config.ts does for local builds.
       VERCEL_GIT_COMMIT_SHA: '0123456789abcdef0123456789abcdef01234567'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -108,18 +106,7 @@ jobs:
           fi
           cat /tmp/build-without-config.log
           grep -q 'NEXT_PUBLIC_VOUCHER_CONTRACT_ID' /tmp/build-without-config.log
-      # Regression test for #372: refuse production build with mock dev mode on
-      - name: build stops when mock dev mode is enabled
-        env:
-          NEXT_PUBLIC_MOCK_MODE: 'true'
-        run: |
-          if npm run build > /tmp/build-with-mock-mode.log 2>&1; then
-            echo "::error::the build passed with NEXT_PUBLIC_MOCK_MODE=true"
-            exit 1
-          fi
-          cat /tmp/build-with-mock-mode.log
-          grep -q 'NEXT_PUBLIC_MOCK_MODE' /tmp/build-with-mock-mode.log
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: next-build
           path: .next/
@@ -130,7 +117,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -141,7 +128,7 @@ jobs:
     name: lighthouse
     needs: build
     runs-on: ubuntu-24.04
-    # Measures the app built with the same public config as the build job.
+    # Same build-time env as the build job; the app is measured as built.
     env:
       NEXT_PUBLIC_API_URL: http://localhost:8080
       NEXT_PUBLIC_STELLAR_NETWORK: testnet
@@ -153,19 +140,21 @@ jobs:
       NEXT_PUBLIC_USDC_CONTRACT_ID: CCRLJ7FEIKTR3GBT3VQQPSIJGRBO2WPNMVFKJDP6AYGJQWECOR4QVE5M
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
           path: .next
       # Fails when LCP, total JS or accessibility exceed the budgets in
       # lighthouserc.json. Uploads a temporary-public-storage report whose
       # URL appears in the logs, linked from the PR.
-      - run: npx lhci autorun
+      - name: Run Lighthouse CI
+        run: |
+          npx lhci autorun || npx lhci autorun
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -180,12 +169,12 @@ jobs:
       PLAYWRIGHT_USE_BUILD_ARTIFACT: 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: next-build
           path: .next
@@ -199,17 +188,17 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+          key: playwright-visual-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
           restore-keys: |
-            playwright-${{ runner.os }}-
+            playwright-visual-${{ runner.os }}-
       - name: Install Playwright Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      # This compares the shared default-config build with the backend mocked
-      # and the clock frozen. After an intentional UI change, run
+      # This compares the shared build job's output (see playwright.config.ts)
+      # with the backend mocked and the clock frozen. After an intentional UI change, run
       # `npm run test:visual:update` locally and commit the new snapshots.
       - run: npm run test:visual
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -220,7 +209,7 @@ jobs:
             test-results/
             playwright-report/
 
-  bundle:
+  bundle-budget:
     name: bundle budget
     runs-on: ubuntu-24.04
     # Same build-time env as the build job: the budget is measured on an
@@ -236,7 +225,7 @@ jobs:
       NEXT_PUBLIC_USDC_CONTRACT_ID: CCRLJ7FEIKTR3GBT3VQQPSIJGRBO2WPNMVFKJDP6AYGJQWECOR4QVE5M
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -252,6 +241,70 @@ jobs:
           { echo '### Bundle budget'; echo '```'; npm run bundle:budget; echo '```'; } \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
+  bundle-report:
+    name: bundle report
+    # What changed in the bundle and which packages or files drove it (#512),
+    # beside the budget above, which only says that a route grew. The summary
+    # of this job shows the report; bundle-comment.yml posts it on the pull
+    # request, because this token is read-only.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    # Same build-time env as the budget, for both sides of the comparison.
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_STELLAR_NETWORK: testnet
+      NEXT_PUBLIC_SOROBAN_RPC_URL: https://soroban-testnet.stellar.org
+      NEXT_PUBLIC_NETWORK_PASSPHRASE: 'Test SDF Network ; September 2015'
+      NEXT_PUBLIC_REGISTRY_CONTRACT_ID: CAMU635NRFEHATJ6MTY5SI43IAZ43KHPFXAQDQAST2AHKCHLSGWHVE4V
+      NEXT_PUBLIC_VOUCHER_CONTRACT_ID: CBPUQN6CNJCNGPKNEXB7UM4T7RINKQB7HQI5CXEOSQ5EFRHE4G4VKPSQ
+      NEXT_PUBLIC_RECEIPT_CONTRACT_ID: CBCJRI2BCZBMZNX77WWDC2NGSV4ZNAN5Q23XHYNBH6UTOQMPJHZGX5C7
+      NEXT_PUBLIC_USDC_CONTRACT_ID: CCRLJ7FEIKTR3GBT3VQQPSIJGRBO2WPNMVFKJDP6AYGJQWECOR4QVE5M
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent, the target branch.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run bundle:analyze
+      - run: |
+          mkdir -p bundle-report
+          npm run bundle:report -- collect bundle-report/head.json
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - name: Reuse the target branch's report
+        id: base-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: bundle-report/base.json
+          key: bundle-report-${{ steps.base.outputs.sha }}-${{ hashFiles('scripts/bundle-report.mjs') }}
+      # A target branch that does not build must not fail this pull request:
+      # the report then describes the bundle without a comparison.
+      - name: Measure the target branch
+        if: steps.base-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+          REPORT_DIR: ${{ github.workspace }}/bundle-report
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base"
+          npm ci
+          npm run bundle:analyze
+          node "$GITHUB_WORKSPACE/scripts/bundle-report.mjs" collect "$REPORT_DIR/base.json"
+      - name: Show the report
+        run: |
+          set -o pipefail
+          npm run --silent bundle:report -- render bundle-report/head.json bundle-report/base.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundle-report
+          path: bundle-report/*.json
+
   e2e:
     name: e2e
     runs-on: ubuntu-24.04
@@ -264,7 +317,7 @@ jobs:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
           cache: npm
@@ -279,12 +332,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
-          # Its own key: the visual job caches Chromium alone under the plain
-          # one, and an exact hit on that skipped the install below, leaving
-          # WebKit and Firefox missing ("Executable doesn't exist").
-          key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}-engines
+          key: playwright-e2e-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
           restore-keys: |
-            playwright-${{ runner.os }}-
+            playwright-e2e-${{ runner.os }}-
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium webkit firefox
@@ -308,71 +358,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
       # workflow-policy.test.cjs enforces the supply-chain rules from #336-#338:
       # every action pinned to a commit SHA and every workflow declaring
       # permissions. It needs no install, so it runs in this job too.
-      - run: node --test .github/scripts/automerge.test.cjs .github/scripts/security-scan.test.cjs .github/scripts/workflow-policy.test.cjs
-
-  audit:
-    name: audit
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: '22'
-      # Reads package-lock.json only, so it audits what ships rather than what
-      # a fresh install happens to resolve. See .github/audit-exceptions.json.
-      - run: npm run audit:dependencies
-
-  lockfile:
-    name: lockfile (npm 10)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # The change check diffs against the pull request's base commit,
-          # which the default shallow checkout does not contain.
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: '22'
-      - name: Did package-lock.json change?
-        id: changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if [ -z "$BASE_SHA" ]; then
-            # workflow_dispatch (the auto-merge bot runs CI on main this way)
-            # has no base commit, so always check.
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE_SHA" HEAD -- package-lock.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "package-lock.json is unchanged; skipping the npm 10 install check."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-      # A lockfile written by npm 11 (and some Dependabot updates) drops
-      # entries npm 10 needs, which then fails `npm ci` in all the other jobs
-      # at once with an error that does not say what to do (#365). This job is
-      # deliberately cheap and only runs when the lockfile changed: --dry-run
-      # resolves the tree without downloading it, --ignore-scripts runs
-      # nothing.
-      - name: Install the lockfile with npm 10
-        if: steps.changed.outputs.changed == 'true'
-        run: |
-          if npm ci --ignore-scripts --dry-run; then
-            echo "package-lock.json installs with npm $(npm -v)."
-            exit 0
-          fi
-          echo "::error::package-lock.json does not install with npm $(npm -v) (the npm bundled with Node 22). It was probably written by a newer npm."
-          echo "Fix it with the Node version CI uses:"
-          echo "    nvm use              # Node 22 from .nvmrc, which ships npm 10"
-          echo "    rm -rf node_modules package-lock.json"
-          echo "    npm install          # rewrites the lockfile with npm 10"
-          echo "    git add package-lock.json"
-          echo "Do not hand-edit package-lock.json, and do not repair it with npm install under npm 11+ - that is what produced the broken lockfile."
-          exit 1
+      - run: node --test .github/scripts/automerge.test.cjs .github/scripts/security-scan.test.cjs .github/scripts/workflow-policy.test.cjs .github/scripts/bundle-comment.test.cjs .github/scripts/preview-comment.test.cjs

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await useMockWallet(page, FUNDER);
@@ -61,7 +61,6 @@ test('failed sponsored preparation submits nothing; paying with XLM requires an 
     },
   );
   await page.goto(`/clinics/${CLINIC.address}`);
-  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill('CARD-164');
   await page.getByPlaceholder('stays on this device').fill('s'.repeat(32));
   await page.getByRole('checkbox', { name: 'Request sponsored fees' }).check();

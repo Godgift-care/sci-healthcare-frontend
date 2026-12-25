@@ -53,7 +53,7 @@ export function Button({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed motion-reduce:transition-none max-sm:min-h-11 ${styles} ${className}`}
+      className={` inline-flex max-sm:min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition motion-reduce:transition-none disabled:cursor-not-allowed ${styles} ${className}`}
     >
       {children}
     </button>
@@ -186,14 +186,16 @@ export function ExplorerLink({
 export function NavLink({
   href,
   children,
+  compact = false,
 }: {
   href: string;
   children: ReactNode;
+  compact?: boolean;
 }) {
   return (
     <Link
       href={href}
-      className="rounded-md px-3 py-2 text-sm font-medium text-[var(--color-ink-soft)] transition hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]"
+      className={`rounded-md py-2 text-sm font-medium text-[var(--color-ink-soft)] transition hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)] ${compact ? 'px-1.5' : 'px-3'}`}
     >
       {children}
     </Link>
@@ -227,10 +229,9 @@ export function Modal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<Element | null>(null);
-  // Callers pass an inline `onClose`, a new function on every render. Read
-  // the latest one through a ref so the effect below runs once per opening:
-  // re-running it on each render moved focus back to the dialog after every
-  // keystroke, so a field inside one kept only its first character.
+  // Callers pass an inline handler, new on every render. Were it a dependency
+  // of the effect below, each keystroke in a field inside the dialog would
+  // run it again and move focus out of that field.
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;

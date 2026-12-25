@@ -114,14 +114,16 @@ export function setClinicFavourite(
     const exists = current.includes(address);
     if (exists === favourite) return favourite;
 
-    const next = favourite ? [...current, address] : current.filter((a) => a !== address);
+    const next = favourite
+      ? [...current, address]
+      : current.filter((a) => a !== address);
     const ok = setStorageItem(FAVOURITES_STORAGE_KEY, JSON.stringify(next));
     if (ok) {
       memoryFallback = null;
       cachedRaw = JSON.stringify(next);
       cachedList = next;
     } else {
-      // Storage might be disabled/quota exceeded.
+      // Storage might be disabled/quota exceeded. Keep in-memory cache updated for this session.
       memoryFallback = next;
       cachedRaw = null;
       cachedList = next;

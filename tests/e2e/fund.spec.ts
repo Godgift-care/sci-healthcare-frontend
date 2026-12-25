@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { E2E_CONTRACTS } from './contracts';
 import { CLAIMED_VOUCHER, CLINIC, FUNDER } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet } from './helpers';
 
 /**
  * Funder flow: pick a service, fund a voucher, follow the link to it.
@@ -59,7 +59,6 @@ test('shows amount validation while typing without changing valid input', async 
   await page.goto(`/clinics/${CLINIC.address}`);
 
   const amount = page.getByLabel('Amount (USDC)');
-  await waitForHydration(amount);
   await amount.fill('2');
   await expect(
     page.getByText('The listed price is $3.00. Enter at least that.'),

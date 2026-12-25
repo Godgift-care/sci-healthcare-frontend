@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { Analytics } from '@/components/Analytics';
 import { AnalyticsToggle } from '@/components/AnalyticsToggle';
+import { BootMarker } from '@/components/BootMarker';
 import { BuildVersion } from '@/components/BuildVersion';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ErrorReporter } from '@/components/ErrorReporter';
@@ -21,6 +22,7 @@ import { config, isTestnet } from '@/lib/config';
 import { LocaleProvider } from '@/i18n/LocaleContext';
 import { resolveLocale } from '@/i18n/detect';
 import { directionForLocale } from '@/i18n/direction';
+import { translate } from '@/i18n/translate';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LocalCurrencySelect } from '@/components/LocalCurrencySelect';
 
@@ -54,11 +56,7 @@ export const viewport: Viewport = {
   themeColor: '#0f766e',
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The language is resolved before the first byte (#277): an explicit
   // choice from NEXT_LOCALE wins, otherwise the browser's Accept-Language.
   // Passing it to LocaleProvider keeps the server render and hydration in
@@ -89,9 +87,38 @@ export default async function RootLayout({
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- runs before
             paint on purpose; deferring it would flash the wrong theme */}
         <script src="/theme-init.js" />
+        {/* Explains a page whose scripts never ran (#511). Before the app's
+            own scripts for the same reason: it has to be listening first. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- see above */}
+        <script src="/boot-check.js" />
       </head>
       <body>
-        {config.flags.analytics ? <Analytics domain={config.plausibleDomain} /> : null}
+        {/* Both messages are in the server's HTML, in the visitor's language,
+            because neither can depend on the app running (#511). */}
+        <noscript>
+          <div className="border-b border-amber-500 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">
+            {translate(initialLocale, 'resilience.noScript')}
+          </div>
+        </noscript>
+        <div
+          id="boot-fallback"
+          role="alert"
+          hidden
+          suppressHydrationWarning
+          className="border-b border-amber-500 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950"
+        >
+          {translate(initialLocale, 'resilience.bootFailed')}{' '}
+          {/* An empty href is this page: a reload that needs no script. */}
+          {/* eslint-disable-next-line jsx-a11y/anchor-is-valid -- see above;
+              a button would need the script that did not load */}
+          <a href="" className="font-semibold underline underline-offset-2">
+            {translate(initialLocale, 'resilience.reload')}
+          </a>
+        </div>
+        <BootMarker />
+        {config.plausibleDomain ? (
+          <Analytics domain={config.plausibleDomain} />
+        ) : null}
         <ErrorReporter />
         <PendingTransactionGuard />
         <WalletProvider>
@@ -105,23 +132,22 @@ export default async function RootLayout({
             <SkipToContent />
             <div className="print:hidden">
               <TestnetNotice />
-              <MockModeNotice />
             </div>
             <SiteHeader />
             <CommandPalette />
 
-              <main
-                id="main-content"
-                tabIndex={-1}
-                className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:px-0 print:py-0"
-              >
-                {/* Toasts live here so transaction results from any page appear
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:px-0 print:py-0"
+            >
+              {/* Toasts live here so transaction results from any page appear
                   wherever the user is looking (#80). */}
-                <ToastProvider>
-                  <ServiceWorkerRegistration />
-                  {children}
-                </ToastProvider>
-              </main>
+              <ToastProvider>
+                <ServiceWorkerRegistration />
+                {children}
+              </ToastProvider>
+            </main>
 
             <footer className="mx-auto max-w-6xl border-t border-[var(--color-line)] px-4 py-8 text-xs text-[var(--color-ink-soft)] sm:px-6 print:hidden">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -150,9 +176,6 @@ export default async function RootLayout({
                   <Link href="/stats" className="hover:text-[var(--color-brand)]">
                     Stats
                   </Link>
-                  <Link href="/services" className="hover:text-[var(--color-brand)]">
-                    Services
-                  </Link>
                   <Link href="/attesters" className="hover:text-[var(--color-brand)]">
                     Attesters
                   </Link>
@@ -173,9 +196,9 @@ export default async function RootLayout({
                   >
                     Docs
                   </a>
-                  </nav>
-                </div>
-              </footer>
+                </nav>
+              </div>
+            </footer>
             </LocaleProvider>
           </SwrProvider>
         </WalletProvider>

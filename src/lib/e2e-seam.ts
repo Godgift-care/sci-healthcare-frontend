@@ -15,10 +15,16 @@
  */
 
 export type MockRpcCall = {
-  kind: 'invoke' | 'read' | 'simulate' | 'change_trust';
+  /**
+   * `invoke` is a write the app prepared; `submit` follows it only once the
+   * wallet has signed. A refused write has the first and not the second.
+   */
+  kind: 'invoke' | 'submit' | 'read' | 'simulate' | 'change_trust';
   contractId: string;
   method: string;
 };
+
+export type MockConfirmation = 'confirmed' | 'timeout';
 
 declare global {
   interface Window {
@@ -39,15 +45,17 @@ declare global {
       args: string[][];
       delayMs?: number;
       reads?: Record<string, unknown>;
+      /**
+       * What the network does with the next submissions, in order: `timeout`
+       * is a transaction that never confirms. Everything after the list ends
+       * confirms, which is also what an absent list means (#510).
+       */
+      confirmations?: MockConfirmation[];
     };
     /** Playwright: the mock wallet has no USDC trustline yet (#1). */
     __SCI_NO_TRUSTLINE__?: boolean;
     /** Playwright: the mock wallet refuses to sign, as a real one can (#1). */
     __SCI_MOCK_SIGN_REJECT__?: boolean;
-    __SCI_MOCK_ADMIN__?: string;
-    __SCI_MOCK_PENDING_ADMIN__?: string | null;
-    __SCI_MOCK_ATTESTATION_CAP__?: number;
-    __SCI_MOCK_MAX_ESCROW_PER_PROVIDER__?: bigint | number;
   }
 }
 
@@ -81,9 +89,7 @@ export function recordMockCall(call: MockRpcCall, args: string[] = []): void {
 
 /** True once Playwright has made the mock wallet refuse to sign (#1). */
 export function mockSignRejects(): boolean {
-  return (
-    typeof window !== 'undefined' && Boolean(window.__SCI_MOCK_SIGN_REJECT__)
-  );
+  return typeof window !== 'undefined' && Boolean(window.__SCI_MOCK_SIGN_REJECT__);
 }
 
 /**
@@ -94,6 +100,11 @@ export function mockRpcDelayMs(): number {
   if (typeof window === 'undefined') return 0;
   const delay = window.__SCI_MOCK_RPC__?.delayMs ?? 0;
   return Number.isFinite(delay) && delay > 0 ? delay : 0;
+}
+
+/** The outcome of one mock submission, consumed in order. */
+export function takeMockConfirmation(): MockConfirmation {
+  return window.__SCI_MOCK_RPC__?.confirmations?.shift() ?? 'confirmed';
 }
 
 export function mockRpcRead(contractId: string, method: string): unknown {

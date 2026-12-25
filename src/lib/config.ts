@@ -27,11 +27,11 @@ export type FeatureFlags = {
   readonly faucet: boolean;
   readonly sep24: boolean;
   readonly testnet: boolean;
+  /** Fixture data and mock wallet for local development (#372). */
+  readonly mockMode: boolean;
 };
 
 export const config = {
-  /** Mock development mode (#372): fixture data, mock wallet and RPC. */
-  mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   sponsoredFees: process.env.NEXT_PUBLIC_SPONSORED_FEES === 'true',
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080',
   network: process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet',
@@ -82,6 +82,7 @@ export const config = {
     faucet: Boolean(process.env.NEXT_PUBLIC_FAUCET_CONTRACT_ID?.trim()),
     sep24: parseSep24Anchors(process.env.NEXT_PUBLIC_SEP24_ANCHORS).length > 0,
     testnet: (process.env.NEXT_PUBLIC_STELLAR_NETWORK ?? 'testnet') !== 'public',
+    mockMode: process.env.NEXT_PUBLIC_MOCK_MODE === 'true',
   } satisfies FeatureFlags,
 } as const;
 
@@ -94,10 +95,15 @@ export const flags = config.flags;
  * the faucet and its notices, and the footer disclaimer. A production build
  * (`NEXT_PUBLIC_STELLAR_NETWORK=public`) therefore hides all of it.
  */
-export const isTestnet = config.flags.testnet;
+export const isTestnet = config.network !== 'public';
 
 /** True when the matching-sponsor contract is configured for this build. */
 export const sponsorEnabled = Boolean(config.contracts.sponsor);
+
+export function requireContracts(): void {
+  required('NEXT_PUBLIC_VOUCHER_CONTRACT_ID', config.contracts.voucher);
+  required('NEXT_PUBLIC_REGISTRY_CONTRACT_ID', config.contracts.registry);
+}
 
 export function explorerTx(hash: string): string {
   return `https://stellar.expert/explorer/${config.network}/tx/${hash}`;

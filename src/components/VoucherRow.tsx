@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
 import {
   useEffect,
@@ -12,8 +13,13 @@ import {
 import useSWR from 'swr';
 
 import { api, type Voucher } from '@/lib/api';
-import { formatDate, formatUsdc, timeUntil, timeSince, toAmountInput } from '@/lib/amounts';
-import { LocalEstimate } from '@/components/LocalEstimate';
+import {
+  formatDate,
+  formatUsdc,
+  timeUntil,
+  timeSince,
+  toAmountInput,
+} from '@/lib/amounts';
 import { trackEvent, type AnalyticsEvent } from '@/lib/analytics';
 import { explorerTx } from '@/lib/config';
 import {
@@ -33,18 +39,18 @@ import {
   useStaffNote,
 } from '@/lib/staff-notes';
 import { useWallet } from '@/lib/wallet';
-import { useLocaleContext } from '@/i18n/LocaleContext';
 
 import { Button, Card, ExplorerLink, InfoTip, Modal, StatusBadge } from './ui';
 import { AddressName } from './AddressName';
 import { useToast } from './Toast';
 import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
 import { VerifyPatient } from './VerifyPatient';
+import { useLocaleContext } from '@/i18n/LocaleContext';
+import type { RestoreFootprintSignContext } from '@/lib/stellar';
 import {
   availableActions,
   type VoucherAction as Action,
 } from '@/lib/voucher-actions';
-import type { RestoreFootprintSignContext } from '@/lib/stellar';
 
 /** Funnel step per contract write. Names only — never any properties. */
 const ACTION_EVENTS = {
@@ -108,9 +114,10 @@ export function VoucherRow({
   staffNote?: boolean;
 }) {
   const { address, signTransaction, connect } = useWallet();
-  const { t, locale } = useLocaleContext();
+  const { t } = useLocaleContext();
   const nowInternal = useNow();
   const now = nowProp ?? nowInternal;
+  const { locale } = useLocaleContext();
   const toast = useToast();
   const txStatus = useTransactionStatus();
   const [busy, setBusy] = useState<Action | null>(null);
@@ -133,8 +140,6 @@ export function VoucherRow({
   const [reason, setReason] = useState<DisputeReasonCode>(
     DISPUTE_REASONS[0].code,
   );
-  const [reducing, setReducing] = useState(false);
-  const [reduceNewAmount, setReduceNewAmount] = useState<string>('');
   // Patient check (#33): keep which voucher matched, never the typed values.
   // Keying the match by voucher means a changed row cannot inherit a match.
   const [verifying, setVerifying] = useState(false);
@@ -154,13 +159,15 @@ export function VoucherRow({
     () => protocol.options(v.id),
   );
   const presenceRequired = Boolean(voucherOptions?.presenceCommitment);
-  // A code scanned from the patient's pass arrives through session storage;
+  // A code scanned from the patient's pass is held in memory;
   // typing replaces it. The fallback avoids a setState-in-effect.
   const { data: scannedPresenceCode } = useSWR(
     actions.includes('claim') ? ['presence-code', v.id] : null,
     () => getScannedPresenceCode(v.id),
   );
-  const [typedPresenceCode, setTypedPresenceCode] = useState<string | null>(null);
+  const [typedPresenceCode, setTypedPresenceCode] = useState<string | null>(
+    null,
+  );
   const presenceCode = typedPresenceCode ?? scannedPresenceCode ?? '';
 
   async function run(action: Action) {
@@ -195,8 +202,8 @@ export function VoucherRow({
         refund: () => protocol.refund(address, v.id, wrappedSign),
         dispute: () => protocol.dispute(address, v.id, reason, wrappedSign),
         reduce: async () => {
-          // Reduce is confirmed through its own panel (see `reducing`); this
-          // entry only completes the action map.
+          // Reduce action is handled via prompt modal in onClick handler
+          // This is a placeholder to satisfy the type system
           return { hash: '0'.repeat(32), queued: false };
         },
       };
@@ -269,6 +276,7 @@ export function VoucherRow({
     const clean = draft.trim().slice(0, STAFF_NOTE_MAX_LENGTH);
     saveStaffNote(v.id, clean);
     setEditingNote(false);
+    toast.success(t('components.toast.saved'));
   }
 
   function clearNote() {
@@ -332,7 +340,9 @@ export function VoucherRow({
             </p>
           </div>
           <div className="text-end">
-            <div className="mono text-lg font-semibold">${formatUsdc(v.amount)}</div>
+            <div className="mono text-lg font-semibold">
+              ${formatUsdc(v.amount)}
+            </div>
             <LocalEstimate amount={v.amount} className="block" />
             {v.status === 'Settled' && v.settledNet && (
               <div className="text-xs text-[var(--color-ink-soft)]">
@@ -460,116 +470,50 @@ export function VoucherRow({
 
       {available.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">
-          {available.map((a) => {
-            const isReduce = a === 'reduce';
-            return (
-              <Button
-                key={a}
-                variant={isReduce ? 'ghost' : a === 'dispute' ? 'danger' : a === 'settle' ? 'primary' : 'ghost'}
-                disabled={
-                  disabled ||
-                  busy !== null ||
-                  reconciling !== null ||
-                  (a === 'claim' && requirePatientMatch && !patientVerified) ||
-                  (a === 'claim' && presenceRequired && !presenceCode.trim()) ||
-                  (isReduce && reducing)
-                }
-                onClick={() => {
-                  if (a === 'dispute') setDisputing(true);
-                  else if (a === 'attest') setAttesting(true);
-                  else if (isReduce) {
-                    setReduceNewAmount('');
-                    setReducing(true);
-                  } else {
-                    void run(a);
-                  }
-                }}
-              >
-                {busy === a
-                  ? txStatus === 'signing'
-                    ? t('common.signing')
-                    : txStatus === 'submitting'
-                      ? t('common.submitting')
-                      : t('common.confirming')
-                  : reconciling === a
-                    ? 'Updating…'
-                  : isReduce
-                    ? reducing
-                      ? 'Reducing…'
-                      : LABELS[a]
-                    : LABELS[a]}
-              </Button>
-            );
-          })}
+          {available.map((a) => (
+            <Button
+              key={a}
+              variant={
+                a === 'dispute'
+                  ? 'danger'
+                  : a === 'settle'
+                    ? 'primary'
+                    : 'ghost'
+              }
+              disabled={
+                disabled ||
+                busy !== null ||
+                reconciling !== null ||
+                (a === 'claim' &&
+                  ((requirePatientMatch && !patientVerified) ||
+                    (presenceRequired && !presenceCode.trim())))
+              }
+              onClick={() => {
+                if (a === 'dispute') setDisputing(true);
+                else if (a === 'attest') setAttesting(true);
+                else void run(a);
+              }}
+            >
+              {busy === a
+                ? txStatus === 'signing'
+                  ? t('common.signing')
+                  : txStatus === 'submitting'
+                    ? t('common.submitting')
+                    : t('common.confirming')
+                : reconciling === a
+                  ? 'Updating…'
+                  : LABELS[a]}
+            </Button>
+          ))}
         </div>
-      )}
-      {reducing && (
-        <Modal
-          open={true}
-          onClose={() => setReducing(false)}
-          title={t('reduceTitle', { id: v.id })}
-          actions={
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => setReducing(false)}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  const newAmount = BigInt(reduceNewAmount?.replace(/[^0-9]/g, '') || '0');
-                  const currentAmount = BigInt(v.amount);
-                  if (newAmount >= 0n && newAmount <= currentAmount) {
-                    const refundAmount = currentAmount - newAmount;
-                    // TODO: call protocol.reduce with newAmount
-                    setReducing(false);
-                    setReduceNewAmount('');
-                    toast.success(
-                      t('reduceSuccess', {
-                        from: formatUsdc(currentAmount),
-                        to: formatUsdc(newAmount),
-                        refund: formatUsdc(refundAmount),
-                      })
-                    );
-                  } else {
-                    toast.error(t('reduceErrorBelowPrice'));
-                    setReduceNewAmount('');
-                  }
-                }}
-              >
-                {t('reduce')}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3">
-            <label className="block">
-              <span className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
-                {t('reduceNewAmount')}
-              </span>
-              <input
-                type="number"
-                value={reduceNewAmount}
-                onChange={(e) => setReduceNewAmount(e.target.value)}
-                inputMode="decimal"
-                min={0}
-                className="mt-1 w-full rounded-lg border border-[var(--color-line)] px-3 py-2 text-sm"
-                placeholder="e.g. 1.50"
-              />
-              <span className="mt-1 block text-xs text-[var(--color-ink-soft)]">
-                {t('reduceMinAmount')}
-              </span>
-            </label>
-          </div>
-        </Modal>
       )}
 
       {available.includes('claim') && presenceRequired && (
         <div className="mt-4 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
           <label className="block">
-            <span className="text-sm font-medium">{t('voucher.presenceCode')}</span>
+            <span className="text-sm font-medium">
+              {t('voucher.presenceCode')}
+            </span>
             <input
               value={presenceCode}
               onChange={(e) => setTypedPresenceCode(e.target.value.trim())}
@@ -581,7 +525,10 @@ export function VoucherRow({
             {t('voucher.presenceCodeNote')}
           </p>
           {!presenceCode.trim() && (
-            <p role="status" className="mt-2 text-xs text-[var(--color-danger)]">
+            <p
+              role="status"
+              className="mt-2 text-xs text-[var(--color-danger)]"
+            >
               {t('voucher.presenceRequired')}
             </p>
           )}

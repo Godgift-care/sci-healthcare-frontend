@@ -148,16 +148,8 @@ test.describe('Clinic earnings summary (#34)', () => {
     await expect(october).toContainText('$70.00');
     await expect(october).toContainText('$0.70');
 
-    // The browser's own month name: en-GB September is "Sept" in most
-    // engines' locale data but "Sep" in WebKit on macOS.
-    const septemberLabel = await page.evaluate(() =>
-      new Intl.DateTimeFormat('en-GB', {
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(Date.UTC(2026, 8, 1))),
-    );
-    const september = table.locator('tr', { hasText: septemberLabel });
+    // Engines ship different en-GB data: "Sept" in some, "Sep" in others.
+    const september = table.locator('tr', { hasText: /Sept? 2026/ });
     await expect(september).toContainText('$40.00');
 
     // August has money in it but nothing settled or pending, so it is left

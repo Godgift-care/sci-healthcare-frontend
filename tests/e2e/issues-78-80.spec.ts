@@ -23,8 +23,7 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     context,
     browserName,
   }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
@@ -75,9 +74,12 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     );
   });
 
-  test('copies the clinic address from the clinic page', async ({ page, context, browserName }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+  test('copies the clinic address from the clinic page', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
