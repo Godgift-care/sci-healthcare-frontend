@@ -3,9 +3,9 @@
  *
  * What it caches, and why:
  *
- * - the *shell* — the `/` document, the manifest and the icons — so a clinic
- *   on a bad connection can open the app and get a usable frame instead of
- *   the browser's dinosaur. The frame then says it cannot reach the indexer,
+ * - the *shell* — the critical routes (`/`, the clinic desk, help pages), the
+ *   manifest and the icons — so a clinic on a bad connection can open the app
+ *   and get a usable frame instead of the browser's dinosaur. The frame then says it cannot reach the indexer,
  *   which is the truth.
  * - `/_next/static/*` — content-hashed build output, immutable by
  *   construction, so cache-first is both safe and what makes the shell
@@ -26,16 +26,22 @@
  * cache while the network answers.
  */
 
-const CACHE = 'sci-healthcare-shell-v1';
+const CACHE = 'sci-healthcare-shell-v2';
 const REMINDER_DB = 'sci-healthcare-reminders-v1';
 const REMINDER_STORE = 'reminders';
 const REMINDER_SYNC_TAG = 'expiry-reminders';
 const API_CACHE = 'sci-healthcare-api-v1';
 const API_CACHE_MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
+/**
+ * Pages that open offline. Their HTML carries no voucher or patient data (that
+ * is fetched in the browser); `/my`, vouchers and clinic profiles stay out.
+ */
+const OFFLINE_ROUTES = ['/', '/clinic', '/how-it-works', '/faq'];
+
 /** Everything needed to paint the frame with no network at all. */
 const SHELL = [
-  '/',
+  ...OFFLINE_ROUTES,
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -270,17 +276,19 @@ self.addEventListener('fetch', (event) => {
 /** Fresh document when the network answers, the cached frame when it does not. */
 async function shellNavigation(request) {
   const cache = await caches.open(CACHE);
+  const { pathname } = new URL(request.url);
   try {
     const response = await fetch(request);
-    // Only the directory is kept: it is public data (clinic names, service
-    // prices) and it is the frame every route can render inside. Nothing
-    // else is stored, so no page containing a voucher can be replayed.
-    if (response.ok && new URL(request.url).pathname === '/') {
-      await cache.put('/', response.clone());
+    // Only the offline routes are kept, keyed by path so a query string is
+    // never stored. No page containing a voucher can be replayed.
+    if (response.ok && OFFLINE_ROUTES.includes(pathname)) {
+      await cache.put(pathname, response.clone());
     }
     return response;
   } catch {
-    const cached = await cache.match('/');
+    const cached =
+      (OFFLINE_ROUTES.includes(pathname) && (await cache.match(pathname))) ||
+      (await cache.match('/'));
     if (cached) return cached;
     return new Response(
       'Offline and no cached shell yet. Reconnect and reload.',

@@ -8,7 +8,9 @@ import { getStorageItem, removeStorageItem, setStorageItem, STORAGE_KEYS } from 
  *
  * The design tokens in `globals.css` are centralised, so the theme is a
  * second palette under `[data-theme='dark']` plus this setting: the stored
- * override, or the OS `prefers-color-scheme` when nothing is stored.
+ * override, or the OS `prefers-color-scheme` when nothing is stored. Choosing
+ * the theme the OS already uses drops the override, so the app follows the
+ * system again.
  *
  * Stored as `'light'`/`'dark'`/absent so the choice survives reloads; the
  * inline init script in the layout applies it before first paint, so there
@@ -48,27 +50,37 @@ function apply(theme: 'light' | 'dark'): void {
 /** Persist the override (or clear it to follow the system) and apply it. */
 export function setTheme(theme: StoredTheme | null): void {
   if (typeof window === 'undefined') return;
-  if (theme) {
+  const system = systemDark() ? 'dark' : 'light';
+  if (theme && theme !== system) {
     setStorageItem(STORAGE_KEY, theme);
   } else {
     removeStorageItem(STORAGE_KEY);
   }
-  apply(theme ?? (systemDark() ? 'dark' : 'light'));
+  apply(theme ?? system);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function subscribe(onChange: () => void): () => void {
+/** Exported for tests; `useTheme` is the only production caller. */
+export function subscribeTheme(onChange: () => void): () => void {
+  // An OS or other-tab change must repaint the page, not just the toggle.
+  const sync = () => {
+    apply(resolveTheme());
+    onChange();
+  };
+  const media = window.matchMedia?.('(prefers-color-scheme: dark)');
+  media?.addEventListener('change', sync);
   window.addEventListener(CHANGE_EVENT, onChange);
-  window.addEventListener('storage', onChange);
+  window.addEventListener('storage', sync);
   return () => {
+    media?.removeEventListener('change', sync);
     window.removeEventListener(CHANGE_EVENT, onChange);
-    window.removeEventListener('storage', onChange);
+    window.removeEventListener('storage', sync);
   };
 }
 
 /** The effective theme as React state; 'light' during SSR/first render. */
 export function useTheme(): 'light' | 'dark' {
-  return useSyncExternalStore(subscribe, resolveTheme, () => 'light');
+  return useSyncExternalStore(subscribeTheme, resolveTheme, () => 'light');
 }
 
 /**

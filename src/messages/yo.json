@@ -522,8 +522,8 @@
     },
     "demoTour": {
       "title": "Tuntun síbí? Ṣe ìrìn-àjò àfihàn",
-      "introTestnet": "Ìgbésẹ̀ mẹ́ta nínú gbogbo ọjà: gba USDC ìdánwò, dáwó lé vóṣà, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
-      "introMainnet": "Ìgbésẹ̀ mẹ́ta nínú gbogbo ọjà: so àpò pọ̀, dáwó lé vóṣà, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
+      "introTestnet": "Ìgbésẹ̀ márùn-ún nínú gbogbo ọjà: gba USDC ìdánwò, dáwó lé vóṣà, wo bí wọ́n ṣe gbà á ní tábìlì kílíníkì, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
+      "introMainnet": "Ìgbésẹ̀ márùn-ún nínú gbogbo ọjà: so àpò pọ̀, dáwó lé vóṣà, wo bí wọ́n ṣe gbà á ní tábìlì kílíníkì, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
       "start": "Ṣe ìrìn-àjò náà",
       "dismiss": "Fagilé ìrìn-àjò àfihàn",
       "stepTitle": "Ìrìn-àjò àfihàn — ìgbésẹ̀ {step} nínú {total}",
@@ -541,6 +541,12 @@
         "fundTitle": "Dáwó lé ìtọ́jú fún kílíníkì",
         "fundBody": "Yan kílíníkì tí a ti jẹ́rìí àti iṣẹ́ tí ẹbí rẹ nílò. Àdéhùn ni ó ń pa owó mọ́, a kò tíì fi í ránṣẹ́ sí kílíníkì.",
         "fundCta": "Wo àwọn kílíníkì",
+        "claimTitle": "Kílíníkì béèrè owó sísan",
+        "claimBody": "Lẹ́yìn àbẹ̀wò, kílíníkì yóò béèrè owó vóṣà náà. Àkókò àríyànjiyàn yóò ṣí, owó náà yóò sì san nígbà tí ó bá ti pa.",
+        "claimCta": "Bí ó ṣe ń ṣiṣẹ́",
+        "deskTitle": "Lo tábìlì kílíníkì",
+        "deskBody": "Àwọn kílíníkì ń wá vóṣà tí wọ́n sì ń béèrè owó níbí. Ìbéèrè tí a fọwọ́ sí láìsí ìsopọ̀ yóò dúró lórí tábìlì, a ó sì fi ránṣẹ́ nígbà tí ìsopọ̀ bá padà.",
+        "deskCta": "Ṣí tábìlì kílíníkì",
         "followTitle": "Tẹ̀lé vóṣà náà",
         "followBody": "Vóṣà kọ̀ọ̀kan ní ojú-ìwé tirẹ̀ pẹ̀lú ìtàn rẹ̀ lórí ẹ̀wọ̀n, rísíìtì àti àwọn ìgbésẹ̀ tí o lè ṣe. Ó yá láti pín nípasẹ̀ ìjápọ̀.",
         "followCta": "Wo àwọn vóṣà rẹ"

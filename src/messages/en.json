@@ -86,8 +86,8 @@
     },
     "demoTour": {
       "title": "New here? Take the demo tour",
-      "introTestnet": "Three steps through the whole product: get test USDC, fund a voucher, then follow it to the receipt.",
-      "introMainnet": "Three steps through the whole product: connect a wallet, fund a voucher, then follow it to the receipt.",
+      "introTestnet": "Five steps: get test USDC, fund a voucher, see it claimed at the clinic desk, then follow the receipt.",
+      "introMainnet": "Five steps: connect a wallet, fund a voucher, see it claimed at the clinic desk, then follow the receipt.",
       "start": "Take the tour",
       "dismiss": "Dismiss the demo tour",
       "stepTitle": "Demo tour — step {step} of {total}",
@@ -105,6 +105,12 @@
         "fundTitle": "Fund care for a clinic",
         "fundBody": "Pick a verified clinic and the service your family needs. The money is escrowed by the contract, not sent to the clinic yet.",
         "fundCta": "Browse clinics",
+        "claimTitle": "The clinic claims payment",
+        "claimBody": "After the visit the clinic claims the voucher. A dispute window opens, and the payment settles when it closes.",
+        "claimCta": "How it works",
+        "deskTitle": "Use the clinic desk",
+        "deskBody": "Clinics look up vouchers and claim payment here. A claim signed while offline waits on the desk and is sent when the connection returns.",
+        "deskCta": "Open the clinic desk",
         "followTitle": "Follow the voucher",
         "followBody": "Every voucher has its own page with its on-chain history, receipt and the actions you can take. It is safe to share by link.",
         "followCta": "See your vouchers"
