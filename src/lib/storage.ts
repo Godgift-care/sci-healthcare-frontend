@@ -33,6 +33,7 @@ export const STORAGE_KEYS = {
   CLINIC_DOCUMENTS: 'sci:clinic-documents',
   BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
   PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
+  APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
   RECURRING_PLANS: 'sci:recurring-plans',
 } as const;
 
@@ -205,6 +206,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose: 'Locally saved protocol parameter drafts for admin review.',
     duration: 'Persistent',
     sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.APPOINTMENTS,
+    purpose: 'Clinic appointments booked in this browser: the clinic, service and time.',
+    duration: 'Persistent',
+    sensitive: true,
   },
   {
     key: STORAGE_KEYS.RECURRING_PLANS,
