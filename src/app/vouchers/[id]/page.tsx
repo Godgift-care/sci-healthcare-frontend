@@ -45,6 +45,7 @@ import { useWallet } from '@/lib/wallet';
 import { BeneficiaryFeedback } from '@/components/BeneficiaryFeedback';
 import { CopyValue } from '@/components/CopyValue';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
+import { CopyVoucherDetails } from '@/components/CopyVoucherDetails';
 import { SkeletonDetail } from '@/components/Skeleton';
 import { VoucherQr } from '@/components/VoucherQr';
 import { VoucherRow } from '@/components/VoucherRow';
@@ -339,6 +340,8 @@ export default function VoucherPage({
                 </>
               )}
             </button>
+            {/* Plain-text details for where a link will not open (#503). */}
+            <CopyVoucherDetails voucher={v} />
             <button
               type="button"
               onClick={() => void shareVoucher()}

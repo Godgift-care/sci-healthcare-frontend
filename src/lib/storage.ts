@@ -39,6 +39,8 @@ export const STORAGE_KEYS = {
   PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
   APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
   FILTER_PRESETS: 'sci-filter-presets',
+  DENSITY: 'sci-density',
+  RECENT_FUNDED_CLINICS: 'sci-recent-funded-clinics',
 } as const;
 
 /** Families of keys that end in a record id, one entry per record. */
@@ -188,6 +190,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     sensitive: false,
   },
   {
+    key: STORAGE_KEYS.DENSITY,
+    purpose: 'Compact or comfortable spacing for lists and tables.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
     key: STORAGE_KEYS.LOCAL_CURRENCY,
     purpose: 'Currency chosen for the local estimate shown beside USDC prices.',
     duration: 'Persistent',
@@ -254,6 +262,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.FILTER_PRESETS,
     purpose: 'Named filter combinations for the clinic directory and voucher lists.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.RECENT_FUNDED_CLINICS,
+    purpose: 'Public addresses of the clinics this browser most recently funded, offered as quick picks.',
     duration: 'Persistent',
     sensitive: false,
   },

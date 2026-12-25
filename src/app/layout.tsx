@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { Analytics } from '@/components/Analytics';
 import { AnalyticsToggle } from '@/components/AnalyticsToggle';
+import { DensityToggle } from '@/components/DensityToggle';
 import { BootMarker } from '@/components/BootMarker';
 import { BuildVersion } from '@/components/BuildVersion';
 import { CommandPalette } from '@/components/CommandPalette';
@@ -94,6 +95,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             own scripts for the same reason: it has to be listening first. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts -- see above */}
         <script src="/boot-check.js" />
+        {/* List and table density before paint (#502), the same way and for
+            the same reason as the theme: a compact desk must not jump. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- runs before
+            paint on purpose; deferring it would shift every list on load */}
+        <script src="/density-init.js" />
       </head>
       <body>
         {/* Both messages are in the server's HTML, in the visitor's language,
@@ -171,6 +177,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                   {/* Language choice for translated text (#5). */}
                   <LanguageSwitcher />
+                  {/* List and table spacing (#502), remembered per browser. */}
+                  <DensityToggle />
                   {/* Optional local-currency estimate beside USDC amounts
                       (#132); off by default. */}
                   <LocalCurrencySelect />

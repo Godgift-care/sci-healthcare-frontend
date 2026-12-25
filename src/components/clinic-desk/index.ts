@@ -1,5 +1,6 @@
 export * from './ClinicAnalyticsSection';
 export * from './ClinicDocumentsSection';
+export * from './ClinicCheckIn';
 export * from './ClinicEarningsSection';
 export * from './ClinicRegistrationSection';
 export * from './ClinicScanBatch';

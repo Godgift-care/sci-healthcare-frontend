@@ -1058,7 +1058,7 @@ export default function MyPage() {
               </section>
             ))
           ) : (
-            <div className="space-y-3">
+            <div className="density-list space-y-3">
               {folderVisible.map(renderVoucherRow)}
             </div>
           )}

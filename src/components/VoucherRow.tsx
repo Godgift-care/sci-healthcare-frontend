@@ -315,7 +315,9 @@ export function VoucherRow({
 
   return (
     // Without the summary, the first hint or button row sits at the top.
-    <Card className={summary ? 'p-5' : 'p-5 [&>:first-child]:mt-0'}>
+    // `density-row` (#502): a summarised row sits in a list and follows the
+    // compact setting; the voucher's own page keeps its full padding.
+    <Card className={summary ? 'density-row p-5' : 'p-5 [&>:first-child]:mt-0'}>
       {summary && (
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

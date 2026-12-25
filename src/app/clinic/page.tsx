@@ -16,6 +16,7 @@ import {
   ClinicCapacitySection,
   ClinicDailySummarySection,
   ClinicDocumentsSection,
+  ClinicCheckIn,
   ClinicEarningsSection,
   ClinicScanControl,
   ClinicPriceScheduleSection,
@@ -116,6 +117,9 @@ export default function ClinicDeskPage() {
 
       {tab === 'desk' && (
         <>
+      {/* Keyboard-first check-in (#505): code → patient → claim. Only an
+          active clinic can claim, so only it is offered the flow. */}
+      {d.standing === 'Active' && <ClinicCheckIn onDone={d.refreshAll} />}
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}

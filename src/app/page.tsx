@@ -22,6 +22,7 @@ import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
 import { FilterPresets } from '@/components/FilterPresets';
 import { GlossaryTerm } from '@/components/GlossaryTerm';
+import { RecentFundedClinics } from '@/components/RecentFundedClinics';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -350,6 +351,10 @@ export default function HomePage() {
           </div>
         </div>
 
+        {/* Clinics this browser funded recently, one tap back into their
+            checkout (#504). Empty, and so absent, for a first-time funder. */}
+        <RecentFundedClinics providers={providers} />
+
         <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <label className="block">
             <span className="sr-only">Search clinics by name or service</span>
@@ -429,7 +434,7 @@ export default function HomePage() {
         />
 
         {activeView === 'list' && visible.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="density-list grid gap-3 sm:grid-cols-2">
             {visible.map((p) => (
               <div key={p.address} className="flex flex-col gap-1">
                 <div className="flex-1">
@@ -500,7 +505,7 @@ export default function HomePage() {
                     <li key={p.address}>
                       <DetailLink
                         detail={{ kind: 'clinic', id: p.address }}
-                        className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
+                        className="density-row flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
                       >
                         <span>{p.name}</span>
                         <span className="text-xs text-[var(--color-ink-soft)]">
@@ -553,7 +558,7 @@ function ViewToggle({
 function ClinicCard({ provider: p }: { provider: Provider }) {
   return (
     <DetailLink detail={{ kind: 'clinic', id: p.address }}>
-      <Card className="h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
+      <Card className="density-row h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="break-words font-medium">{p.name}</h3>
