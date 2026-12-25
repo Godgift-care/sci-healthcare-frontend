@@ -14,11 +14,13 @@ import {
   parseCountry,
 } from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
+import type { PresetFilters } from '@/lib/filter-presets';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
 import { ClinicComparison } from '@/components/ClinicComparison';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
+import { FilterPresets } from '@/components/FilterPresets';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -185,6 +187,15 @@ export default function HomePage() {
       // Empty values are removed, so an unfiltered directory stays a clean link.
       if (!value) params.delete(key);
       else params.set(key, value);
+    });
+  }
+
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['q', 'country']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
     });
   }
 
@@ -358,6 +369,12 @@ export default function HomePage() {
           </label>
         </div>
 
+        <FilterPresets
+          scope="directory"
+          current={Object.fromEntries(searchParams)}
+          onApply={applyPreset}
+        />
+
         {lowBandwidth && (
           <p className="text-xs text-[var(--color-ink-soft)]">
             Low-data mode is on: the map and its tiles are skipped. Turn it off
@@ -429,11 +446,37 @@ export default function HomePage() {
         {activeView === 'map' && visible.length > 0 && (
           <div className="space-y-3">
             {located.length > 0 ? (
-              // A failing map (or its chunk) must not take the directory
-              // down with it; the unlocated list below still renders.
-              <WidgetBoundary label="The map">
-                <DeferredClinicMap providers={located} />
-              </WidgetBoundary>
+              <>
+                {/* A failing map (or its chunk) must not take the directory
+                    down with it; the lists below still render. */}
+                <WidgetBoundary label="The map">
+                  <DeferredClinicMap providers={located} />
+                </WidgetBoundary>
+                {/* The same clinics as a list (#501): the map is an image to
+                    a screen reader, and clustered markers hide names until
+                    zoomed in, so every mapped clinic is one tap away here. */}
+                <details className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)]">
+                  <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">
+                    List the {located.length} clinic
+                    {located.length === 1 ? '' : 's'} on the map
+                  </summary>
+                  <ul className="divide-y divide-[var(--color-line)] border-t border-[var(--color-line)]">
+                    {located.map((p) => (
+                      <li key={p.address}>
+                        <DetailLink
+                          detail={{ kind: 'clinic', id: p.address }}
+                          className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
+                        >
+                          <span>{p.name}</span>
+                          <span className="text-xs text-[var(--color-ink-soft)]">
+                            {p.country}
+                          </span>
+                        </DetailLink>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
             ) : (
               <Empty>No clinic has published a location yet.</Empty>
             )}

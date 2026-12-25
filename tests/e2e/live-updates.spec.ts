@@ -3,6 +3,16 @@ import { expect, test } from '@playwright/test';
 import { CLINIC, FUNDER, FUNDED_VOUCHER } from './fixtures';
 import { useMockWallet } from './helpers';
 
+/**
+ * The poll interval the app reads at start-up (see `useLiveUpdates`), set here
+ * so a test can slow polling down or speed it up.
+ */
+declare global {
+  interface Window {
+    __SCI_POLL_INTERVAL_MS__?: number;
+  }
+}
+
 test.describe('Live updates and SWR cache invalidation (#63, #64)', () => {
   test('voucher status changes are pushed over SSE without waiting for polling', async ({
     page,

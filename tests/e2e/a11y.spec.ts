@@ -117,7 +117,7 @@ for (const route of ROUTES) {
           )
           .join('\n');
         throw new Error(
-          `${blocking.length} serious/critical accessibility violation(s) on ${route} (${theme.name}):\n${details}`,
+          `${results.violations.length} accessibility violation(s) on ${route} (${theme.name}):\n${details}`,
         );
       }
       expect(results.violations).toHaveLength(0);

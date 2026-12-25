@@ -15,6 +15,7 @@ import {
   serialisePatientBackup,
 } from '@/lib/beneficiary';
 import { humaniseError } from '@/lib/errors';
+import type { PresetFilters } from '@/lib/filter-presets';
 import {
   buildReceiptCsvRows,
   buildVoucherCsvRows,
@@ -37,6 +38,7 @@ import {
   filterVouchers,
   parseSort,
   parseStatus,
+  serviceOptions,
   sortVouchers,
   type VoucherSort,
 } from '@/lib/voucher-filters';
@@ -51,6 +53,7 @@ import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
+import { FilterPresets } from '@/components/FilterPresets';
 import { SecretKeyInput } from '@/components/SecretKeyInput';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { SkeletonCard } from '@/components/Skeleton';
@@ -62,6 +65,8 @@ import {
   VoucherFolderControls,
 } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
+import { FunderAnalytics } from '@/components/my-vouchers/FunderAnalytics';
+import { VoucherFilterBar } from '@/components/my-vouchers/VoucherFilterBar';
 import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 export default function MyPage() {
@@ -85,6 +90,7 @@ export default function MyPage() {
     funder: string | null;
     message: string | null;
   }>({ funder: null, message: null });
+  const [showAnalytics, setShowAnalytics] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -101,6 +107,14 @@ export default function MyPage() {
   const statusFilter = parseStatus(searchParams.get('status'));
   const clinicFilter = searchParams.get('clinic');
   const sort = parseSort(searchParams.get('sort'));
+  const fromDate = searchParams.get('fromDate') ?? '';
+  const toDate = searchParams.get('toDate') ?? '';
+  const minAmount = searchParams.get('minAmount') ?? '';
+  const maxAmount = searchParams.get('maxAmount') ?? '';
+  const serviceParam = searchParams.get('serviceCode') ?? '';
+  const serviceFilter =
+    /^\d+$/.test(serviceParam) ? Number(serviceParam) : null;
+  const serviceValue = serviceFilter === null ? '' : String(serviceFilter);
 
   const saved = useSavedIdentity();
   // null until the user types, so the saved values show through.
@@ -207,6 +221,19 @@ export default function MyPage() {
     () => Array.from(new Set(funded.map((v) => v.status))).sort(),
     [funded],
   );
+  const serviceChoices = useMemo(() => {
+    const options = serviceOptions(funded);
+    if (
+      serviceFilter !== null &&
+      !options.some((service) => service.code === serviceFilter)
+    ) {
+      options.push({
+        code: serviceFilter,
+        label: `Service ${serviceFilter}`,
+      });
+    }
+    return options;
+  }, [funded, serviceFilter]);
 
   const clinics = clinicOptions(funded);
   const clinicChoices = useMemo(
@@ -220,7 +247,15 @@ export default function MyPage() {
     [clinics, clinicFilter],
   );
   const visible = sortVouchers(
-    filterVouchers(funded, { status: statusFilter, clinic: clinicFilter }),
+    filterVouchers(funded, {
+      status: statusFilter,
+      clinic: clinicFilter,
+      fromDate,
+      toDate,
+      minAmount,
+      maxAmount,
+      serviceCode: serviceFilter,
+    }),
     sort,
   );
   const folderData =
@@ -311,7 +346,10 @@ export default function MyPage() {
         { name: saved.identifier, ref: savedRef },
       ])
     : null;
-  const filtered = statusFilter !== null || Boolean(clinicFilter);
+  const filtered =
+    statusFilter !== null ||
+    Boolean(clinicFilter) ||
+    Boolean(fromDate || toDate || minAmount || maxAmount || serviceFilter !== null);
   const isDefaultView =
     !filtered && sort === DEFAULT_SORT && activeFolder === null;
 
@@ -328,11 +366,31 @@ export default function MyPage() {
     );
   }
 
-  function setParam(key: 'status' | 'clinic' | 'sort', value: string) {
+  function setParam(
+    key:
+      | 'status'
+      | 'clinic'
+      | 'sort'
+      | 'fromDate'
+      | 'toDate'
+      | 'minAmount'
+      | 'maxAmount'
+      | 'serviceCode',
+    value: string,
+  ) {
     writeParams((params) => {
       if (!value || (key === 'sort' && value === DEFAULT_SORT))
         params.delete(key);
       else params.set(key, value);
+    });
+  }
+
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['status', 'clinic', 'sort']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
     });
   }
 
@@ -341,6 +399,11 @@ export default function MyPage() {
       params.delete('status');
       params.delete('clinic');
       params.delete('sort');
+      params.delete('fromDate');
+      params.delete('toDate');
+      params.delete('minAmount');
+      params.delete('maxAmount');
+      params.delete('serviceCode');
     });
   }
 
@@ -727,6 +790,16 @@ export default function MyPage() {
             Vouchers I funded
           </h1>
           <div className="flex flex-wrap items-center gap-2">
+            {address && (
+              <Button
+                variant="ghost"
+                aria-expanded={showAnalytics}
+                aria-controls="funder-analytics-panel"
+                onClick={() => setShowAnalytics((visible) => !visible)}
+              >
+                {showAnalytics ? 'Hide analytics' : 'View analytics'}
+              </Button>
+            )}
             <Link
               href="/my/transactions"
               className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
@@ -881,77 +954,32 @@ export default function MyPage() {
           />
         )}
         {funded.length > 0 && (
-          <Card className="space-y-3 p-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Status
-                </span>
-                <select
-                  value={statusFilter ?? ''}
-                  onChange={(e) => setParam('status', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  <option value="">All statuses</option>
-                  {statusChoices.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Clinic
-                </span>
-                <select
-                  value={clinicFilter ?? ''}
-                  onChange={(e) => setParam('clinic', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  <option value="">All clinics</option>
-                  {clinicChoices.map((c) => (
-                    <option key={c.address} value={c.address}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Sort by
-                </span>
-                <select
-                  value={sort}
-                  onChange={(e) =>
-                    setParam('sort', e.target.value as VoucherSort)
-                  }
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  {(Object.keys(SORT_LABELS) as VoucherSort[]).map((s) => (
-                    <option key={s} value={s}>
-                      {SORT_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
-              <span aria-live="polite">
-                Showing {folderVisible.length} of {funded.length} voucher
-                {funded.length === 1 ? '' : 's'}
-              </span>
-              {!isDefaultView && (
-                <Button
-                  variant="ghost"
-                  className="px-3 py-1.5 text-xs"
-                  onClick={resetFilters}
-                >
-                  Reset filters
-                </Button>
-              )}
-            </div>
-          </Card>
+          <>
+            <VoucherFilterBar
+              statusFilter={statusFilter}
+              clinicFilter={clinicFilter}
+              sort={sort}
+              statusChoices={statusChoices}
+              clinicChoices={clinicChoices}
+              serviceChoices={serviceChoices}
+              fromDate={fromDate}
+              toDate={toDate}
+              minAmount={minAmount}
+              maxAmount={maxAmount}
+              serviceCode={serviceValue}
+              sortLabels={SORT_LABELS}
+              visibleCount={visible.length}
+              totalCount={funded.length}
+              isDefaultView={isDefaultView}
+              onParamChange={(key, value) => setParam(key, value)}
+              onResetFilters={resetFilters}
+            />
+            <FilterPresets
+              scope="my-vouchers"
+              current={Object.fromEntries(searchParams)}
+              onApply={applyPreset}
+            />
+          </>
         )}
         {funded.length > 0 && folderVisible.length === 0 && (
           <Empty>
@@ -1004,6 +1032,11 @@ export default function MyPage() {
             </div>
           )}
         </div>
+        {showAnalytics && address && (
+          <div id="funder-analytics-panel">
+            <FunderAnalytics address={address} />
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
