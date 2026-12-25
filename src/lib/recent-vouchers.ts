@@ -27,7 +27,8 @@ export function parseRecentVoucherIds(snapshot: string): string[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((id): id is string => typeof id === 'string' && /^\d+$/.test(id))
-      .reduce<string[]>((ids, id) => addRecentVoucherId(ids, id), []);
+      // Each id is added to the front, so start from the oldest.
+      .reduceRight<string[]>((ids, id) => addRecentVoucherId(ids, id), []);
   } catch {
     return [];
   }

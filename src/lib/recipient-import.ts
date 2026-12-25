@@ -144,6 +144,20 @@ const FIELD_ALIASES: Record<ImportField, readonly string[]> = {
   key: ['key', 'patientkey', 'secret', 'hmackey'],
 };
 
+/**
+ * An amount as written in the file, with a dot for the decimals. A comma is
+ * only dropped where it groups thousands (`1,250.50`); in a semicolon-separated
+ * file it is the decimal mark (`10,50`). Any other comma is left in, so the row
+ * is reported: reading `10,50` as 1050 would move a hundred times the money.
+ */
+function normaliseAmount(value: string, decimalComma: boolean): string {
+  const text = value.replace(/^\$/, '');
+  if (decimalComma && /^\d+,\d+$/.test(text)) return text.replace(',', '.');
+  return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)
+    ? text.replaceAll(',', '')
+    : text;
+}
+
 function normaliseHeader(name: string): string {
   return name
     .replace(/^\uFEFF/, '')
@@ -246,7 +260,12 @@ export function parseCsv(text: string): {
   return { records, unclosedAt: null };
 }
 
-type RawRow = { line: number; values: Partial<Record<ImportField, string>> };
+type RawRow = {
+  line: number;
+  values: Partial<Record<ImportField, string>>;
+  /** The file's locale writes decimals with a comma. */
+  decimalComma?: boolean;
+};
 
 function rowsFromCsv(text: string, issues: ImportIssue[]): RawRow[] {
   const { records, unclosedAt } = parseCsv(text);
@@ -273,13 +292,15 @@ function rowsFromCsv(text: string, issues: ImportIssue[]): RawRow[] {
   }
   if (issues.length > 0) return [];
 
+  const decimalComma =
+    detectDelimiter(text.replace(/^\uFEFF/, '')) === ';';
   return nonBlank.slice(1).map((record) => {
     const values: Partial<Record<ImportField, string>> = {};
     columns.forEach((field, index) => {
       if (field && values[field] === undefined)
         values[field] = (record.cells[index] ?? '').trim();
     });
-    return { line: record.line, values };
+    return { line: record.line, values, decimalComma };
   });
 }
 
@@ -389,9 +410,10 @@ function validateRow(
   }
 
   let amount: bigint | null = null;
-  const amountRaw = (values.amount ?? '')
-    .replace(/^\$/, '')
-    .replaceAll(',', '');
+  const amountRaw = normaliseAmount(
+    values.amount ?? '',
+    row.decimalComma === true,
+  );
   if (amountRaw) {
     if (!/^\d+(\.\d+)?$/.test(amountRaw))
       report('amount', 'invalidAmount', { value: values.amount ?? '' });

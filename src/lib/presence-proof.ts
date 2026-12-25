@@ -15,6 +15,7 @@ import {
   setStorageItem,
   STORAGE_KEY_PREFIXES,
 } from './storage';
+import { subtleCrypto } from './web-crypto';
 
 const SECRET_BYTES = 16;
 const SECRET_STORAGE_PREFIX = STORAGE_KEY_PREFIXES.PRESENCE_SECRET;
@@ -40,7 +41,7 @@ export async function presenceCommitment(secretHex: string): Promise<string> {
     clean.match(/.{2}/g) ?? [],
     (pair) => parseInt(pair, 16),
   );
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const digest = await subtleCrypto().digest('SHA-256', bytes);
   return toHex(new Uint8Array(digest));
 }
 

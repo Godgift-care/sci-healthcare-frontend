@@ -125,6 +125,25 @@ describe('parseRecipients', () => {
     expect(importTotal(result.recipients)).toBe(125_000_000n);
   });
 
+  it('never reads a decimal comma as a thousands separator', () => {
+    const amounts = (text: string) => {
+      const { recipients, issues } = parseRecipients(text, options);
+      return issues.length > 0
+        ? issues.map((i) => i.code)
+        : recipients.map((r) => r.amount);
+    };
+    const comma = 'patient,clinic,service,amount\n';
+    const semicolon = 'patient;clinic;service;amount\n';
+    expect(amounts(`${comma}p,${CLINIC},1,"1,250.50"`)).toEqual([
+      12_505_000_000n,
+    ]);
+    expect(amounts(`${comma}p,${CLINIC},1,"10,50"`)).toEqual(['invalidAmount']);
+    expect(amounts(`${semicolon}p;${CLINIC};1;10,50`)).toEqual([105_000_000n]);
+    expect(amounts(`${semicolon}p;${CLINIC};1;1.250,50`)).toEqual([
+      'invalidAmount',
+    ]);
+  });
+
   it('accepts JSON as a list or as { recipients }, with camelCase names', () => {
     const items = [
       {

@@ -1,6 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import Link from 'next/link';
 
 import { toBaseUnits } from '@/lib/amounts';
 import { saveScannedPresenceCode } from '@/lib/presence-proof';
@@ -10,9 +12,12 @@ import { ClinicChecklist } from '@/components/ClinicChecklist';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
+import { WidgetBoundary } from '@/components/WidgetBoundary';
 import {
+  ClinicAnalyticsSection,
   ClinicCapacitySection,
   ClinicDailySummarySection,
+  ClinicDocumentsSection,
   ClinicEarningsSection,
   ClinicPriceScheduleSection,
   ClinicRegistrationSection,
@@ -31,8 +36,17 @@ const QrScannerModal = dynamic(
   { ssr: false },
 );
 
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
@@ -97,20 +111,55 @@ export default function ClinicDeskPage() {
       </div>
 
       {d.scannerOpen && (
-        <QrScannerModal
-          open={d.scannerOpen}
-          onClose={() => d.setScannerOpen(false)}
-          onScan={(voucherId, presenceSecret) => {
-            d.setScannerOpen(false);
-            // The code stays in memory; it is never put in a URL or stored.
-            if (presenceSecret) {
-              saveScannedPresenceCode(voucherId, presenceSecret);
-            }
-            d.router.push(`/vouchers/${voucherId}`);
-          }}
+        <WidgetBoundary label="The scanner">
+          <QrScannerModal
+            open={d.scannerOpen}
+            onClose={() => d.setScannerOpen(false)}
+            onScan={(voucherId, presenceSecret) => {
+              d.setScannerOpen(false);
+              // The code stays in memory; it is never put in a URL or stored.
+              if (presenceSecret) {
+                saveScannedPresenceCode(voucherId, presenceSecret);
+              }
+              d.router.push(`/vouchers/${voucherId}`);
+            }}
+          />
+        </WidgetBoundary>
+      )}
+
+      <div role="group" aria-label={d.t('clinic.tabs.label')} className="flex flex-wrap gap-2">
+        {CLINIC_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`inline-flex max-sm:min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+              tab === item.id
+                ? 'border-transparent bg-[var(--color-brand)] text-[var(--color-brand-text)]'
+                : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            {d.t(item.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'analytics' && (
+        <ClinicAnalyticsSection
+          vouchers={d.earningsVouchers}
+          receipts={d.earningsReceipts}
+          now={d.now}
+          t={d.t}
         />
       )}
 
+      {tab === 'documents' && (
+        <ClinicDocumentsSection clinicAddress={d.address} t={d.t} />
+      )}
+
+      {tab === 'desk' && (
+        <>
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}
@@ -136,17 +185,22 @@ export default function ClinicDeskPage() {
       )}
 
       {d.standing !== null && d.standing !== 'Unregistered' && (
-        <ClinicEarningsSection
-          clinicStats={d.stats}
-          earnings={d.earnings}
-          earningsReady={!d.loadingEarnings && d.earnings !== null}
-          earningsLoading={d.loadingEarnings}
-          statsError={d.statsError}
-          earningsError={d.earningsError}
-          months={d.months}
-          locale={d.locale}
-          t={d.t}
-        />
+        <div className="space-y-3">
+          <ClinicEarningsSection
+            clinicStats={d.stats}
+            earnings={d.earnings}
+            earningsReady={!d.loadingEarnings && d.earnings !== null}
+            earningsLoading={d.loadingEarnings}
+            statsError={d.statsError}
+            earningsError={d.earningsError}
+            months={d.months}
+            locale={d.locale}
+            t={d.t}
+          />
+          <Link href="/clinic/earnings" className="inline-block text-sm underline">
+            {d.t('earningsPage.viewHistory')}
+          </Link>
+        </div>
       )}
 
       {d.standing === 'Unregistered' && (
@@ -267,6 +321,8 @@ export default function ClinicDeskPage() {
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }
