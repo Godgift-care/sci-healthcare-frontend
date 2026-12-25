@@ -149,7 +149,7 @@ export function useFunderImpact(address: string | null | undefined) {
         return impact;
       },
       {
-        fallbackData: cached ?? undefined,
+        ...(cached && { fallbackData: cached }),
         revalidateOnMount: true,
         shouldRetryOnError: false,
       },

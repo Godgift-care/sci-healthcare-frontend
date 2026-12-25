@@ -29,7 +29,10 @@ type BarcodeDetectorCtor = new (options: {
 
 type CameraFacingMode = 'environment' | 'user';
 type TrackCapabilitiesWithTorch = MediaTrackCapabilities & { torch?: boolean };
-type TrackWithTorch = MediaStreamTrack & {
+type TrackWithTorch = Omit<
+  MediaStreamTrack,
+  'getCapabilities' | 'applyConstraints'
+> & {
   getCapabilities?: () => TrackCapabilitiesWithTorch;
   applyConstraints: (constraints: {
     advanced: Array<MediaTrackConstraintSet & { torch: boolean }>;
