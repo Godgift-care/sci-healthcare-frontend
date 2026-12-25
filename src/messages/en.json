@@ -86,8 +86,8 @@
     },
     "demoTour": {
       "title": "New here? Take the demo tour",
-      "introTestnet": "Five steps through the whole product: get test USDC, fund a voucher, see it claimed at the clinic desk, then follow it to the receipt.",
-      "introMainnet": "Five steps through the whole product: connect a wallet, fund a voucher, see it claimed at the clinic desk, then follow it to the receipt.",
+      "introTestnet": "Five steps: get test USDC, fund a voucher, see it claimed at the clinic desk, then follow the receipt.",
+      "introMainnet": "Five steps: connect a wallet, fund a voucher, see it claimed at the clinic desk, then follow the receipt.",
       "start": "Take the tour",
       "dismiss": "Dismiss the demo tour",
       "stepTitle": "Demo tour — step {step} of {total}",
