@@ -42,6 +42,7 @@ export const STORAGE_KEYS = {
   DENSITY: 'sci-density',
   RECENT_FUNDED_CLINICS: 'sci-recent-funded-clinics',
   FUNDER_IMPACT: 'sci:funder-impact-v1',
+  CLINIC_FORM_DRAFTS: 'sci:clinic-form-drafts',
 } as const;
 
 /** Families of keys that end in a record id, one entry per record. */
@@ -275,6 +276,12 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.FUNDER_IMPACT,
     purpose: 'Cached aggregate counts and values for the connected funder dashboard.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_FORM_DRAFTS,
+    purpose: 'Unsubmitted clinic registration and service form fields, keyed by public wallet address.',
     duration: 'Persistent',
     sensitive: false,
   },
