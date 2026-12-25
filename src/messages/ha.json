@@ -210,7 +210,10 @@
     "updateAvailable": "A new version is ready.",
     "reloadToUpdate": "Reload to update",
     "mockModeBadge": "Mock Data",
-    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated."
+    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated.",
+    "installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
+    "installApp": "Sanya manhajar",
+    "installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa."
   },
   "social": {
     "footer": "SCI Healthcare — care vouchers on Stellar",

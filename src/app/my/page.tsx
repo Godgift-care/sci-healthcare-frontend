@@ -41,6 +41,12 @@ import {
   type VoucherSort,
 } from '@/lib/voucher-filters';
 import { groupVouchersByPatient } from '@/lib/voucher-groups';
+import {
+  EMPTY_VOUCHER_FOLDERS,
+  readVoucherFolders,
+  writeVoucherFolders,
+  type VoucherFolderData,
+} from '@/lib/voucher-folders';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
@@ -51,6 +57,7 @@ import { SkeletonCard } from '@/components/Skeleton';
 import { VoucherRecommendations } from '@/components/VoucherRecommendations';
 import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { TestUsdc } from '@/components/TestUsdc';
+import { VoucherFolderControls } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
 import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
@@ -63,6 +70,18 @@ export default function MyPage() {
   const queryRef = useRef('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const selectVisibleRef = useRef<HTMLInputElement>(null);
+  const [folderState, setFolderState] = useState<{
+    funder: string | null;
+    data: VoucherFolderData;
+  }>({ funder: null, data: EMPTY_VOUCHER_FOLDERS });
+  const [folderSelection, setFolderSelection] = useState<{
+    funder: string | null;
+    folder: string | null;
+  }>({ funder: null, folder: null });
+  const [folderErrorState, setFolderErrorState] = useState<{
+    funder: string | null;
+    message: string | null;
+  }>({ funder: null, message: null });
 
   useEffect(() => {
     const sync = () => {
@@ -201,15 +220,97 @@ export default function MyPage() {
     filterVouchers(funded, { status: statusFilter, clinic: clinicFilter }),
     sort,
   );
+  const folderData =
+    folderState.funder === address
+      ? folderState.data
+      : address
+        ? readVoucherFolders(address)
+        : EMPTY_VOUCHER_FOLDERS;
+  const activeFolder =
+    folderSelection.funder === address ? folderSelection.folder : null;
+  const folderError =
+    folderErrorState.funder === address ? folderErrorState.message : null;
+  const folderVisible =
+    activeFolder === null
+      ? visible
+      : visible.filter(
+          (voucher) =>
+            (folderData.assignments[voucher.id] ?? '') === activeFolder,
+        );
+
+  function setActiveFolder(folder: string | null) {
+    setFolderSelection({ funder: address ?? null, folder });
+  }
+
+  function setFolderError(message: string | null) {
+    setFolderErrorState({ funder: address ?? null, message });
+  }
+
+  function saveFolderData(next: VoucherFolderData): boolean {
+    if (!address || !writeVoucherFolders(address, next)) {
+      setFolderError('Could not save your folders in this browser.');
+      return false;
+    }
+    setFolderState({ funder: address, data: next });
+    setFolderError(null);
+    return true;
+  }
+
+  function createFolder(value: string): boolean {
+    const name = value.trim();
+    if (!name || name.length > 40) {
+      setFolderError('Enter a folder name up to 40 characters long.');
+      return false;
+    }
+    if (
+      folderData.folders.some(
+        (folder) => folder.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      setFolderError('A folder with that name already exists.');
+      return false;
+    }
+    return saveFolderData({
+      ...folderData,
+      folders: [...folderData.folders, name],
+    });
+  }
+
+  function moveVoucherToFolder(voucherId: string, folder: string | null) {
+    if (folder !== null && !folderData.folders.includes(folder)) return;
+    const assignments = { ...folderData.assignments };
+    if (folder) assignments[voucherId] = folder;
+    else delete assignments[voucherId];
+    saveFolderData({ ...folderData, assignments });
+  }
+
+  function deleteFolder(name: string) {
+    const assignments = Object.fromEntries(
+      Object.entries(folderData.assignments).filter(
+        ([, folder]) => folder !== name,
+      ),
+    );
+    if (
+      saveFolderData({
+        folders: folderData.folders.filter((folder) => folder !== name),
+        assignments,
+      }) &&
+      activeFolder === name
+    ) {
+      setActiveFolder(null);
+    }
+  }
+
   // Group by the patient saved on this device. Without one, every row would
   // sit under "Unknown patients", so the flat list is clearer.
   const groups = savedRef
-    ? groupVouchersByPatient(visible, [
+    ? groupVouchersByPatient(folderVisible, [
         { name: saved.identifier, ref: savedRef },
       ])
     : null;
   const filtered = statusFilter !== null || Boolean(clinicFilter);
-  const isDefaultView = !filtered && sort === DEFAULT_SORT;
+  const isDefaultView =
+    !filtered && sort === DEFAULT_SORT && activeFolder === null;
 
   function writeParams(update: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(queryRef.current);
@@ -244,12 +345,13 @@ export default function MyPage() {
   const selectedVouchers = funded.filter((v) => selectedIds.has(v.id));
   const selectedRefundable = selectedVouchers.filter((v) => v.isRefundable);
   const allVisibleSelected =
-    visible.length > 0 && visible.every((v) => selectedIds.has(v.id));
+    folderVisible.length > 0 &&
+    folderVisible.every((v) => selectedIds.has(v.id));
 
   function toggleVisibleSelection(checked: boolean) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      for (const v of visible) {
+      for (const v of folderVisible) {
         if (checked) next.add(v.id);
         else next.delete(v.id);
       }
@@ -587,7 +689,15 @@ export default function MyPage() {
   // Batch selection wraps every row, whether the list is grouped by patient or
   // flat, so the two renderings cannot drift apart.
   const renderVoucherRow = (v: (typeof visible)[number]) => (
-    <div key={v.id} className="flex items-start gap-3">
+    <div
+      key={v.id}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', v.id);
+        event.dataTransfer.effectAllowed = 'move';
+      }}
+      className="flex items-start gap-3"
+    >
       <label className="inline-flex min-h-11 shrink-0 items-center">
         <input
           type="checkbox"
@@ -601,6 +711,26 @@ export default function MyPage() {
         />
       </label>
       <div className="min-w-0 flex-1">
+        <div className="mb-1 flex justify-end">
+          <label className="sr-only" htmlFor={`voucher-folder-${v.id}`}>
+            Move voucher #{v.id} to folder
+          </label>
+          <select
+            id={`voucher-folder-${v.id}`}
+            value={folderData.assignments[v.id] ?? ''}
+            onChange={(event) =>
+              moveVoucherToFolder(v.id, event.target.value || null)
+            }
+            className="min-h-11 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs"
+          >
+            <option value="">Uncategorized</option>
+            {folderData.folders.map((folder) => (
+              <option key={folder} value={folder}>
+                {folder}
+              </option>
+            ))}
+          </select>
+        </div>
         <VoucherRow
           v={v}
           actions={['dispute', 'refund', 'settle']}
@@ -751,6 +881,31 @@ export default function MyPage() {
         )}
 
         {funded.length > 0 && (
+          <VoucherFolderControls
+            folders={folderData.folders}
+            counts={{
+              all: funded.length,
+              uncategorized: funded.filter(
+                (voucher) => !folderData.assignments[voucher.id],
+              ).length,
+              folders: Object.fromEntries(
+                folderData.folders.map((folder) => [
+                  folder,
+                  funded.filter(
+                    (voucher) => folderData.assignments[voucher.id] === folder,
+                  ).length,
+                ]),
+              ),
+            }}
+            activeFolder={activeFolder}
+            error={folderError}
+            onSelect={setActiveFolder}
+            onCreate={createFolder}
+            onDelete={deleteFolder}
+            onDropVoucher={moveVoucherToFolder}
+          />
+        )}
+        {funded.length > 0 && (
           <Card className="space-y-3 p-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block">
@@ -808,7 +963,7 @@ export default function MyPage() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
               <span aria-live="polite">
-                Showing {visible.length} of {funded.length} voucher
+                Showing {folderVisible.length} of {funded.length} voucher
                 {funded.length === 1 ? '' : 's'}
               </span>
               {!isDefaultView && (
@@ -823,7 +978,7 @@ export default function MyPage() {
             </div>
           </Card>
         )}
-        {funded.length > 0 && visible.length === 0 && (
+        {funded.length > 0 && folderVisible.length === 0 && (
           <Empty>
             No vouchers match these filters.{' '}
             <button
@@ -836,7 +991,7 @@ export default function MyPage() {
           </Empty>
         )}
         <div className="space-y-3">
-          {visible.length > 0 && (
+          {folderVisible.length > 0 && (
             <label className="inline-flex min-h-11 items-center gap-3 text-sm">
               <input
                 ref={selectVisibleRef}
@@ -848,7 +1003,9 @@ export default function MyPage() {
                 }
                 className="h-4 w-4 rounded border-[var(--color-line)]"
               />
-              <span>{t('my.selectAllVisible', { count: visible.length })}</span>
+              <span>
+                {t('my.selectAllVisible', { count: folderVisible.length })}
+              </span>
             </label>
           )}
           {groups ? (
@@ -867,7 +1024,9 @@ export default function MyPage() {
               </section>
             ))
           ) : (
-            <div className="space-y-3">{visible.map(renderVoucherRow)}</div>
+            <div className="space-y-3">
+              {folderVisible.map(renderVoucherRow)}
+            </div>
           )}
         </div>
       </section>

@@ -10,6 +10,7 @@ import { CommandPalette } from '@/components/CommandPalette';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { PendingTransactionGuard } from '@/components/PendingTransactionGuard';
 import { ScrollRestorer } from '@/components/ScrollRestorer';
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
 import { SessionRestore } from '@/components/SessionRestore';
 import { SwrProvider } from '@/components/SwrProvider';
@@ -152,6 +153,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     never replaying a transaction (#499). */}
                 <ScrollRestorer />
                 <SessionRestore />
+                <PwaInstallPrompt />
                 {children}
               </ToastProvider>
             </main>
