@@ -10,14 +10,14 @@ import { scrubSentryEvent } from './error-reporting';
  * import puts it back into every route's first load.
  */
 
-type SentrySdk = typeof import('@sentry/browser');
+type SentrySdk = typeof import('./sentry-sdk');
 type CaptureContext = Parameters<SentrySdk['captureException']>[1];
 
 let sdk: Promise<SentrySdk> | null = null;
 let stopEarlyCapture: (() => void) | null = null;
 
 function loadSdk(): Promise<SentrySdk> {
-  sdk ??= import('@sentry/browser')
+  sdk ??= import('./sentry-sdk')
     .then((Sentry) => {
       Sentry.init({
         dsn: config.sentryDsn,
