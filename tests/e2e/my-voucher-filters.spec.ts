@@ -293,9 +293,9 @@ test('organizes vouchers into local folders by drag-and-drop and folder selector
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Family care (2)' }).click();
-  await expect.poll(() => voucherIds(page)).toEqual(['401', '402']);
+  await expect.poll(() => voucherIds(page)).toEqual(['402', '401']);
 
   await page.reload();
   await page.getByRole('button', { name: 'Family care (2)' }).click();
-  await expect.poll(() => voucherIds(page)).toEqual(['401', '402']);
+  await expect.poll(() => voucherIds(page)).toEqual(['402', '401']);
 });
