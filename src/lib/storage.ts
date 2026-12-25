@@ -177,6 +177,7 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     duration: 'Persistent',
     sensitive: false,
   },
+  {
     key: STORAGE_KEYS.EXPIRY_REMINDERS,
     purpose: 'Whether voucher expiry reminders are turned on for this browser.',
     duration: 'Persistent',
