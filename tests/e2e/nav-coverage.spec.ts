@@ -26,6 +26,7 @@ const REACHABLE_ROUTES = [
   '/help',
   '/inbox',
   '/status',
+  '/diagnostics',
   '/privacy',
 ];
 
