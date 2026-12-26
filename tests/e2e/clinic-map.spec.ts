@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { FUNDER, LOCATED_CLINIC, UNLOCATED_CLINIC } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { hydrated, mockBackend, useMockWallet } from './helpers';
 
 /**
  * Home page map view.
@@ -22,6 +22,13 @@ async function defaultClinics(page: Page) {
   await mockBackend(page, { providers: [LOCATED_CLINIC, UNLOCATED_CLINIC] });
 }
 
+/** The toggle is in the server's HTML, so a tap before hydration is lost. */
+async function openMap(page: Page) {
+  const map = page.getByRole('button', { name: 'Map' });
+  await hydrated(map);
+  await map.click();
+}
+
 test('maps clinics with coordinates and lists the rest below', async ({
   page,
 }) => {
@@ -33,7 +40,7 @@ test('maps clinics with coordinates and lists the rest below', async ({
   await expect(page.getByText('Ikeja General Clinic')).toBeVisible();
   await expect(page.getByText('Lekki Care Centre')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Map' }).click();
+  await openMap(page);
 
   // The map renders for the one clinic with coordinates, with attribution.
   await expect(
@@ -73,7 +80,7 @@ test('clusters clinics that overlap and splits them on zoom (#501)', async ({
   });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Map' }).click();
+  await openMap(page);
 
   const cluster = page.locator('.clinic-cluster');
   await expect(cluster).toHaveText('2');
@@ -107,7 +114,7 @@ test('a cluster opens with the keyboard (#501)', async ({ page }) => {
   await mockBackend(page, { providers: [LOCATED_CLINIC, neighbour] });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Map' }).click();
+  await openMap(page);
 
   const cluster = page.locator('.clinic-cluster');
   await expect(cluster).toHaveText('2');
@@ -127,7 +134,7 @@ test('a map that fails to load leaves the rest of the directory up (#169)', asyn
   // The map's code is fetched only when the view opens; failing that chunk
   // is a map crash the user can actually meet on a flaky connection.
   await page.route('**/_next/static/chunks/**', (route) => route.abort());
-  await page.getByRole('button', { name: 'Map' }).click();
+  await openMap(page);
 
   await expect(page.getByText('The map could not be downloaded')).toBeVisible();
   await expect(
