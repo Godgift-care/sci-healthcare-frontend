@@ -26,8 +26,8 @@ import {
   invalidateVouchers,
   useFunderImpact,
   useLiveUpdates,
+  useBeneficiaryWallet,
   useProviders,
-  useReceipts,
   useVouchers,
 } from '@/lib/hooks';
 import { voucher as protocol } from '@/lib/protocol';
@@ -68,7 +68,7 @@ import {
 import { VoucherRow } from '@/components/VoucherRow';
 import { FunderAnalytics } from '@/components/my-vouchers/FunderAnalytics';
 import { VoucherFilterBar } from '@/components/my-vouchers/VoucherFilterBar';
-import { Alert, Button, Card, Empty, Field } from '@/components/ui';
+import { Alert, Button, Card, Empty, Field, StatusBadge } from '@/components/ui';
 
 function ImpactMetric({ label, value }: { label: string; value: string }) {
   return (
@@ -212,14 +212,12 @@ export default function MyPage() {
   const { providers } = useProviders();
 
   const {
+    vouchers: refVouchers,
     receipts,
     totalSpendDisplay: spend,
-    error: receiptsError,
-  } = useReceipts(activeRef);
-
-  const { vouchers: refVouchers, error: refVouchersError } = useVouchers(
-    activeRef ? { beneficiaryRef: activeRef } : null,
-  );
+    error: walletError,
+    isLoading: walletLoading,
+  } = useBeneficiaryWallet(activeRef);
 
   const providerMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -235,6 +233,9 @@ export default function MyPage() {
     ...walletFunded,
     ...refVouchers.filter((v) => !seenIds.has(v.id)),
   ];
+  const activePatientVouchers = refVouchers.filter(
+    (voucher) => voucher.status !== 'Settled' && voucher.status !== 'Refunded',
+  );
 
   const statusChoices = useMemo(
     () => Array.from(new Set(funded.map((v) => v.status))).sort(),
@@ -769,7 +770,7 @@ export default function MyPage() {
     };
   }, [qrOpen]);
 
-  const historyError = error || receiptsError || refVouchersError;
+  const historyError = error || walletError;
 
   // Batch selection wraps every row, whether the list is grouped by patient or
   // flat, so the two renderings cannot drift apart.
@@ -910,6 +911,13 @@ export default function MyPage() {
               className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
             >
               Recurring funding
+            </Link>
+            {/* Signed-in devices and recent activity (#537). */}
+            <Link
+              href="/my/security"
+              className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
+            >
+              Activity &amp; sessions
             </Link>
             {/* Bulk funding from a recipients file (#494). */}
             <Link
@@ -1325,6 +1333,98 @@ export default function MyPage() {
           {historyError && <Alert>{historyError}</Alert>}
           <Button onClick={() => void loadHistory()}>Look up history</Button>
         </Card>
+
+        {activeRef && (
+          <section aria-labelledby="health-wallet-heading" className="space-y-3">
+            <h3
+              id="health-wallet-heading"
+              className="text-lg font-semibold tracking-tight"
+            >
+              Health wallet
+            </h3>
+            <p className="text-sm text-[var(--color-ink-soft)]">
+              Your voucher and care history for this patient reference. The
+              patient reference and key stay on this device.
+            </p>
+            <Card className="space-y-4 p-5">
+              {walletLoading ? (
+                <p role="status" className="text-sm text-[var(--color-ink-soft)]">
+                  Loading health wallet…
+                </p>
+              ) : (
+                <>
+                  <dl className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs uppercase text-[var(--color-ink-soft)]">
+                        Active vouchers
+                      </dt>
+                      <dd className="mt-1 text-lg font-semibold">
+                        {activePatientVouchers.length}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs uppercase text-[var(--color-ink-soft)]">
+                        Care records
+                      </dt>
+                      <dd className="mt-1 text-lg font-semibold">
+                        {receipts.length}
+                      </dd>
+                    </div>
+                    {spend !== null && (
+                      <div>
+                        <dt className="text-xs uppercase text-[var(--color-ink-soft)]">
+                          Total care funded
+                        </dt>
+                        <dd className="mono mt-1 text-lg font-semibold">
+                          ${spend}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                  {refVouchers.length > 0 ? (
+                    <div className="space-y-2">
+                      <h4 className="text-sm font-semibold">Voucher history</h4>
+                      <ul className="max-h-96 divide-y divide-[var(--color-line)] overflow-y-auto border-y border-[var(--color-line)]">
+                        {refVouchers.map((voucher) => (
+                          <li
+                            key={voucher.id}
+                            className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            <div className="min-w-0">
+                              <Link
+                                href={`/vouchers/${encodeURIComponent(voucher.id)}`}
+                                className="font-medium underline underline-offset-2"
+                              >
+                                Voucher #{voucher.id}
+                              </Link>
+                              <p className="text-sm text-[var(--color-ink-soft)]">
+                                {voucher.serviceLabel ??
+                                  `Service ${voucher.serviceCode}`}
+                                {' · '}
+                                {voucher.provider.name}
+                              </p>
+                              <p className="text-xs text-[var(--color-ink-soft)]">
+                                {formatDate(voucher.createdAt)}
+                              </p>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 sm:justify-end">
+                              <span className="mono text-sm">
+                                ${voucher.amountDisplay}
+                              </span>
+                              <StatusBadge status={voucher.status} />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : (
+                    <Empty>No vouchers are linked to this patient reference.</Empty>
+                  )}
+                </>
+              )}
+            </Card>
+          </section>
+        )}
 
         {receipts.length > 0 && (
           <Card className="p-5">

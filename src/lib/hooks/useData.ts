@@ -5,7 +5,9 @@ import useSWR, { mutate as globalMutate, type SWRConfiguration } from 'swr';
 
 import {
   api,
+  type AdminDashboard,
   type Attester,
+  type BeneficiaryWallet,
   type DailyStats,
   type GovernanceResponse,
   type Provider,
@@ -551,6 +553,30 @@ export function useReceipts(
   };
 }
 
+/** Fetch every voucher and receipt in a patient's local-reference wallet. */
+export function useBeneficiaryWallet(
+  beneficiaryRef: string | null | undefined,
+  config?: SWRConfiguration<BeneficiaryWallet>,
+) {
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<BeneficiaryWallet>(
+      beneficiaryRef ? ['beneficiary-wallet', beneficiaryRef] : null,
+      () => api.beneficiaryWallet(beneficiaryRef!),
+      config,
+    );
+
+  return {
+    vouchers: data?.vouchers ?? [],
+    receipts: data?.receipts ?? [],
+    totalSpendDisplay: data?.totalSpendDisplay ?? null,
+    error:
+      error instanceof Error ? error.message : error ? String(error) : null,
+    isLoading,
+    isValidating,
+    mutate,
+  };
+}
+
 /**
  * Hook for checking if an address is an authorized attester (#63).
  */
@@ -619,6 +645,28 @@ export function useAdminAccess(address: string | null | undefined) {
     isLoading,
     error:
       error instanceof Error ? error.message : error ? String(error) : null,
+  };
+}
+
+/** Admin-only operations and indexer health summary. */
+export function useAdminDashboard(
+  enabled: boolean,
+  config?: SWRConfiguration<AdminDashboard>,
+) {
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<AdminDashboard>(
+      enabled ? 'admin-dashboard' : null,
+      () => api.adminDashboard(),
+      { refreshInterval: 30_000, shouldRetryOnError: false, ...config },
+    );
+
+  return {
+    dashboard: data ?? null,
+    error:
+      error instanceof Error ? error.message : error ? String(error) : null,
+    isLoading,
+    isValidating,
+    mutate,
   };
 }
 
@@ -840,6 +888,7 @@ export async function invalidateVouchers(voucherId?: string): Promise<void> {
       (key[0] === 'vouchers' ||
         key[0] === 'funder-impact' ||
         key[0] === 'receipts' ||
+      key[0] === 'beneficiary-wallet' ||
         key[0] === 'voucher' ||
         key[0] === 'voucher-events' ||
         key[0] === 'wallet-events' ||

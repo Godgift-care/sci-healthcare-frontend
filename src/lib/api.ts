@@ -85,6 +85,25 @@ export type Voucher = ClientVoucher & {
 export type VoucherDetail = Voucher & { receipt: Receipt | null };
 
 /**
+/**
+ * Everything one patient's health wallet shows: their vouchers, the
+ * receipts for the care already given, and what has been spent in total.
+ */
+export type BeneficiaryWallet = {
+  vouchers: Voucher[];
+  receipts: Receipt[];
+  totalSpendDisplay: string | null;
+};
+
+/** The figures the admin overview reads in one go. */
+export type AdminDashboard = {
+  stats: Stats;
+  ready: ReadyStatus;
+  activeVouchers: number;
+  disputedVouchers: number;
+};
+
+/**
  * True for a `GET /ready` body, whichever HTTP status it came with.
  *
  * A readiness probe conventionally answers 503 when degraded, with the same
@@ -298,6 +317,84 @@ export const api = {
     beneficiaryRef: string,
     params?: { limit?: number; offset?: number },
   ) => client.receipts({ beneficiaryRef, ...params }),
+
+  /**
+   * Full beneficiary health wallet. Both lists are paginated by the indexer;
+   * do not silently present only its first page as a complete patient record.
+   */
+  beneficiaryWallet: async (
+    beneficiaryRef: string,
+  ): Promise<BeneficiaryWallet> => {
+    const pageSize = 100;
+    const vouchers: Voucher[] = [];
+    for (;;) {
+      const page = await client.vouchers({
+        beneficiaryRef,
+        limit: pageSize,
+        offset: vouchers.length,
+      });
+      vouchers.push(...page.vouchers);
+      if (
+        page.vouchers.length < pageSize ||
+        (typeof page.total === 'number' && vouchers.length >= page.total)
+      ) {
+        break;
+      }
+    }
+
+    const firstReceiptPage = await client.receipts({
+      beneficiaryRef,
+      limit: pageSize,
+      offset: 0,
+    });
+    const receipts = [...firstReceiptPage.receipts];
+    while (
+      receipts.length < firstReceiptPage.total &&
+      firstReceiptPage.total > 0
+    ) {
+      const page = await client.receipts({
+        beneficiaryRef,
+        limit: pageSize,
+        offset: receipts.length,
+      });
+      receipts.push(...page.receipts);
+      if (page.receipts.length < pageSize) break;
+    }
+
+    return {
+      vouchers,
+      receipts,
+      totalSpendDisplay: firstReceiptPage.totalSpendDisplay ?? null,
+    };
+  },
+
+  /** Aggregates the existing indexer endpoints used by the admin overview. */
+  adminDashboard: async (): Promise<AdminDashboard> => {
+    const countByStatus = async (status: string): Promise<number> => {
+      const pageSize = 100;
+      let offset = 0;
+      for (;;) {
+        const page = await client.vouchers({ status, limit: pageSize, offset });
+        if (typeof page.total === 'number') return page.total;
+        offset += page.vouchers.length;
+        if (page.vouchers.length < pageSize) return offset;
+      }
+    };
+
+    const statuses = ['Funded', 'Claimed', 'Attested', 'Disputed'] as const;
+    const [stats, ready, ...counts] = await Promise.all([
+      client.stats(),
+      api.ready(),
+      ...statuses.map((status) => countByStatus(status)),
+    ]);
+
+    return {
+      stats,
+      ready,
+      activeVouchers: counts.reduce((total, count) => total + count, 0),
+      disputedVouchers: counts[statuses.length - 1] ?? 0,
+    };
+  },
 
   /** Attester directory and one attester record. */
   attesters: (params?: ListAttestersParams) => client.attesters(params),

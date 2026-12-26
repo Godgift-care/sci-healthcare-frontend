@@ -8,6 +8,8 @@ import {
   invalidateProvider,
   invalidateVouchers,
   useAttesters,
+  useAdminDashboard,
+  useBeneficiaryWallet,
   useDailyStats,
   useFunderImpact,
   useIsAttester,
@@ -651,6 +653,83 @@ describe('useReceipts', () => {
     const { result } = renderHook(() => useReceipts(''));
     expect(result.current.receipts).toEqual([]);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('useBeneficiaryWallet', () => {
+  it('loads every page of vouchers and receipts for the patient reference', async () => {
+    const vouchers = Array.from({ length: 101 }, (_, index) =>
+      voucher(index === 100 ? 'Settled' : 'Claimed'),
+    ).map((item, index) => ({ ...item, id: String(index + 1) }));
+    const patientReceipts = Array.from({ length: 101 }, (_, index) => ({
+      ...voucher().receipt,
+      voucherId: String(index + 1),
+    }));
+
+    respond((url) => {
+      expect(url.searchParams.get('beneficiaryRef')).toBe(PATIENT_REF);
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const rows = url.pathname.endsWith('/receipts')
+        ? patientReceipts
+        : vouchers;
+      return {
+        body: {
+          total: rows.length,
+          totalSpendDisplay: '303.00',
+          [url.pathname.endsWith('/receipts') ? 'receipts' : 'vouchers']:
+            rows.slice(offset, offset + 100),
+        },
+      };
+    });
+
+    const { result } = renderHook(() =>
+      useBeneficiaryWallet(PATIENT_REF, { dedupingInterval: 0 }),
+    );
+
+    await waitFor(() => expect(result.current.vouchers).toHaveLength(101));
+    expect(result.current.receipts).toHaveLength(101);
+    expect(result.current.totalSpendDisplay).toBe('303.00');
+    expect(result.current.error).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('useAdminDashboard', () => {
+  it('loads aggregate counts and system health only when enabled', async () => {
+    respond((url) => {
+      if (url.pathname.endsWith('/ready')) {
+        return {
+          body: {
+            status: 'ready',
+            checks: { database: true, lagLedgers: 3, gapDetected: false },
+          },
+        };
+      }
+      if (url.pathname.endsWith('/stats')) return { body: stats };
+      if (url.pathname.endsWith('/vouchers')) {
+        return {
+          body: {
+            total: url.searchParams.get('status') === 'Disputed' ? 2 : 4,
+            vouchers: [],
+          },
+        };
+      }
+      throw new Error(`Unexpected dashboard request: ${url.pathname}`);
+    });
+
+    const disabled = renderHook(() => useAdminDashboard(false));
+    expect(disabled.result.current.dashboard).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    disabled.unmount();
+
+    const { result } = renderHook(() =>
+      useAdminDashboard(true, { refreshInterval: 0 }),
+    );
+    await waitFor(() => expect(result.current.dashboard?.activeVouchers).toBe(14));
+    expect(result.current.dashboard?.disputedVouchers).toBe(2);
+    expect(result.current.dashboard?.stats.settledVouchers).toBe(1);
+    expect(result.current.dashboard?.ready.checks.lagLedgers).toBe(3);
+    expect(result.current.error).toBeNull();
   });
 });
 

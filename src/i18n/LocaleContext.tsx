@@ -121,7 +121,6 @@ export function LocaleProvider({
 }) {
   const getServerLocale = useCallback(() => initialLocale, [initialLocale]);
   const locale = useSyncExternalStore(subscribe, readLocale, getServerLocale);
-
   const setLocale = useCallback((newLocale: Locale) => {
     if (!isLocale(newLocale)) return;
     setStorageItem(STORAGE_KEYS.LOCALE, newLocale);
