@@ -95,8 +95,10 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
   const patientRef = useRef<HTMLDivElement>(null);
   const claimRef = useRef<HTMLButtonElement>(null);
   // Focus moves only as the result of a key press or click here, never on
-  // the first render: landing on the clinic desk must not steal focus.
-  const moveFocus = useRef(false);
+  // the first render: landing on the clinic desk must not steal focus. It
+  // names the step to focus, so an effect still pending for the step being
+  // left cannot use up the move (Esc right after a voucher is found).
+  const moveFocus = useRef<CheckInStep | null>(null);
   // After a failed claim, put focus back on the button once it is enabled
   // again (a disabled button cannot take focus), so Enter retries.
   const refocusClaim = useRef(false);
@@ -118,8 +120,8 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
   }, []);
 
   useEffect(() => {
-    if (!moveFocus.current) return;
-    moveFocus.current = false;
+    if (moveFocus.current !== step) return;
+    moveFocus.current = null;
     focusStep(step);
   }, [step, focusStep]);
 
@@ -130,7 +132,7 @@ export function ClinicCheckIn({ onDone }: { onDone?: () => void }) {
   }, [claiming]);
 
   function go(next: CheckInStep) {
-    moveFocus.current = true;
+    moveFocus.current = next;
     setStep(next);
     // Re-entering the same step (start over from step 1) still refocuses.
     if (next === step) focusStep(next);
