@@ -15,7 +15,7 @@ import {
   serialisePatientBackup,
 } from '@/lib/beneficiary';
 import { humaniseError } from '@/lib/errors';
-import type { PresetFilters } from '@/lib/filter-presets';
+import { SCOPE_KEYS, type PresetFilters } from '@/lib/filter-presets';
 import {
   buildReceiptCsvRows,
   buildVoucherCsvRows,
@@ -406,7 +406,7 @@ export default function MyPage() {
 
   function applyPreset(filters: PresetFilters) {
     writeParams((params) => {
-      for (const key of ['status', 'clinic', 'sort']) {
+      for (const key of SCOPE_KEYS['my-vouchers']) {
         if (filters[key]) params.set(key, filters[key]);
         else params.delete(key);
       }
@@ -905,6 +905,12 @@ export default function MyPage() {
             >
               Transaction history
             </Link>
+            <Link
+              href="/recurring"
+              className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
+            >
+              Recurring funding
+            </Link>
             {/* Bulk funding from a recipients file (#494). */}
             <Link
               href="/my/import"
@@ -1060,32 +1066,31 @@ export default function MyPage() {
           />
         )}
         {funded.length > 0 && (
-          <>
-            <VoucherFilterBar
-              statusFilter={statusFilter}
-              clinicFilter={clinicFilter}
-              sort={sort}
-              statusChoices={statusChoices}
-              clinicChoices={clinicChoices}
-              serviceChoices={serviceChoices}
-              fromDate={fromDate}
-              toDate={toDate}
-              minAmount={minAmount}
-              maxAmount={maxAmount}
-              serviceCode={serviceValue}
-              sortLabels={SORT_LABELS}
-              visibleCount={visible.length}
-              totalCount={funded.length}
-              isDefaultView={isDefaultView}
-              onParamChange={(key, value) => setParam(key, value)}
-              onResetFilters={resetFilters}
-            />
+          <VoucherFilterBar
+            statusFilter={statusFilter}
+            clinicFilter={clinicFilter}
+            sort={sort}
+            statusChoices={statusChoices}
+            clinicChoices={clinicChoices}
+            serviceChoices={serviceChoices}
+            fromDate={fromDate}
+            toDate={toDate}
+            minAmount={minAmount}
+            maxAmount={maxAmount}
+            serviceCode={serviceValue}
+            sortLabels={SORT_LABELS}
+            visibleCount={folderVisible.length}
+            totalCount={funded.length}
+            isDefaultView={isDefaultView}
+            onParamChange={(key, value) => setParam(key, value)}
+            onResetFilters={resetFilters}
+          >
             <FilterPresets
               scope="my-vouchers"
               current={Object.fromEntries(searchParams)}
               onApply={applyPreset}
             />
-          </>
+          </VoucherFilterBar>
         )}
         {funded.length > 0 && folderVisible.length === 0 && (
           <Empty>
