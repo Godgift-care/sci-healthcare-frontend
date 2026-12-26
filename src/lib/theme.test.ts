@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { STORAGE_KEYS } from './storage';
-import { THEME_INIT_SCRIPT } from './theme';
+import { getStoredTheme, setTheme, subscribeTheme, THEME_INIT_SCRIPT } from './theme';
 
 /**
  * The pre-paint theme script moved from an inline `dangerouslySetInnerHTML`
@@ -38,5 +38,53 @@ describe('theme init script', () => {
   it('cannot throw when storage is unavailable', () => {
     expect(served.startsWith('try{')).toBe(true);
     expect(served.endsWith('}catch{}')).toBe(true);
+  });
+});
+
+describe('following the system theme', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function fakeBrowser() {
+    const store = new Map<string, string>();
+    const media = Object.assign(new EventTarget(), { matches: false });
+    const win = Object.assign(new EventTarget(), {
+      matchMedia: () => media,
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+    });
+    const dataset: { theme?: string } = {};
+    vi.stubGlobal('window', win);
+    vi.stubGlobal('localStorage', win.localStorage);
+    vi.stubGlobal('document', { documentElement: { dataset } });
+    const setSystemDark = (dark: boolean) => {
+      media.matches = dark;
+      media.dispatchEvent(new Event('change'));
+    };
+    return { dataset, setSystemDark };
+  }
+
+  it('repaints when the OS theme changes, unless the user chose otherwise', () => {
+    const { dataset, setSystemDark } = fakeBrowser();
+    const stop = subscribeTheme(() => {});
+
+    setSystemDark(true);
+    expect(dataset.theme).toBe('dark');
+
+    setTheme('light');
+    setSystemDark(true);
+    expect(dataset.theme).toBe('light');
+    stop();
+  });
+
+  it('drops the override when the chosen theme matches the system', () => {
+    fakeBrowser();
+
+    setTheme('dark');
+    expect(getStoredTheme()).toBe('dark');
+    setTheme('light');
+    expect(getStoredTheme()).toBeNull();
   });
 });

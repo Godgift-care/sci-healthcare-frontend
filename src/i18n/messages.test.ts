@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { localeLabels, locales, messages } from './config';
+import { messages } from './catalogs';
+import { localeLabels, locales } from './config';
 import { glossaryMessages } from './glossary-messages';
 import { helpMessages } from './help-messages';
 import { importMessages } from './import-messages';

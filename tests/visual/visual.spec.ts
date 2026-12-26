@@ -242,6 +242,10 @@ test('admin — verified operator console', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Admin console' }),
   ).toBeVisible();
+  await expect(page.getByText('Indexer lag')).toBeVisible();
+  await expect(
+    page.getByRole('checkbox', { name: 'Select all on this page' }),
+  ).toBeVisible();
   await expect(page.getByText('Pending clinics')).toBeVisible();
   await expect(page.getByText('Disputed vouchers')).toBeVisible();
   await expect(

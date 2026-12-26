@@ -543,6 +543,19 @@ export default function AdminPage() {
         )}
       </section>
 
+      {allSelectableIds.length > 0 && (
+        <label className="inline-flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={allSelected}
+            disabled={busy}
+            onChange={(event) => selectAll(event.target.checked)}
+            className="h-4 w-4 rounded border-[var(--color-line)]"
+          />
+          Select all on this page
+        </label>
+      )}
+
       <section aria-labelledby="providers-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="providers-heading" className="text-lg font-semibold">Pending clinics</h2>

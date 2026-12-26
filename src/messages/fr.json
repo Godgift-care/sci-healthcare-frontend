@@ -90,8 +90,8 @@
     },
     "demoTour": {
       "title": "Nouveau ici ? Faites la visite de démonstration",
-      "introTestnet": "Trois étapes pour découvrir tout le produit : obtenir des USDC de test, financer un bon, puis le suivre jusqu'au reçu.",
-      "introMainnet": "Trois étapes pour découvrir tout le produit : connecter un portefeuille, financer un bon, puis le suivre jusqu'au reçu.",
+      "introTestnet": "Cinq étapes pour découvrir tout le produit : obtenir des USDC de test, financer un bon, le voir réclamé au guichet de la clinique, puis le suivre jusqu'au reçu.",
+      "introMainnet": "Cinq étapes pour découvrir tout le produit : connecter un portefeuille, financer un bon, le voir réclamé au guichet de la clinique, puis le suivre jusqu'au reçu.",
       "start": "Faire la visite",
       "dismiss": "Ignorer la visite de démonstration",
       "stepTitle": "Visite de démonstration — étape {step} sur {total}",
@@ -109,6 +109,12 @@
         "fundTitle": "Financer des soins pour une clinique",
         "fundBody": "Choisissez une clinique vérifiée et la prestation dont votre famille a besoin. L'argent est mis sous séquestre par le contrat, pas encore envoyé à la clinique.",
         "fundCta": "Parcourir les cliniques",
+        "claimTitle": "La clinique réclame le paiement",
+        "claimBody": "Après la visite, la clinique réclame le bon. Un délai de contestation s’ouvre, et le paiement est réglé à sa clôture.",
+        "claimCta": "Comment ça marche",
+        "deskTitle": "Utiliser le guichet de la clinique",
+        "deskBody": "Les cliniques y consultent les bons et réclament le paiement. Une réclamation signée hors ligne attend au guichet et part au retour de la connexion.",
+        "deskCta": "Ouvrir le guichet de la clinique",
         "followTitle": "Suivre le bon",
         "followBody": "Chaque bon a sa propre page avec son historique on-chain, son reçu et les actions possibles. Il peut être partagé par lien sans risque.",
         "followCta": "Voir vos bons"

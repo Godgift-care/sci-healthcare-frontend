@@ -143,6 +143,19 @@ export async function mockApi(page: Page): Promise<void> {
         body: JSON.stringify(body),
       });
 
+    // The admin console's health overview reads readiness next to the stats.
+    if (parts[0] === 'ready') {
+      return json({
+        status: 'ready',
+        checks: {
+          database: true,
+          network: 'testnet',
+          indexedLedger: 512340,
+          lagLedgers: 0,
+          gapDetected: false,
+        },
+      });
+    }
     if (parts[0] === 'stats') {
       if (parts[1] === 'daily') {
         return json({
