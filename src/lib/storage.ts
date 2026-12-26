@@ -236,6 +236,8 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     purpose: 'Funder recurring voucher funding plans with amount, interval, clinic, services and opaque patient reference.',
     duration: 'Persistent',
     sensitive: false,
+  },
+  {
     key: STORAGE_KEYS.APPOINTMENTS,
     purpose: 'Clinic appointments booked in this browser: the clinic, service and time.',
     duration: 'Persistent',
