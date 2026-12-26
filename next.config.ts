@@ -12,8 +12,11 @@ import {
   contentSecurityPolicyHeaderName,
 } from './src/lib/csp';
 
+// ANALYZE=true opens the interactive treemap; ANALYZE=json writes the numbers
+// the bundle report compares (#512, scripts/bundle-report.mjs).
 const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
+  enabled: process.env.ANALYZE === 'true' || process.env.ANALYZE === 'json',
+  analyzerMode: process.env.ANALYZE === 'json' ? 'json' : 'static',
 });
 
 /* -------------------------------------------------------------------------

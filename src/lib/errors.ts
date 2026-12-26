@@ -1,4 +1,11 @@
+import { isChunkLoadError } from './chunk-error';
 import { config } from './config';
+import {
+  WalletRejectedError,
+  WalletTimeoutError,
+  errorText,
+} from './wallet-errors';
+import { CryptoUnavailableError } from './web-crypto';
 
 /**
  * Contract error codes, mirrored from the Rust `#[contracterror]` enums.
@@ -301,7 +308,43 @@ export function humaniseError(
   table: Record<number, string> = VOUCHER_ERRORS,
   locale = 'en',
 ): string {
-  const message = err instanceof Error ? err.message : String(err);
+  if (err instanceof WalletRejectedError) {
+    if (locale === 'fr')
+      return "Vous avez refusé la demande dans votre portefeuille. Rien n'a été envoyé.";
+    if (locale === 'sw')
+      return 'Umekataa ombi kwenye pochi yako. Hakuna kilichotumwa.';
+    if (locale === 'yo')
+      return 'O kọ ìbéèrè náà nínú àpò rẹ. A kò fi nǹkan kan ránṣẹ́.';
+    return err.message;
+  }
+  if (err instanceof WalletTimeoutError) {
+    if (locale === 'fr')
+      return "Votre portefeuille n'a pas répondu à temps : rien n'a été envoyé. Ouvrez-le, puis réessayez.";
+    if (locale === 'sw')
+      return 'Pochi yako haikujibu kwa wakati, kwa hiyo hakuna kilichotumwa. Ifungue, kisha ujaribu tena.';
+    if (locale === 'yo')
+      return 'Àpò rẹ kò dáhùn ní àkókò, nítorí náà a kò fi nǹkan kan ránṣẹ́. Ṣí i, kí o sì tún gbìyànjú.';
+    return err.message;
+  }
+  if (isChunkLoadError(err)) {
+    if (locale === 'fr')
+      return "Une partie de l'application n'a pas pu être téléchargée. Vérifiez votre connexion, puis rechargez la page.";
+    if (locale === 'sw')
+      return 'Sehemu ya programu haikuweza kupakuliwa. Angalia muunganisho wako, kisha upakie ukurasa upya.';
+    if (locale === 'yo')
+      return 'Apá kan nínú ètò yìí kò lè wọlé. Ṣàyẹ̀wò ìsopọ̀ rẹ, kí o sì tún ojú-ìwé gbé.';
+    return 'Part of the app could not be downloaded. Check your connection, then reload the page.';
+  }
+  if (err instanceof CryptoUnavailableError) {
+    if (locale === 'fr')
+      return "Ce navigateur ne peut pas protéger les données du patient sur cette page : rien n'a été envoyé. Ouvrez l'application en https dans un navigateur à jour.";
+    if (locale === 'sw')
+      return 'Kivinjari hiki hakiwezi kulinda taarifa za mgonjwa kwenye ukurasa huu, kwa hiyo hakuna kilichotumwa. Fungua programu kwa https kwenye kivinjari kilichosasishwa.';
+    if (locale === 'yo')
+      return 'Aṣàwákiri yìí kò lè dáàbò bo ìsọfúnni aláìsàn lójú-ìwé yìí, nítorí náà a kò fi nǹkan kan ránṣẹ́. Ṣí ètò náà pẹ̀lú https nínú aṣàwákiri tuntun.';
+    return err.message;
+  }
+  const message = errorText(err);
   // Token failures surface through our contracts with the token's own error
   // number (a missing trustline is #13, which in the voucher table means
   // something else entirely), so recognise them by text before looking the

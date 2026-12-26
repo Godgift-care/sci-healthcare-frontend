@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useState } from 'react';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { useToast } from '@/components/Toast';
 import { localIdentity, type SavedPatient } from '@/lib/beneficiary';
 import { useSavedIdentity } from '@/lib/useSavedIdentity';
 import { Alert, Button, Modal } from '@/components/ui';
@@ -18,6 +19,7 @@ export function SavedPatientControls({
   onSelect: (patient: SavedPatient | null) => void;
 }) {
   const { t } = useLocaleContext();
+  const toast = useToast();
   const saved = useSavedIdentity();
   const [saveName, setSaveName] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
@@ -56,6 +58,7 @@ export function SavedPatientControls({
       return;
     }
     setSaveName(nickname.trim());
+    toast.success(t('components.toast.saved'));
   }
 
   async function renamePatient(patient: SavedPatient) {
