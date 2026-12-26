@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { FUNDER } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { mockBackend, openFromFooter, useMockWallet } from './helpers';
 
 /**
  * Status page (#168): API readiness, indexer lag, network and versions,
@@ -16,12 +16,7 @@ test.beforeEach(async ({ page }) => {
 test('is linked from the footer and shows a healthy API', async ({ page }) => {
   await mockBackend(page, {});
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Footer navigation' })
-    .getByRole('link', { name: 'Status' })
-    .click();
-
-  await expect(page).toHaveURL(/\/status$/);
+  await openFromFooter(page, 'Status', /\/status$/);
   await expect(page.getByText('All systems operational')).toBeVisible();
   await expect(page.getByText('Up to date')).toBeVisible();
   await expect(page.getByText('512,340')).toBeVisible();
