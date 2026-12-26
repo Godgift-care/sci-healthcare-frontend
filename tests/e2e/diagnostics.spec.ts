@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { FUNDER, PATIENT_REF } from './fixtures';
-import { mockBackend, useMockWallet } from './helpers';
+import { mockBackend, openFromFooter, useMockWallet } from './helpers';
 
 /**
  * Diagnostics page (#500).
@@ -100,9 +100,5 @@ test('contains no wallet address, reference or secret', async ({ page }) => {
 
 test('is linked from the footer', async ({ page }) => {
   await page.goto('/');
-  await page
-    .getByRole('navigation', { name: 'Footer navigation' })
-    .getByRole('link', { name: 'Diagnostics' })
-    .click();
-  await expect(page).toHaveURL(/\/diagnostics$/);
+  await openFromFooter(page, 'Diagnostics', /\/diagnostics$/);
 });
