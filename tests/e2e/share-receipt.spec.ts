@@ -9,7 +9,7 @@ import {
   PATIENT_REF,
   SETTLEABLE_VOUCHER,
 } from './fixtures';
-import { mockBackend, useMockWallet, waitForHydration } from './helpers';
+import { hydrated, mockBackend, useMockWallet } from './helpers';
 
 /**
  * Sharing a care receipt (#122).
@@ -103,14 +103,14 @@ test.describe('Share a receipt (#122)', () => {
       .click();
 
     await expect.poll(async () => (await sharedPayloads(page)).length).toBe(1);
-    const [shared] = await sharedPayloads(page);
+    const shared = (await sharedPayloads(page))[0]!;
     const origin = new URL(page.url()).origin;
-    expect(shared!.title).toBe('Care receipt #7');
-    expect(shared!.text).toContain(
+    expect(shared.title).toBe('Care receipt #7');
+    expect(shared.text).toContain(
       'Care receipt for voucher #7: Outpatient consult at Ikeja General Clinic',
     );
-    expect(shared!.text).toContain('$3.00 USDC');
-    expect(shared!.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
+    expect(shared.text).toContain('$3.00 USDC');
+    expect(shared.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
     expectNothingIdentifying(JSON.stringify(shared));
   });
 
@@ -119,8 +119,7 @@ test.describe('Share a receipt (#122)', () => {
     context,
     browserName,
   }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
@@ -149,8 +148,7 @@ test.describe('Share a receipt (#122)', () => {
     context,
     browserName,
   }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
@@ -199,9 +197,9 @@ test.describe('Share a receipt (#122)', () => {
     });
 
     await page.goto('/my');
-    await waitForHydration(page.getByLabel('Patient reference'));
+    await hydrated(page.getByLabel('Patient reference', { exact: true }));
     await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
-    await page.getByLabel('Secret key', { exact: true }).fill(PATIENT_KEY);
+    await page.getByLabel('Secret key').fill(PATIENT_KEY);
     await page.getByRole('button', { name: 'Look up history' }).click();
 
     await page
@@ -209,14 +207,14 @@ test.describe('Share a receipt (#122)', () => {
       .click();
 
     await expect.poll(async () => (await sharedPayloads(page)).length).toBe(1);
-    const [shared] = await sharedPayloads(page);
+    const shared = (await sharedPayloads(page))[0]!;
     const origin = new URL(page.url()).origin;
-    expect(shared!.text).toContain(
+    expect(shared.text).toContain(
       'Care receipt for voucher #7: Outpatient consult',
     );
     // The link is the bare voucher page, never the history page or its query.
-    expect(shared!.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
-    expect(shared!.text).not.toContain('/my');
+    expect(shared.text).toMatch(new RegExp(`${origin}/vouchers/7$`));
+    expect(shared.text).not.toContain('/my');
     expectNothingIdentifying(JSON.stringify(shared));
   });
 });

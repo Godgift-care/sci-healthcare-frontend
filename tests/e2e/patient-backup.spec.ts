@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { CLINIC } from './fixtures';
-import { mockBackend, waitForHydration } from './helpers';
+import { hydrated, mockBackend } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await mockBackend(page, { provider: CLINIC });
@@ -11,7 +11,7 @@ test('patient QR backup still renders when its encoder is loaded on demand', asy
   page,
 }) => {
   await page.goto('/my');
-  await waitForHydration(page.getByLabel('Patient reference', { exact: true }));
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
   await page
     .getByLabel('Patient reference', { exact: true })
     .fill('LOCAL-TEST-PATIENT');
@@ -32,8 +32,6 @@ test('scanner discovers cameras only after explicit opt-in and handles no camera
   await page.addInitScript(() => {
     const state = window as unknown as { cameraLookups: number };
     state.cameraLookups = 0;
-    // On the prototype: WebKit (#345) does not show an override set on the
-    // `navigator.mediaDevices` instance here to the page's own scripts.
     Object.defineProperty(MediaDevices.prototype, 'enumerateDevices', {
       configurable: true,
       value: async () => {
@@ -43,6 +41,7 @@ test('scanner discovers cameras only after explicit opt-in and handles no camera
     });
   });
   await page.goto('/my');
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
   await expect(
     page.getByRole('heading', { name: 'Care history', exact: true }),
   ).toBeVisible();

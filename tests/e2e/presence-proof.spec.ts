@@ -9,7 +9,7 @@ import {
   PATIENT_KEY,
   PROVIDER,
 } from './fixtures';
-import { mockBackend, mockInvokes, useMockWallet, waitForHydration } from './helpers';
+import { mockBackend, mockInvokes, useMockWallet } from './helpers';
 
 /**
  * Presence proof (#285).
@@ -34,7 +34,6 @@ test('funding with a code commits it and shows it on the pass', async ({ page })
   });
 
   await page.goto(`/clinics/${CLINIC.address}`);
-  await waitForHydration(page.getByPlaceholder('e.g. clinic card number'));
   await page.getByPlaceholder('e.g. clinic card number').fill(PATIENT_IDENTIFIER);
   await page.getByPlaceholder('stays on this device').fill(PATIENT_KEY);
   await page.getByLabel('Require a code at the clinic').check();
@@ -53,13 +52,8 @@ test('funding with a code commits it and shows it on the pass', async ({ page })
   const link = page.getByRole('link', { name: 'Open voucher #7' });
   await expect(link).toBeVisible();
 
-  // Secrets live under one registered storage key, by voucher id.
-  const secret = await page.evaluate(
-    () =>
-      (JSON.parse(window.localStorage.getItem('sci-presence-secrets') ?? '{}') as Record<
-        string,
-        string
-      >)['7'] ?? null,
+  const secret = await page.evaluate(() =>
+    window.localStorage.getItem('sci-presence-secret:7'),
   );
   expect(secret).toMatch(/^[0-9a-f]{32}$/);
 
@@ -89,7 +83,6 @@ test('the clinic must enter the code before claiming', async ({ page }) => {
   await page.goto('/clinic');
 
   await page.getByRole('button', { name: 'Verify patient' }).click();
-  await waitForHydration(page.getByLabel('Patient reference'));
   await page.getByLabel('Patient reference').fill(PATIENT_IDENTIFIER);
   await page.getByLabel('Patient secret key').fill(PATIENT_KEY);
   await page.getByRole('button', { name: 'Check patient' }).click();

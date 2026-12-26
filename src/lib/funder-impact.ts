@@ -14,10 +14,10 @@ type CacheRecord = {
   impact: FunderImpact;
 };
 
-/** Summarises the complete indexed voucher history for one funder. */
 /** The fields of a voucher the impact summary reads. */
 export type ImpactVoucher = Pick<Voucher, 'status' | 'amount' | 'disputeOutcome'>;
 
+/** Summarises the complete indexed voucher history for one funder. */
 export function summariseFunderImpact(
   vouchers: readonly ImpactVoucher[],
   updatedAt = new Date().toISOString(),

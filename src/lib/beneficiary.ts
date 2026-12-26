@@ -18,25 +18,23 @@ import {
   removeStorageItem,
   setStorageItem,
 } from './storage';
+import { subtleCrypto } from './web-crypto';
 
-export async function beneficiaryRef(
-  identifier: string,
-  key: string,
-): Promise<string> {
+export async function beneficiaryRef(identifier: string, key: string): Promise<string> {
   const id = identifier.trim().toLowerCase();
   if (!id) throw new Error('Enter a patient reference');
   if (key.length < 32)
     throw new Error('The secret key must be at least 32 characters');
 
   const enc = new TextEncoder();
-  const cryptoKey = await crypto.subtle.importKey(
+  const cryptoKey = await subtleCrypto().importKey(
     'raw',
     enc.encode(key),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
   );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(id));
+  const sig = await subtleCrypto().sign('HMAC', cryptoKey, enc.encode(id));
   return [...new Uint8Array(sig)]
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
@@ -335,7 +333,7 @@ function encodeBytes(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function decodeBytes(value: string): Uint8Array {
+function decodeBytes(value: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(value), (character) => character.charCodeAt(0));
 }
 
@@ -374,17 +372,17 @@ function parseEncryptedPatients(
 
 async function deriveStorageKey(
   passphrase: string,
-  salt: Uint8Array,
+  salt: Uint8Array<ArrayBuffer>,
   iterations: number,
 ) {
-  const material = await crypto.subtle.importKey(
+  const material = await subtleCrypto().importKey(
     'raw',
     new TextEncoder().encode(passphrase),
     'PBKDF2',
     false,
     ['deriveKey'],
   );
-  return crypto.subtle.deriveKey(
+  return subtleCrypto().deriveKey(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
@@ -399,7 +397,7 @@ async function encryptPatients(
   key: CryptoKey,
 ): Promise<EncryptedPatients> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
+  const ciphertext = await subtleCrypto().encrypt(
     { name: 'AES-GCM', iv },
     key,
     new TextEncoder().encode(JSON.stringify({ patients, selectedNickname })),
@@ -423,7 +421,7 @@ async function decryptPatients(
     decodeBytes(envelope.salt),
     envelope.iterations,
   );
-  const plaintext = await crypto.subtle.decrypt(
+  const plaintext = await subtleCrypto().decrypt(
     { name: 'AES-GCM', iv: decodeBytes(envelope.iv) },
     key,
     decodeBytes(envelope.ciphertext),
@@ -472,7 +470,9 @@ async function persist(store: SavedPatientStore): Promise<boolean> {
         store.selectedNickname,
         unlockedKey,
       );
-      const existing = parseEncryptedPatients(getStorageItem(PATIENTS_STORAGE));
+      const existing = parseEncryptedPatients(
+        getStorageItem(PATIENTS_STORAGE),
+      );
       if (!existing) return false;
       envelope.salt = existing.salt;
       setStorageItem(PATIENTS_STORAGE, JSON.stringify(envelope));
@@ -535,7 +535,9 @@ export const localIdentity = {
         }
       }
       const requested = getStorageItem(SELECTED_STORAGE) ?? '';
-      const selectedNickname = patients.some((patient) => patient.nickname === requested)
+      const selectedNickname = patients.some(
+        (patient) => patient.nickname === requested,
+      )
         ? requested
         : (patients.at(-1)?.nickname ?? '');
       return { patients, selectedNickname, encrypted: false, locked: false };
@@ -585,7 +587,9 @@ export const localIdentity = {
   async unlock(passphrase: string): Promise<boolean> {
     if (typeof window === 'undefined') return false;
     try {
-      const envelope = parseEncryptedPatients(getStorageItem(PATIENTS_STORAGE));
+      const envelope = parseEncryptedPatients(
+        getStorageItem(PATIENTS_STORAGE),
+      );
       if (!envelope) return false;
       const result = await decryptPatients(envelope, passphrase);
       unlockedKey = result.key;

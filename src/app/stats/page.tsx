@@ -23,6 +23,7 @@ import {
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
 
@@ -338,9 +339,7 @@ export default function StatsPage() {
             {stats ? formatCount(stats.activeProviders, locale) : '—'}
           </div>
           <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
-            {stats
-              ? `${formatCount(stats.providers, locale)} registered total`
-              : '…'}
+            {stats ? `${formatCount(stats.providers, locale)} registered total` : '…'}
           </div>
         </Card>
 
@@ -378,9 +377,7 @@ export default function StatsPage() {
             {stats ? `$${formatUsdc(stats.settledValue, locale)}` : '—'}
           </div>
           <div className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
-            {stats
-              ? `${formatCount(stats.settledVouchers, locale)} vouchers paid`
-              : '…'}
+            {stats ? `${formatCount(stats.settledVouchers, locale)} vouchers paid` : '…'}
           </div>
         </Card>
       </section>
@@ -391,7 +388,9 @@ export default function StatsPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold">
-                {t('stats.escrowTitle')}
+                <GlossaryTerm term="escrow">
+                  {t('stats.escrowTitle')}
+                </GlossaryTerm>
               </h2>
               <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                 {t('stats.escrowNote')}
@@ -660,11 +659,8 @@ export default function StatsPage() {
                     <td className="block font-medium sm:table-cell sm:py-2.5">
                       {country}
                     </td>
-                    <td className="block text-xs text-[var(--color-ink-soft)] sm:table-cell sm:py-2.5 sm:text-sm sm:text-[var(--color-ink)]">
-                      {formatCount(stats.count, locale)} registered
-                    </td>
                     <td className="block text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
-                      {formatCount(stats.active, locale)} active
+                      {stats.active} active
                     </td>
                   </tr>
                 ))
@@ -731,8 +727,8 @@ export default function StatsPage() {
                     <td className="block text-right text-xs text-[var(--color-ink-soft)] sm:table-cell sm:py-2.5 sm:text-sm sm:text-[var(--color-ink)]">
                       {formatCount(activity.funded, locale)} funded
                     </td>
-                    <td className="block text-right text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
-                      {formatCount(activity.settled, locale)} settled
+                    <td className="block text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm text-right">
+                      {activity.settled} settled
                     </td>
                     <td className="block text-right font-mono text-xs text-[var(--color-ink)] sm:table-cell sm:py-2.5 sm:text-sm">
                       ${formatUsdc(activity.settledValue.toString(), locale)}

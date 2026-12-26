@@ -12,12 +12,9 @@ import { E2E_CONTRACTS } from './tests/e2e/contracts';
  *   refund) against a mocked API with a mock wallet and mock RPC
  *   (see src/lib/e2e-seam.ts). No testnet, indexer or wallet needed.
  *
- * The e2e suite runs on five projects — desktop Chromium, a Pixel 7 profile,
- * and WebKit, Firefox and an iPhone 14 profile for the e2e suite only (#345,
- * #346). Visual snapshots stay on the two Chromium projects, where they were
- * recorded. Local runs build and serve the app, so NEXT_PUBLIC_* below is what
- * tests build against; jobs with PLAYWRIGHT_USE_BUILD_ARTIFACT serve the
- * shared production artifact instead.
+ * Every test runs twice — desktop width and 390px. Local runs build the app;
+ * jobs with PLAYWRIGHT_USE_BUILD_ARTIFACT serve the shared production
+ * artifact. NEXT_PUBLIC_* below is applied when building locally.
  * Contract ids mirror vercel.json (public addresses, not secrets); the API
  * URL never answers because routes mock it.
  */
@@ -97,9 +94,7 @@ export default defineConfig({
       VERCEL_GIT_COMMIT_SHA: '0123456789abcdef0123456789abcdef01234567',
       // The visual-only command captures the default (flag-off) deployment.
       // E2E builds enable sponsorship to exercise the opt-in flow as well.
-      NEXT_PUBLIC_SPONSORED_FEES: process.argv.includes('tests/visual')
-        ? 'false'
-        : 'true',
+      NEXT_PUBLIC_SPONSORED_FEES: process.argv.includes('tests/visual') ? 'false' : 'true',
       NEXT_PUBLIC_STELLAR_NETWORK: 'testnet',
       NEXT_PUBLIC_SOROBAN_RPC_URL: 'https://soroban-testnet.stellar.org',
       NEXT_PUBLIC_NETWORK_PASSPHRASE: 'Test SDF Network ; September 2015',

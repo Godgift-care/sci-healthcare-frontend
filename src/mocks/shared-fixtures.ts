@@ -15,13 +15,14 @@ import { createHmac } from 'node:crypto';
 import type {
   Provider,
   Service,
+  Voucher,
   VoucherDetail,
   ServiceCatalogueItem,
   Stats,
   DailyStats,
   Attester,
 } from '@sci-healthcare/client';
-import type { ProviderStats, VoucherEvent } from '@/lib/api';
+import type { VoucherEvent } from '@/lib/api';
 import type { Page } from '@playwright/test';
 
 // Seed 0x01… — funds vouchers, disputes, refunds.
@@ -121,12 +122,9 @@ export const SERVICE_CATALOGUE: ServiceCatalogueItem[] = [
   },
 ];
 
-const [service101, service102] = SERVICE_CATALOGUE;
-if (!service101 || !service102) throw new Error('Missing service catalogue fixtures');
-
 export const SERVICE_BY_CODE: Record<string, ServiceCatalogueItem> = {
-  '101': service101,
-  '102': service102,
+  '101': SERVICE_CATALOGUE[0]!,
+  '102': SERVICE_CATALOGUE[1]!,
 };
 
 export const CLINIC: Provider = {
@@ -182,9 +180,7 @@ export const providersList: { total: number; providers: Provider[] } = {
   ],
 };
 
-const firstProvider = providersList.providers[0];
-if (!firstProvider) throw new Error('Missing provider fixture');
-export const providerDetail: Provider = firstProvider;
+export const providerDetail: Provider = providersList.providers[0]!;
 
 export function baseVoucher(id: string, overrides: Partial<VoucherDetail> = {}): VoucherDetail {
   return {
@@ -309,28 +305,19 @@ export function handleMockApiRequest(
   if (parts[0] === 'providers') {
     if (parts[1]) {
       const address = parts[1];
-      const match = providersList.providers.find((p) => p.address === address) || CLINIC;
       if (parts[2] === 'stats') {
-        // The shape the clinic desk reads (`ProviderStats`, #180). A body
-        // without `settledValue` made the desk's earnings card throw.
-        const body: ProviderStats = {
-          address: match.address,
-          name: match.name,
-          status: match.status,
-          vouchers: 10,
-          byStatus: {
-            Funded: 1,
-            Claimed: 1,
-            Attested: 0,
-            Settled: 8,
-            Disputed: 0,
-            Refunded: 0,
+        return {
+          status: 200,
+          body: {
+            vouchers: 10,
+            settledVouchers: 8,
+            settledNet: '240000000',
+            settledFee: '2400000',
+            activeServices: 2,
           },
-          settledVouchers: 8,
-          settledValue: '240000000',
         };
-        return { status: 200, body };
       }
+      const match = providersList.providers.find((p) => p.address === address) || CLINIC;
       return { status: 200, body: match };
     }
     return { status: 200, body: providersList };

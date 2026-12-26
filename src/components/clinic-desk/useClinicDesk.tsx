@@ -1,0 +1,332 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import useSWR from 'swr';
+
+import { formatUsdc, toAmountInput } from '@/lib/amounts';
+import { monthlyEarnings, summariseDailyEarnings, summariseEarnings } from '@/lib/clinic-earnings';
+import { useNow } from '@/lib/hooks/useNow';
+import { useSyncExternalStore } from 'react';
+import { trackEvent } from '@/lib/analytics';
+import { settleableVouchers } from '@/lib/batch-settle';
+import type { Service, VoucherStatus } from '@/lib/api';
+import { explorerTx } from '@/lib/config';
+import { humaniseError, REGISTRY_ERRORS } from '@/lib/errors';
+import {
+  useLiveUpdates,
+  useProvider,
+  useProviderReceipts,
+  useProviderStats,
+  useProviderVouchers,
+  useVouchers,
+} from '@/lib/hooks';
+import { registry, voucher as protocol, type ProviderStanding } from '@/lib/protocol';
+import {
+  VOUCHER_STATUSES,
+  filterVouchers,
+  serviceOptions,
+  statusCounts,
+} from '@/lib/voucher-filters';
+import { useWallet } from '@/lib/wallet';
+import type { VoucherAdvancedFilterKey } from '@/components/my-vouchers/VoucherAdvancedFilters';
+import { useToast } from '@/components/Toast';
+import { ExplorerLink } from '@/components/ui';
+import { useLocaleContext } from '@/i18n/LocaleContext';
+
+export type Standing = ProviderStanding | 'Unregistered' | null;
+
+export const STANDING_TEXT: Record<Exclude<Standing, null>, string> = {
+  Unregistered: 'This wallet is not registered as a clinic yet. Register below.',
+  Pending:
+    'Registered and awaiting verification. An administrator must verify this clinic before it can list services or receive vouchers.',
+  Active: 'This clinic is verified and can receive vouchers.',
+  Suspended:
+    'This clinic is suspended. It cannot list services, receive new vouchers or claim funded ones. Contact the administrator.',
+};
+
+const subscribeToTimeZone = () => () => {};
+const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const getServerTimeZone = (): null => null;
+
+const NO_ADVANCED_FILTERS: Record<VoucherAdvancedFilterKey, string> = {
+  fromDate: '',
+  toDate: '',
+  minAmount: '',
+  maxAmount: '',
+  serviceCode: '',
+};
+
+export function useClinicDesk() {
+  const router = useRouter();
+  const { address, signTransaction, connect } = useWallet();
+  const { t, locale } = useLocaleContext();
+
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+
+  const [name, setName] = useState('');
+  const [country, setCountry] = useState('');
+  const [code, setCode] = useState('');
+  const [label, setLabel] = useState('');
+  const [price, setPrice] = useState('');
+  const [editingCode, setEditingCode] = useState<number | null>(null);
+
+  const [statusFilter, setStatusFilter] = useState<VoucherStatus | null>(null);
+  const [search, setSearch] = useState('');
+  const [advanced, setAdvanced] = useState(NO_ADVANCED_FILTERS);
+  const [settleAllBusy, setSettleAllBusy] = useState(false);
+  const [settleProgress, setSettleProgress] = useState<{
+    done: number;
+    total: number;
+    currentId: string;
+  } | null>(null);
+  const [settleSummary, setSettleSummary] = useState<{
+    settled: string[];
+    failed: { id: string; error: string }[];
+  } | null>(null);
+
+  const { data: chainStanding, mutate: mutateStatus } = useSWR(
+    address ? ['provider-standing', address] : null,
+    async () => {
+      try {
+        return (await registry.providerStatus(address!)) ?? ('Unregistered' as const);
+      } catch {
+        return 'Unregistered' as const;
+      }
+    },
+  );
+
+  const { provider, mutate: refreshProvider } = useProvider(address);
+  const {
+    stats,
+    error: statsError,
+    mutate: refreshStats,
+  } = useProviderStats(address);
+
+  const {
+    vouchers: earningsVouchers,
+    isLoading: loadingEarnings,
+    error: earningsError,
+    mutate: refreshEarnings,
+  } = useProviderVouchers(address);
+  const {
+    receipts: earningsReceipts,
+    error: receiptsError,
+    isLoading: receiptsLoading,
+    mutate: mutateEarningsReceipts,
+  } = useProviderReceipts(address);
+
+  const earnings = useMemo(() => summariseEarnings(earningsVouchers), [earningsVouchers]);
+  const months = useMemo(() => monthlyEarnings(earningsVouchers), [earningsVouchers]);
+  const now = useNow();
+  const timeZone = useSyncExternalStore(
+    subscribeToTimeZone,
+    getBrowserTimeZone,
+    getServerTimeZone,
+  );
+  const dailyEarnings = useMemo(
+    () =>
+      timeZone
+        ? summariseDailyEarnings(earningsVouchers, earningsReceipts, new Date(now), timeZone)
+        : null,
+    [earningsVouchers, earningsReceipts, now, timeZone],
+  );
+
+  const { vouchers, mutate: mutateVouchers } = useVouchers(
+    address ? { provider: address } : null,
+  );
+
+  useLiveUpdates();
+
+  const standing: Standing =
+    chainStanding !== undefined
+      ? chainStanding
+      : provider
+        ? provider.status
+        : null;
+
+  // Capacity (#284): the contract's declared maximum and the clinic's own
+  // open-voucher count, both read on chain so the desk and a funder agree.
+  const registered = standing !== null && standing !== 'Unregistered';
+  const { data: capacity, mutate: mutateCapacity } = useSWR(
+    address && registered ? ['registry:capacity', address] : null,
+    () => registry.capacity(address!),
+  );
+  const { data: exposure, mutate: mutateExposure } = useSWR(
+    address && registered ? ['voucher:exposure', address] : null,
+    () => protocol.exposure(address!),
+  );
+  const outstanding = exposure?.vouchers ?? null;
+  const full =
+    capacity !== undefined &&
+    capacity > 0 &&
+    outstanding !== null &&
+    outstanding >= capacity;
+
+  function refreshAll() {
+    void mutateCapacity();
+    void mutateExposure();
+    void refreshProvider();
+    void refreshStats();
+    void refreshEarnings();
+    void mutateEarningsReceipts();
+    void mutateVouchers();
+    void mutateStatus();
+  }
+
+  async function submit(fn: () => Promise<{ hash: string }>, table = REGISTRY_ERRORS) {
+    if (!address) return void connect();
+    setBusy(true);
+    try {
+      const res = await fn();
+      refreshAll();
+      toast.success(
+        <>
+          {t('common.submitted')}{' '}
+          <ExplorerLink href={explorerTx(res.hash)}>{t('common.viewTransaction')}</ExplorerLink>{' '}
+          {t('common.indexerCatchUp')}
+        </>,
+      );
+    } catch (err) {
+      toast.error(humaniseError(err, table, locale));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const settleable = useMemo(() => settleableVouchers(vouchers), [vouchers]);
+
+  async function settleAll() {
+    if (!address || settleable.length === 0) return;
+    setSettleAllBusy(true);
+    setSettleSummary(null);
+    setSettleProgress({ done: 0, total: settleable.length, currentId: settleable[0]!.id });
+
+    try {
+      const res = await protocol.settleMany(
+        address,
+        settleable.map((v) => v.id),
+        signTransaction,
+        (done, total, currentId) => {
+          setSettleProgress({ done, total, currentId });
+        },
+      );
+      res.settled.forEach(() => trackEvent('voucher_settled'));
+      refreshAll();
+      const failed = res.failed.map((f) => ({
+        id: f.id,
+        error: humaniseError(f.error, undefined, locale),
+      }));
+      // The summary on the desk lists what was paid and what was not.
+      setSettleSummary({ settled: res.settled, failed });
+    } catch (err) {
+      toast.error(humaniseError(err, undefined, locale));
+    } finally {
+      setSettleAllBusy(false);
+      setSettleProgress(null);
+    }
+  }
+
+  function edit(s: Service) {
+    setEditingCode(s.code);
+    setCode(String(s.code));
+    setLabel(s.label);
+    setPrice(toAmountInput(s.price));
+  }
+
+  function resetServiceForm() {
+    setEditingCode(null);
+    setCode('');
+    setLabel('');
+    setPrice('');
+  }
+
+  const counts = statusCounts(vouchers);
+  const statusTabs = VOUCHER_STATUSES.filter(
+    (s) => counts[s] > 0 || s === statusFilter,
+  );
+  const visibleVouchers = filterVouchers(vouchers, {
+    status: statusFilter,
+    clinic: null,
+    search,
+    ...advanced,
+    serviceCode: advanced.serviceCode ? Number(advanced.serviceCode) : null,
+  });
+  const filtering =
+    statusFilter !== null ||
+    search.trim() !== '' ||
+    Object.values(advanced).some(Boolean);
+  const advancedFilters = {
+    ...advanced,
+    services: serviceOptions(vouchers),
+    onChange: (key: VoucherAdvancedFilterKey, value: string) =>
+      setAdvanced((current) => ({ ...current, [key]: value })),
+  };
+
+  function clearFilters() {
+    setStatusFilter(null);
+    setSearch('');
+    setAdvanced(NO_ADVANCED_FILTERS);
+  }
+
+  return {
+    router,
+    address,
+    signTransaction,
+    connect,
+    t,
+    locale,
+    busy,
+    name,
+    setName,
+    country,
+    setCountry,
+    code,
+    setCode,
+    label,
+    setLabel,
+    price,
+    setPrice,
+    editingCode,
+    statusFilter,
+    setStatusFilter,
+    search,
+    setSearch,
+    settleAllBusy,
+    settleProgress,
+    settleSummary,
+    provider,
+    stats,
+    statsError,
+    earningsReceipts,
+    receiptsError,
+    receiptsLoading,
+    now,
+    timeZone,
+    dailyEarnings,
+    formatUsdc,
+    earningsVouchers,
+    loadingEarnings,
+    earningsError,
+    earnings,
+    months,
+    vouchers,
+    visibleVouchers,
+    standing,
+    capacity,
+    outstanding,
+    full,
+    refreshAll,
+    submit,
+    settleable,
+    settleAll,
+    edit,
+    resetServiceForm,
+    counts,
+    statusTabs,
+    filtering,
+    advancedFilters,
+    clearFilters,
+  };
+}

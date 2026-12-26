@@ -396,10 +396,7 @@ export const api = {
    * answers 404 — and callers are expected to treat that as "no links",
    * not as a failure of the page.
    */
-  voucherEvents: async (
-    id: string,
-    init?: RequestInit,
-  ): Promise<VoucherEvent[]> =>
+  voucherEvents: async (id: string, init?: RequestInit): Promise<VoucherEvent[]> =>
     parseVoucherEvents(
       await timedClient(init?.signal).rawGet<unknown>(
         `/vouchers/${encodeURIComponent(id)}/events`,
@@ -455,8 +452,7 @@ export const api = {
 
   services: (): Promise<ServicesResponse> => client.services(),
 
-  service: (code: number): Promise<ServiceCatalogueItem> =>
-    client.service(code),
+  service: (code: number): Promise<ServiceCatalogueItem> => client.service(code),
 
   /**
    * Contract governance snapshot: who controls each contract, pending admin

@@ -23,8 +23,7 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     context,
     browserName,
   }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
@@ -75,9 +74,12 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     );
   });
 
-  test('copies the clinic address from the clinic page', async ({ page, context, browserName }) => {
-    // clipboard-read is not a grantable permission outside Chromium
-    // (#345), so the copy assertions run there only.
+  test('copies the clinic address from the clinic page', async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    // clipboard-read is not a grantable permission outside Chromium (#345).
     test.skip(
       browserName !== 'chromium',
       'clipboard-read is not a grantable permission outside Chromium',
@@ -166,11 +168,15 @@ test.describe('Toast notifications for transaction results (#80)', () => {
     });
 
     await page.goto('/my');
-    await page.getByRole('button', { name: 'Dispute' }).click();
-    await page
+    // The page is still growing as balances load, so a tap can miss.
+    const confirm = page
       .getByRole('dialog')
-      .getByRole('button', { name: 'Open dispute' })
-      .click();
+      .getByRole('button', { name: 'Open dispute' });
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Dispute' }).click();
+      await expect(confirm).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await confirm.click();
 
     const region = notifications(page);
     await expect(region).toContainText('Done.');

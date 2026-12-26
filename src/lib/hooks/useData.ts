@@ -42,31 +42,33 @@ export function useVoucher(
   id: string | null | undefined,
   config?: SWRConfiguration<LoadedVoucher>,
 ) {
-  const { data, error, isLoading, isValidating, mutate } = useSWR<LoadedVoucher>(
-    id ? ['voucher', id] : null,
-    async () => {
-      try {
-        return await api.voucher(id!);
-      } catch (err) {
-        // Not-found is a 404 missing resource; rethrow rather than fallback
-        if (err instanceof ApiError && err.status === 404) {
-          throw err;
-        }
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<LoadedVoucher>(
+      id ? ['voucher', id] : null,
+      async () => {
         try {
-          return await fetchVoucherFromChain(id!);
-        } catch {
-          throw err;
+          return await api.voucher(id!);
+        } catch (err) {
+          // Not-found is a 404 missing resource; rethrow rather than fallback
+          if (err instanceof ApiError && err.status === 404) {
+            throw err;
+          }
+          try {
+            return await fetchVoucherFromChain(id!);
+          } catch {
+            throw err;
+          }
         }
-      }
-    },
-    config,
-  );
+      },
+      config,
+    );
 
   return {
     voucher: data ?? null,
     receipt: data?.receipt ?? null,
     isChainFallback: Boolean(data?.isChainFallback),
-    error: error instanceof Error ? error.message : error ? String(error) : null,
+    error:
+      error instanceof Error ? error.message : error ? String(error) : null,
     rawError: error,
     isLoading,
     isValidating,
@@ -472,9 +474,17 @@ export function useAttesters(
 /**
  * Hook for fetching and caching the service catalogue (GET /services).
  */
-export function useServices(config?: SWRConfiguration<ServicesResponse>) {
+export function useServices(
+  config?: SWRConfiguration<ServicesResponse>,
+  /** False skips the request, like `null` for `useProviders`. */
+  enabled = true,
+) {
   const { data, error, isLoading, isValidating, mutate } =
-    useSWR<ServicesResponse>('services', () => api.services(), config);
+    useSWR<ServicesResponse>(
+      enabled ? 'services' : null,
+      () => api.services(),
+      config,
+    );
 
   return {
     services: data?.services ?? [],
@@ -512,6 +522,7 @@ export function useService(
     mutate,
   };
 }
+
 
 /**
  * Hook for fetching and caching receipts for a patient beneficiary ref (#63).

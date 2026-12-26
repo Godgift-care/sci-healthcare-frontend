@@ -3,7 +3,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { DECIMALS } from './amounts';
-import { getStorageItem, removeStorageItem, setStorageItem, STORAGE_KEYS, type StorageKey } from './storage';
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+  STORAGE_KEYS,
+} from './storage';
 
 /**
  * Approximate local-currency amounts next to USDC (#132).
@@ -26,7 +31,7 @@ import { getStorageItem, removeStorageItem, setStorageItem, STORAGE_KEYS, type S
  */
 
 export const LOCAL_CURRENCY_KEY = STORAGE_KEYS.LOCAL_CURRENCY;
-export const FX_CACHE_KEY = STORAGE_KEYS.FX_RATES;
+export const FX_CACHE_KEY = STORAGE_KEYS.FX_CACHE;
 const CHANGE_EVENT = 'sci-local-currency-change';
 
 /** Free exchange-rate API, no key needed. Allowed in `connect-src` (csp.ts). */
@@ -267,20 +272,16 @@ export function usableRate(
   return cache.rates[currency] ?? null;
 }
 
-function readStorage(key: StorageKey): string | null {
-  return getStorageItem(key);
-}
-
 /** Rates fetched while storage is blocked still apply to this page. */
 let memoryCache: FxCache | null = null;
 
 export function readFxCache(): FxCache | null {
-  return parseCache(readStorage(FX_CACHE_KEY)) ?? memoryCache;
+  return parseCache(getStorageItem(FX_CACHE_KEY)) ?? memoryCache;
 }
 
 function writeFxCache(cache: FxCache): void {
   memoryCache = cache;
-  // When storage is unavailable the in-memory copy serves this page.
+  // With storage unavailable, the in-memory copy serves this page.
   setStorageItem(FX_CACHE_KEY, JSON.stringify(cache));
 }
 
@@ -332,22 +333,16 @@ export function resetFxStateForTests(): void {
 
 /** The chosen currency, or null when the estimate is off (the default). */
 export function getLocalCurrency(): LocalCurrency | null {
-  const value = readStorage(LOCAL_CURRENCY_KEY);
+  const value = getStorageItem(LOCAL_CURRENCY_KEY);
   return isLocalCurrency(value) ? value : null;
 }
 
 /** Choose a currency (or null to turn the estimate off). */
 export function setLocalCurrency(currency: LocalCurrency | null): void {
   if (typeof window === 'undefined') return;
-  try {
-    if (currency) {
-      setStorageItem(LOCAL_CURRENCY_KEY, currency);
-    } else {
-      removeStorageItem(LOCAL_CURRENCY_KEY);
-    }
-  } catch {
-    // Storage unavailable: the choice is not remembered past this page.
-  }
+  // With storage unavailable, the choice is not remembered past this page.
+  if (currency) setStorageItem(LOCAL_CURRENCY_KEY, currency);
+  else removeStorageItem(LOCAL_CURRENCY_KEY);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -396,7 +391,6 @@ export function useLocalRate(): {
   }, [currency]);
 
   if (!currency || !snapshot) return null;
-  const [rate, date] = snapshot.split('@');
-  if (rate === undefined || date === undefined) return null;
+  const [rate = '', date = ''] = snapshot.split('@');
   return { currency, rate, date };
 }

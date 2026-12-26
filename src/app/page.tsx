@@ -2,17 +2,26 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
 import { providerLocation, type Provider } from '@/lib/api';
 import { formatUsdc } from '@/lib/amounts';
-import { LocalEstimate } from '@/components/LocalEstimate';
-import { clinicCountries, filterClinics, parseCountry } from '@/lib/clinic-filters';
+import {
+  clinicCountries,
+  filterClinics,
+  parseCountry,
+} from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
+import type { PresetFilters } from '@/lib/filter-presets';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
+import { ClinicComparison } from '@/components/ClinicComparison';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
+import { FilterPresets } from '@/components/FilterPresets';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -26,7 +35,9 @@ const ClinicMap = dynamic(
   () => import('@/components/ClinicMap').then((m) => m.ClinicMap),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-96 w-full rounded-xl" />,
+    loading: () => (
+      <Skeleton className="h-96 w-full rounded-xl" />
+    ),
   },
 );
 
@@ -180,6 +191,29 @@ export default function HomePage() {
     });
   }
 
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['q', 'country']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
+    });
+  }
+
+  const { t } = useLocaleContext();
+  // Pins live in the URL so they survive visiting a clinic and coming back.
+  const pinned = (searchParams.get('compare') ?? '').split(',').filter(Boolean);
+
+  function togglePin(address: string) {
+    writeParams((params) => {
+      const next = pinned.includes(address)
+        ? pinned.filter((a) => a !== address)
+        : [...pinned, address];
+      if (next.length === 0) params.delete('compare');
+      else params.set('compare', next.join(','));
+    });
+  }
+
   function clearFilters() {
     writeParams((params) => {
       params.delete('q');
@@ -231,7 +265,9 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-blue-100 text-[11px] font-bold text-blue-800">
                 1
               </span>
-              <span>Escrow (Funders)</span>
+              <span>
+                <GlossaryTerm term="escrow">Escrow (Funders)</GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               Funders commit USDC bound to a named clinic and service. Money is
@@ -244,7 +280,11 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-amber-100 text-[11px] font-bold text-amber-800">
                 2
               </span>
-              <span>Attestation (Attesters)</span>
+              <span>
+                <GlossaryTerm term="attestation">
+                  Attestation (Attesters)
+                </GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               Clinics claim when seen, and independent third-party attesters
@@ -257,7 +297,9 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-emerald-100 text-[11px] font-bold text-emerald-800">
                 3
               </span>
-              <span>Refunds (Protection)</span>
+              <span>
+                <GlossaryTerm term="refund">Refunds (Protection)</GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               If the patient never attends or care is not verified, 100% of the
@@ -267,23 +309,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      <DemoTour />
+      <WidgetBoundary label="The introduction tour">
+        <DemoTour />
+      </WidgetBoundary>
 
       {stats && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Clinics" value={String(stats.activeProviders)} />
-          <StatTile label="Vouchers funded" value={String(stats.vouchers)} />
-          <StatTile
-            label="Care settled"
-            value={String(stats.settledVouchers)}
-          />
-          <StatTile
-            label="Value settled"
-            value={`$${formatUsdc(stats.settledValue)}`}
-          />
-        </section>
+        <WidgetBoundary label="Clinic statistics">
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label="Clinics" value={String(stats.activeProviders)} />
+            <StatTile label="Vouchers funded" value={String(stats.vouchers)} />
+            <StatTile
+              label="Care settled"
+              value={String(stats.settledVouchers)}
+            />
+            <StatTile
+              label="Value settled"
+              value={`$${formatUsdc(stats.settledValue)}`}
+            />
+          </section>
+        </WidgetBoundary>
       )}
 
+      <WidgetBoundary label="The clinic directory">
       <section id="directory" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Verified clinics</h2>
@@ -306,12 +353,15 @@ export default function HomePage() {
               disabledReason="Map tiles are skipped in low-data mode"
             />
           </div>
+          <Link
+            href="/clinics/map"
+            className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2"
+          >
+            Full map
+          </Link>
         </div>
 
-        <div
-          role="search"
-          className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]"
-        >
+        <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <label className="block">
             <span className="sr-only">Search clinics by name or service</span>
             <input
@@ -338,6 +388,12 @@ export default function HomePage() {
             </select>
           </label>
         </div>
+
+        <FilterPresets
+          scope="directory"
+          current={Object.fromEntries(searchParams)}
+          onApply={applyPreset}
+        />
 
         {lowBandwidth && (
           <p className="text-xs text-[var(--color-ink-soft)]">
@@ -377,10 +433,32 @@ export default function HomePage() {
           </Empty>
         )}
 
+        <ClinicComparison
+          providers={providers}
+          pinned={pinned}
+          onUnpin={togglePin}
+        />
+
         {activeView === 'list' && visible.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <ClinicCard key={p.address} provider={p} />
+              <div key={p.address} className="flex flex-col gap-1">
+                <div className="flex-1">
+                  <ClinicCard provider={p} />
+                </div>
+                <Button
+                  variant="ghost"
+                  aria-pressed={pinned.includes(p.address)}
+                  aria-label={t('clinicCompare.pinName', { name: p.name })}
+                  onClick={() => togglePin(p.address)}
+                >
+                  {t(
+                    pinned.includes(p.address)
+                      ? 'clinicCompare.pinned'
+                      : 'clinicCompare.pin',
+                  )}
+                </Button>
+              </div>
             ))}
           </div>
         )}
@@ -388,11 +466,37 @@ export default function HomePage() {
         {activeView === 'map' && visible.length > 0 && (
           <div className="space-y-3">
             {located.length > 0 ? (
-              // A failing map (or its chunk) must not take the directory
-              // down with it; the unlocated list below still renders.
-              <WidgetBoundary label="The map">
-                <DeferredClinicMap providers={located} />
-              </WidgetBoundary>
+              <>
+                {/* A failing map (or its chunk) must not take the directory
+                    down with it; the lists below still render. */}
+                <WidgetBoundary label="The map">
+                  <DeferredClinicMap providers={located} />
+                </WidgetBoundary>
+                {/* The same clinics as a list (#501): the map is an image to
+                    a screen reader, and clustered markers hide names until
+                    zoomed in, so every mapped clinic is one tap away here. */}
+                <details className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)]">
+                  <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">
+                    List the {located.length} clinic
+                    {located.length === 1 ? '' : 's'} on the map
+                  </summary>
+                  <ul className="divide-y divide-[var(--color-line)] border-t border-[var(--color-line)]">
+                    {located.map((p) => (
+                      <li key={p.address}>
+                        <DetailLink
+                          detail={{ kind: 'clinic', id: p.address }}
+                          className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
+                        >
+                          <span>{p.name}</span>
+                          <span className="text-xs text-[var(--color-ink-soft)]">
+                            {p.country}
+                          </span>
+                        </DetailLink>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
             ) : (
               <Empty>No clinic has published a location yet.</Empty>
             )}
@@ -422,6 +526,7 @@ export default function HomePage() {
           </div>
         )}
       </section>
+      </WidgetBoundary>
     </div>
   );
 }
@@ -463,12 +568,12 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
       <Card className="h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="font-medium break-words">{p.name}</h3>
+            <h3 className="break-words font-medium">{p.name}</h3>
             <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
               {p.country}
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 ring-inset">
+          <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
             Verified
           </span>
         </div>
@@ -476,7 +581,9 @@ function ClinicCard({ provider: p }: { provider: Provider }) {
         <ul className="mt-4 space-y-1.5">
           {p.services.slice(0, 3).map((s) => (
             <li key={s.code} className="flex justify-between gap-3 text-sm">
-              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">{s.label}</span>
+              <span className="min-w-0 break-words text-[var(--color-ink-soft)]">
+                {s.label}
+              </span>
               <span className="flex shrink-0 flex-col items-end">
                 <span className="mono">${formatUsdc(s.price)}</span>
                 <LocalEstimate amount={s.price} />

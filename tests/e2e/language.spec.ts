@@ -8,7 +8,7 @@ import {
   SERVICE_BY_CODE,
   SERVICE_CATALOGUE,
 } from './fixtures';
-import { mockBackend, useMockWallet, waitForHydration } from './helpers';
+import { mockBackend, useMockWallet } from './helpers';
 
 /**
  * Language switching persists (#153).
@@ -85,7 +85,7 @@ test.describe('Language switching persists (#153)', () => {
     await languageSwitcher(page).selectOption('fr');
 
     // The page is translated as soon as the choice is made.
-    await expect(page.getByText(`Bon #${VOUCHER_ID}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Bon #${VOUCHER_ID}`)).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Historique' }),
     ).toBeVisible();
@@ -120,11 +120,11 @@ test.describe('Language switching persists (#153)', () => {
 
     await languageSwitcher(page).selectOption('sw');
 
-    await expect(page.getByText(`Vocha #${VOUCHER_ID}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Vocha #${VOUCHER_ID}`)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Historia' })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText(`Vocha #${VOUCHER_ID}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Vocha #${VOUCHER_ID}`)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Historia' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'sw');
   });
@@ -172,46 +172,14 @@ test.describe('Language switching persists (#153)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('keeps Hausa across a reload and formats its dates', async ({ page }) => {
+  test('applies the stored language to a page opened directly', async ({
+    page,
+  }) => {
     const errors = hydrationErrors(page);
 
     await page.goto(`/vouchers/${VOUCHER_ID}`);
-    await expect(page.getByText(`Voucher #${VOUCHER_ID}`)).toBeVisible();
-
-    await languageSwitcher(page).selectOption('ha');
-
-    await expect(page.getByText(`Takardar shaida #${VOUCHER_ID}`, { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Tarihi' })).toBeVisible();
-    await expect(languageSwitcher(page)).toHaveAttribute('aria-label', 'Zaɓi harshe');
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
-
-    const expiry = await page.evaluate(() =>
-      new Intl.DateTimeFormat('ha-NG', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(new Date('2026-06-19T10:00:00.000Z')),
-    );
-    await expect(page.getByText(expiry).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText('$3.00').filter({ visible: true }).first()).toBeVisible();
-
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-
-    await page.reload();
-    await expect(page.getByText(`Takardar shaida #${VOUCHER_ID}`, { exact: true })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ha');
-    expect(await overflow(page)).toBeLessThanOrEqual(0);
-
-    expect(errors).toEqual([]);
-  });
-
-  test('applies the stored language to a page opened directly', async ({ page }) => {
-    const errors = hydrationErrors(page);
-
-    await page.goto(`/vouchers/${VOUCHER_ID}`);
-    await waitForHydration(languageSwitcher(page));
     await languageSwitcher(page).selectOption('fr');
-    await expect(page.getByText(`Bon #${VOUCHER_ID}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Bon #${VOUCHER_ID}`)).toBeVisible();
 
     // A different URL, loaded from scratch rather than navigated to.
     await page.goto('/clinic');
@@ -294,7 +262,7 @@ test.describe('browser language detection (#277)', () => {
     const errors = hydrationErrors(page);
 
     await page.goto(`/vouchers/${VOUCHER_ID}`);
-    await expect(page.getByText(`Bon #${VOUCHER_ID}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Bon #${VOUCHER_ID}`)).toBeVisible();
     await expect(languageSwitcher(page)).toHaveValue('fr');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 

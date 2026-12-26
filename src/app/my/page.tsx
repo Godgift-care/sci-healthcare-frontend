@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Voucher } from '@sci-healthcare/client';
 
 import { formatDate, formatUsdc, shortAddress } from '@/lib/amounts';
 import { api } from '@/lib/api';
@@ -14,6 +15,7 @@ import {
   serialisePatientBackup,
 } from '@/lib/beneficiary';
 import { humaniseError } from '@/lib/errors';
+import type { PresetFilters } from '@/lib/filter-presets';
 import {
   buildReceiptCsvRows,
   buildVoucherCsvRows,
@@ -33,25 +35,39 @@ import { useSavedIdentity } from '@/lib/useSavedIdentity';
 import {
   DEFAULT_SORT,
   SORT_LABELS,
-  VOUCHER_STATUSES,
   clinicOptions,
   filterVouchers,
   parseSort,
   parseStatus,
+  serviceOptions,
   sortVouchers,
   type VoucherSort,
 } from '@/lib/voucher-filters';
 import { groupVouchersByPatient } from '@/lib/voucher-groups';
+import {
+  EMPTY_VOUCHER_FOLDERS,
+  readVoucherFolders,
+  writeVoucherFolders,
+  type VoucherFolderData,
+} from '@/lib/voucher-folders';
 import { useWallet } from '@/lib/wallet';
-import { useVirtualList } from '@/lib/useVirtualList';
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
 import { SavedPatientControls } from '@/components/SavedPatientControls';
-import { ExpiryReminders } from '@/components/ExpiryReminders';
-import { RecentVouchers } from '@/components/RecentVouchers';
+import { FilterPresets } from '@/components/FilterPresets';
 import { SecretKeyInput } from '@/components/SecretKeyInput';
+import { RecentVouchers } from '@/components/RecentVouchers';
+import { SkeletonCard } from '@/components/Skeleton';
+import { VoucherRecommendations } from '@/components/VoucherRecommendations';
+import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { TestUsdc } from '@/components/TestUsdc';
+import {
+  PatientCareHistory,
+  VoucherFolderControls,
+} from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
+import { FunderAnalytics } from '@/components/my-vouchers/FunderAnalytics';
+import { VoucherFilterBar } from '@/components/my-vouchers/VoucherFilterBar';
 import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 function ImpactMetric({ label, value }: { label: string; value: string }) {
@@ -72,31 +88,47 @@ export default function MyPage() {
   const { t, locale } = useLocaleContext();
   useLiveUpdates();
 
-  // The filter choices are view state, so they live in the URL — but they are
-  // written with the History API rather than a Next navigation. Reading them
-  // through `useSearchParams` forces the whole page through client rendering,
-  // which leaves only the Suspense fallback in the prerendered HTML and pushes
-  // Largest Contentful Paint past its budget (lighthouserc.json).
   const [query, setQuery] = useState('');
-  // Two selects changed in quick succession would both build on the query from
-  // the render before the first write landed, so the later write would drop the
-  // earlier choice. Build every write on the last query we wrote instead.
   const queryRef = useRef('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const selectVisibleRef = useRef<HTMLInputElement>(null);
+  const [folderState, setFolderState] = useState<{
+    funder: string | null;
+    data: VoucherFolderData;
+  }>({ funder: null, data: EMPTY_VOUCHER_FOLDERS });
+  const [folderSelection, setFolderSelection] = useState<{
+    funder: string | null;
+    folder: string | null;
+  }>({ funder: null, folder: null });
+  const [folderErrorState, setFolderErrorState] = useState<{
+    funder: string | null;
+    message: string | null;
+  }>({ funder: null, message: null });
+  const [showAnalytics, setShowAnalytics] = useState(false);
+
   useEffect(() => {
     const sync = () => {
       const next = window.location.search.replace(/^\?/, '');
       queryRef.current = next;
       setQuery(next);
     };
-    // The prerendered HTML cannot see the URL, so the unfiltered view renders
-    // first and the query is applied on hydration. Vouchers arrive after that
-    // anyway, so no unfiltered rows flash in.
     sync();
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, []);
 
   const searchParams = useMemo(() => new URLSearchParams(query), [query]);
+  const statusFilter = parseStatus(searchParams.get('status'));
+  const clinicFilter = searchParams.get('clinic');
+  const sort = parseSort(searchParams.get('sort'));
+  const fromDate = searchParams.get('fromDate') ?? '';
+  const toDate = searchParams.get('toDate') ?? '';
+  const minAmount = searchParams.get('minAmount') ?? '';
+  const maxAmount = searchParams.get('maxAmount') ?? '';
+  const serviceParam = searchParams.get('serviceCode') ?? '';
+  const serviceFilter =
+    /^\d+$/.test(serviceParam) ? Number(serviceParam) : null;
+  const serviceValue = serviceFilter === null ? '' : String(serviceFilter);
 
   const saved = useSavedIdentity();
   // null until the user types, so the saved values show through.
@@ -163,13 +195,12 @@ export default function MyPage() {
     succeeded: string[];
     failed: { id: string; error: string }[];
   } | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const selectVisibleRef = useRef<HTMLInputElement>(null);
 
   // SWR cached reads (#63)
   const {
     vouchers: walletFunded,
     error: fundedError,
+    isLoading: fundedLoading,
     mutate: mutateFunded,
   } = useVouchers(address ? { funder: address } : null);
   const {
@@ -205,42 +236,141 @@ export default function MyPage() {
     ...refVouchers.filter((v) => !seenIds.has(v.id)),
   ];
 
-  // Filters and sort live in the URL, so a reload keeps the view.
-  const statusFilter = parseStatus(searchParams.get('status'));
-  const clinicFilter = searchParams.get('clinic');
-  const sort = parseSort(searchParams.get('sort'));
+  const statusChoices = useMemo(
+    () => Array.from(new Set(funded.map((v) => v.status))).sort(),
+    [funded],
+  );
+  const serviceChoices = useMemo(() => {
+    const options = serviceOptions(funded);
+    if (
+      serviceFilter !== null &&
+      !options.some((service) => service.code === serviceFilter)
+    ) {
+      options.push({
+        code: serviceFilter,
+        label: `Service ${serviceFilter}`,
+      });
+    }
+    return options;
+  }, [funded, serviceFilter]);
 
   const clinics = clinicOptions(funded);
-  const clinicChoices =
-    clinicFilter && !clinics.some((c) => c.address === clinicFilter)
-      ? [
-          ...clinics,
-          { address: clinicFilter, name: shortAddress(clinicFilter, 6) },
-        ]
-      : clinics;
-  // Only statuses in use are offered, plus a stale one still in the URL.
-  const statusChoices = VOUCHER_STATUSES.filter(
-    (s) => s === statusFilter || funded.some((v) => v.status === s),
+  const clinicChoices = useMemo(
+    () =>
+      clinicFilter && !clinics.some((c) => c.address === clinicFilter)
+        ? [
+            ...clinics,
+            { address: clinicFilter, name: shortAddress(clinicFilter, 6) },
+          ]
+        : clinics,
+    [clinics, clinicFilter],
   );
   const visible = sortVouchers(
-    filterVouchers(funded, { status: statusFilter, clinic: clinicFilter }),
+    filterVouchers(funded, {
+      status: statusFilter,
+      clinic: clinicFilter,
+      fromDate,
+      toDate,
+      minAmount,
+      maxAmount,
+      serviceCode: serviceFilter,
+    }),
     sort,
   );
-  const {
-    containerRef: myVouchersRef,
-    virtualItems: myVirtualItems,
-    totalCount: myTotalCount,
-    paddingTop: myPaddingTop,
-    paddingBottom: myPaddingBottom,
-    isVirtual: myIsVirtual,
-  } = useVirtualList(visible);
+  const folderData =
+    folderState.funder === address
+      ? folderState.data
+      : address
+        ? readVoucherFolders(address)
+        : EMPTY_VOUCHER_FOLDERS;
+  const activeFolder =
+    folderSelection.funder === address ? folderSelection.folder : null;
+  const folderError =
+    folderErrorState.funder === address ? folderErrorState.message : null;
+  const folderVisible =
+    activeFolder === null
+      ? visible
+      : visible.filter(
+          (voucher) =>
+            (folderData.assignments[voucher.id] ?? '') === activeFolder,
+        );
+
+  function setActiveFolder(folder: string | null) {
+    setFolderSelection({ funder: address ?? null, folder });
+  }
+
+  function setFolderError(message: string | null) {
+    setFolderErrorState({ funder: address ?? null, message });
+  }
+
+  function saveFolderData(next: VoucherFolderData): boolean {
+    if (!address || !writeVoucherFolders(address, next)) {
+      setFolderError('Could not save your folders in this browser.');
+      return false;
+    }
+    setFolderState({ funder: address, data: next });
+    setFolderError(null);
+    return true;
+  }
+
+  function createFolder(value: string): boolean {
+    const name = value.trim();
+    if (!name || name.length > 40) {
+      setFolderError('Enter a folder name up to 40 characters long.');
+      return false;
+    }
+    if (
+      folderData.folders.some(
+        (folder) => folder.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      setFolderError('A folder with that name already exists.');
+      return false;
+    }
+    return saveFolderData({
+      ...folderData,
+      folders: [...folderData.folders, name],
+    });
+  }
+
+  function moveVoucherToFolder(voucherId: string, folder: string | null) {
+    if (folder !== null && !folderData.folders.includes(folder)) return;
+    const assignments = { ...folderData.assignments };
+    if (folder) assignments[voucherId] = folder;
+    else delete assignments[voucherId];
+    saveFolderData({ ...folderData, assignments });
+  }
+
+  function deleteFolder(name: string) {
+    const assignments = Object.fromEntries(
+      Object.entries(folderData.assignments).filter(
+        ([, folder]) => folder !== name,
+      ),
+    );
+    if (
+      saveFolderData({
+        folders: folderData.folders.filter((folder) => folder !== name),
+        assignments,
+      }) &&
+      activeFolder === name
+    ) {
+      setActiveFolder(null);
+    }
+  }
+
   // Group by the patient saved on this device. Without one, every row would
-  // sit under "Unknown patients", so the flat (virtualised) list is clearer.
+  // sit under "Unknown patients", so the flat list is clearer.
   const groups = savedRef
-    ? groupVouchersByPatient(visible, [{ name: saved.identifier, ref: savedRef }])
+    ? groupVouchersByPatient(folderVisible, [
+        { name: saved.identifier, ref: savedRef },
+      ])
     : null;
-  const filtered = statusFilter !== null || Boolean(clinicFilter);
-  const isDefaultView = !filtered && sort === DEFAULT_SORT;
+  const filtered =
+    statusFilter !== null ||
+    Boolean(clinicFilter) ||
+    Boolean(fromDate || toDate || minAmount || maxAmount || serviceFilter !== null);
+  const isDefaultView =
+    !filtered && sort === DEFAULT_SORT && activeFolder === null;
 
   function writeParams(update: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(queryRef.current);
@@ -255,12 +385,31 @@ export default function MyPage() {
     );
   }
 
-  function setParam(key: 'status' | 'clinic' | 'sort', value: string) {
+  function setParam(
+    key:
+      | 'status'
+      | 'clinic'
+      | 'sort'
+      | 'fromDate'
+      | 'toDate'
+      | 'minAmount'
+      | 'maxAmount'
+      | 'serviceCode',
+    value: string,
+  ) {
     writeParams((params) => {
-      // Defaults are omitted, so an unfiltered /my stays a clean link.
       if (!value || (key === 'sort' && value === DEFAULT_SORT))
         params.delete(key);
       else params.set(key, value);
+    });
+  }
+
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['status', 'clinic', 'sort']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
     });
   }
 
@@ -269,6 +418,11 @@ export default function MyPage() {
       params.delete('status');
       params.delete('clinic');
       params.delete('sort');
+      params.delete('fromDate');
+      params.delete('toDate');
+      params.delete('minAmount');
+      params.delete('maxAmount');
+      params.delete('serviceCode');
     });
   }
 
@@ -276,32 +430,33 @@ export default function MyPage() {
   const selectedVouchers = funded.filter((v) => selectedIds.has(v.id));
   const selectedRefundable = selectedVouchers.filter((v) => v.isRefundable);
   const allVisibleSelected =
-    visible.length > 0 && visible.every((v) => selectedIds.has(v.id));
-  const someVisibleSelected = visible.some((v) => selectedIds.has(v.id));
+    folderVisible.length > 0 &&
+    folderVisible.every((v) => selectedIds.has(v.id));
 
-  useEffect(() => {
-    if (selectVisibleRef.current) {
-      selectVisibleRef.current.indeterminate =
-        someVisibleSelected && !allVisibleSelected;
-    }
-  }, [allVisibleSelected, someVisibleSelected]);
+  function toggleVisibleSelection(checked: boolean) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const v of folderVisible) {
+        if (checked) next.add(v.id);
+        else next.delete(v.id);
+      }
+      return next;
+    });
+  }
 
   function toggleVoucherSelection(id: string, checked: boolean) {
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
       if (checked) next.add(id);
       else next.delete(id);
       return next;
     });
   }
 
-  function toggleVisibleSelection(checked: boolean) {
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-      for (const voucher of visible) {
-        if (checked) next.add(voucher.id);
-        else next.delete(voucher.id);
-      }
+  function clearSelected(idsToRemove: string[]) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      for (const id of idsToRemove) next.delete(id);
       return next;
     });
   }
@@ -546,8 +701,8 @@ export default function MyPage() {
         if (cancelled) return;
         const devices = await BrowserQRCodeReader.listVideoInputDevices();
         if (cancelled) return;
-        const firstDevice = devices[0];
-        if (!firstDevice) {
+        const device = devices[0];
+        if (!device) {
           throw new Error('No camera is available on this device.');
         }
 
@@ -569,7 +724,7 @@ export default function MyPage() {
         await cameraElement.play();
 
         controls = await reader.decodeFromVideoDevice(
-          firstDevice.deviceId,
+          device.deviceId,
           cameraElement,
           async (result, error) => {
             if (cancelled) return;
@@ -619,18 +774,48 @@ export default function MyPage() {
   // Batch selection wraps every row, whether the list is grouped by patient or
   // flat, so the two renderings cannot drift apart.
   const renderVoucherRow = (v: (typeof visible)[number]) => (
-    <div key={v.id} className="flex items-start gap-3">
+    <div
+      key={v.id}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', v.id);
+        event.dataTransfer.effectAllowed = 'move';
+      }}
+      className="flex items-start gap-3"
+    >
       <label className="inline-flex min-h-11 shrink-0 items-center">
         <input
           type="checkbox"
           checked={selectedIds.has(v.id)}
           disabled={batchRefunding}
-          onChange={(event) => toggleVoucherSelection(v.id, event.target.checked)}
+          onChange={(event) =>
+            toggleVoucherSelection(v.id, event.target.checked)
+          }
           aria-label={t('my.selectVoucher', { id: v.id })}
           className="h-4 w-4 rounded border-[var(--color-line)]"
         />
       </label>
       <div className="min-w-0 flex-1">
+        <div className="mb-1 flex justify-end">
+          <label className="sr-only" htmlFor={`voucher-folder-${v.id}`}>
+            Move voucher #{v.id} to folder
+          </label>
+          <select
+            id={`voucher-folder-${v.id}`}
+            value={folderData.assignments[v.id] ?? ''}
+            onChange={(event) =>
+              moveVoucherToFolder(v.id, event.target.value || null)
+            }
+            className="min-h-11 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs"
+          >
+            <option value="">Uncategorized</option>
+            {folderData.folders.map((folder) => (
+              <option key={folder} value={folder}>
+                {folder}
+              </option>
+            ))}
+          </select>
+        </div>
         <VoucherRow
           v={v}
           actions={['dispute', 'refund', 'settle']}
@@ -644,6 +829,7 @@ export default function MyPage() {
     <div className="space-y-8">
       <TestUsdc />
       <RecentVouchers />
+      <VoucherRecommendations providers={providers} vouchers={walletFunded} />
 
       {address && (
         <section
@@ -699,15 +885,32 @@ export default function MyPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 id="vouchers-funded-heading" className="text-xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight">
             Vouchers I funded
           </h1>
           <div className="flex flex-wrap items-center gap-2">
+            {address && (
+              <Button
+                variant="ghost"
+                aria-expanded={showAnalytics}
+                aria-controls="funder-analytics-panel"
+                onClick={() => setShowAnalytics((visible) => !visible)}
+              >
+                {showAnalytics ? 'Hide analytics' : 'View analytics'}
+              </Button>
+            )}
             <Link
               href="/my/transactions"
               className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
             >
               Transaction history
+            </Link>
+            {/* Bulk funding from a recipients file (#494). */}
+            <Link
+              href="/my/import"
+              className="inline-flex items-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)]"
+            >
+              {t('nav.import')}
             </Link>
             {walletFunded.length > 0 && (
               <Button
@@ -820,83 +1023,71 @@ export default function MyPage() {
         {!address && (
           <Empty>Connect a wallet to see vouchers you have funded.</Empty>
         )}
-        {address && funded.length === 0 && (
+        {address && fundedLoading && funded.length === 0 && (
+          <div className="space-y-3">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        )}
+
+        {address && !fundedLoading && funded.length === 0 && (
           <Empty>No vouchers yet. Pick a clinic to fund care.</Empty>
         )}
+
         {funded.length > 0 && (
-          <Card className="space-y-3 p-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Status
-                </span>
-                <select
-                  value={statusFilter ?? ''}
-                  onChange={(e) => setParam('status', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  <option value="">All statuses</option>
-                  {statusChoices.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Clinic
-                </span>
-                <select
-                  value={clinicFilter ?? ''}
-                  onChange={(e) => setParam('clinic', e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  <option value="">All clinics</option>
-                  {clinicChoices.map((c) => (
-                    <option key={c.address} value={c.address}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs tracking-wide text-[var(--color-ink-soft)] uppercase">
-                  Sort by
-                </span>
-                <select
-                  value={sort}
-                  onChange={(e) =>
-                    setParam('sort', e.target.value as VoucherSort)
-                  }
-                  className="mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm"
-                >
-                  {(Object.keys(SORT_LABELS) as VoucherSort[]).map((s) => (
-                    <option key={s} value={s}>
-                      {SORT_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
-              <span aria-live="polite">
-                Showing {visible.length} of {funded.length} voucher
-                {funded.length === 1 ? '' : 's'}
-              </span>
-              {!isDefaultView && (
-                <Button
-                  variant="ghost"
-                  className="px-3 py-1.5 text-xs"
-                  onClick={resetFilters}
-                >
-                  Reset filters
-                </Button>
-              )}
-            </div>
-          </Card>
+          <VoucherFolderControls
+            folders={folderData.folders}
+            counts={{
+              all: funded.length,
+              uncategorized: funded.filter(
+                (voucher) => !folderData.assignments[voucher.id],
+              ).length,
+              folders: Object.fromEntries(
+                folderData.folders.map((folder) => [
+                  folder,
+                  funded.filter(
+                    (voucher) => folderData.assignments[voucher.id] === folder,
+                  ).length,
+                ]),
+              ),
+            }}
+            activeFolder={activeFolder}
+            error={folderError}
+            onSelect={setActiveFolder}
+            onCreate={createFolder}
+            onDelete={deleteFolder}
+            onDropVoucher={moveVoucherToFolder}
+          />
         )}
-        {funded.length > 0 && visible.length === 0 && (
+        {funded.length > 0 && (
+          <>
+            <VoucherFilterBar
+              statusFilter={statusFilter}
+              clinicFilter={clinicFilter}
+              sort={sort}
+              statusChoices={statusChoices}
+              clinicChoices={clinicChoices}
+              serviceChoices={serviceChoices}
+              fromDate={fromDate}
+              toDate={toDate}
+              minAmount={minAmount}
+              maxAmount={maxAmount}
+              serviceCode={serviceValue}
+              sortLabels={SORT_LABELS}
+              visibleCount={visible.length}
+              totalCount={funded.length}
+              isDefaultView={isDefaultView}
+              onParamChange={(key, value) => setParam(key, value)}
+              onResetFilters={resetFilters}
+            />
+            <FilterPresets
+              scope="my-vouchers"
+              current={Object.fromEntries(searchParams)}
+              onApply={applyPreset}
+            />
+          </>
+        )}
+        {funded.length > 0 && folderVisible.length === 0 && (
           <Empty>
             No vouchers match these filters.{' '}
             <button
@@ -909,7 +1100,7 @@ export default function MyPage() {
           </Empty>
         )}
         <div className="space-y-3">
-          {visible.length > 0 && (
+          {folderVisible.length > 0 && (
             <label className="inline-flex min-h-11 items-center gap-3 text-sm">
               <input
                 ref={selectVisibleRef}
@@ -921,7 +1112,9 @@ export default function MyPage() {
                 }
                 className="h-4 w-4 rounded border-[var(--color-line)]"
               />
-              <span>{t('my.selectAllVisible', { count: visible.length })}</span>
+              <span>
+                {t('my.selectAllVisible', { count: folderVisible.length })}
+              </span>
             </label>
           )}
           {groups ? (
@@ -940,26 +1133,16 @@ export default function MyPage() {
               </section>
             ))
           ) : (
-            <div
-              ref={myVouchersRef}
-              role="table"
-              aria-rowcount={myTotalCount}
-              aria-labelledby="vouchers-funded-heading"
-              className="space-y-3"
-              style={
-                myIsVirtual
-                  ? { paddingTop: `${myPaddingTop}px`, paddingBottom: `${myPaddingBottom}px` }
-                  : undefined
-              }
-            >
-              {myVirtualItems.map(({ item: v, index }) => (
-                <div key={v.id} role="row" aria-rowindex={index + 1}>
-                  {renderVoucherRow(v)}
-                </div>
-              ))}
+            <div className="space-y-3">
+              {folderVisible.map(renderVoucherRow)}
             </div>
           )}
         </div>
+        {showAnalytics && address && (
+          <div id="funder-analytics-panel">
+            <FunderAnalytics address={address} />
+          </div>
+        )}
       </section>
 
       <section className="space-y-3">
@@ -1189,7 +1372,7 @@ export default function MyPage() {
                       receipt={{
                         voucherId: r.voucherId,
                         service: r.serviceLabel ?? `Service ${r.serviceCode}`,
-                        ...(r.providerName ? { clinic: r.providerName } : {}),
+                        clinic: r.providerName ?? null,
                         amount: r.amountDisplay,
                         settledOn: formatDate(r.settledAt),
                       }}
@@ -1201,6 +1384,7 @@ export default function MyPage() {
           </Card>
         )}
       </section>
+
     </div>
   );
 }

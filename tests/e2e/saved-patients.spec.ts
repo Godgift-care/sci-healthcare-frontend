@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { blockAnalytics } from '../analytics-guard';
-import { mockBackend, waitForHydration } from './helpers';
+import { hydrated, mockBackend } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await blockAnalytics(page);
@@ -12,12 +12,12 @@ test('save, select, rename, delete and persist named patients', async ({
   page,
 }) => {
   await page.goto('/my');
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
 
   const patientReference = page.getByLabel('Patient reference');
-  const secretKey = page.getByLabel('Secret key', { exact: true });
+  const secretKey = page.getByLabel('Secret key');
   const nickname = page.getByLabel('Patient nickname');
   const selector = page.getByLabel('Saved patients');
-  await waitForHydration(patientReference);
 
   await patientReference.fill('patient-one');
   await secretKey.fill('a'.repeat(32));
@@ -35,6 +35,7 @@ test('save, select, rename, delete and persist named patients', async ({
   await expect(secretKey).toHaveValue('a'.repeat(32));
 
   await page.reload();
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
   await expect(selector.locator('option', { hasText: 'Mum' })).toHaveCount(1);
   await expect(selector.locator('option', { hasText: 'Dad' })).toHaveCount(1);
   await selector.selectOption('Mum');
@@ -54,6 +55,7 @@ test('save, select, rename, delete and persist named patients', async ({
   await page.getByRole('button', { name: 'Done' }).click();
 
   await page.reload();
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
   await expect(selector.locator('option', { hasText: 'Auntie' })).toHaveCount(
     0,
   );
@@ -68,6 +70,7 @@ test('migrates the previous single-patient browser storage', async ({
     localStorage.setItem('sci:beneficiary-key', 'l'.repeat(32));
   });
   await page.goto('/my');
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
 
   await expect(page.getByLabel('Saved patients')).toHaveValue('Saved patient');
   await expect(page.getByLabel('Patient reference')).toHaveValue(
@@ -79,10 +82,10 @@ test('protects saved keys and requires a passphrase after reload', async ({
   page,
 }) => {
   await page.goto('/my');
-  await waitForHydration(page.getByLabel('Patient reference'));
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
 
   await page.getByLabel('Patient reference').fill('protected-patient');
-  await page.getByLabel('Secret key', { exact: true }).fill('s'.repeat(43));
+  await page.getByLabel('Secret key').fill('s'.repeat(43));
   await page.getByLabel('Patient nickname').fill('Protected');
   await page.getByRole('button', { name: 'Save patient' }).click();
 
@@ -101,6 +104,7 @@ test('protects saved keys and requires a passphrase after reload', async ({
   expect(storedPatients).not.toContain('protected-patient');
 
   await page.reload();
+  await hydrated(page.getByLabel('Patient reference', { exact: true }));
   await expect(
     page.getByText('Saved patient keys are protected.'),
   ).toBeVisible();
@@ -119,5 +123,5 @@ test('protects saved keys and requires a passphrase after reload', async ({
   await expect(page.getByLabel('Patient reference')).toHaveValue(
     'protected-patient',
   );
-  await expect(page.getByLabel('Secret key', { exact: true })).toHaveValue('s'.repeat(43));
+  await expect(page.getByLabel('Secret key')).toHaveValue('s'.repeat(43));
 });

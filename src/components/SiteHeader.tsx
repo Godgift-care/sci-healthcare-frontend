@@ -5,8 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 
 import { NavLink } from '@/components/ui';
-import { sponsorEnabled } from '@/lib/config';
 import { KeyboardShortcuts } from '@/components/KeyboardShortcuts';
+import { sponsorEnabled } from '@/lib/config';
 import { useAdminAccess } from '@/lib/hooks';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
@@ -15,11 +15,13 @@ import { ConnectButton } from './ConnectButton';
 import { LowBandwidthToggle } from './LowBandwidthToggle';
 import { MockModeBadge } from './MockModeBadge';
 import { NetworkBadge } from './NetworkBadge';
+import { SearchButton } from './SearchButton';
 import { ThemeToggle } from './ThemeToggle';
 
 const LINKS = [
   { href: '/', label: 'Clinics' },
   { href: '/services', label: 'Services' },
+  { href: '/appointments', label: 'Appointments' },
   { href: '/stats', label: 'Statistics' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/my', label: 'My vouchers' },
@@ -54,6 +56,7 @@ export function SiteHeader() {
   const links = isAdmin
     ? [...LINKS, ...sponsorLink, { href: '/admin', label: 'Admin' }]
     : [...LINKS, ...sponsorLink];
+  const dense = sponsorEnabled || links.length > 9;
   // Keyed by the route that opened it, so a navigation (including Back) closes
   // the panel without an effect that would set state during render.
   const [openPath, setOpenPath] = useState<string | null>(null);
@@ -71,19 +74,28 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-[var(--color-line)] bg-[var(--color-surface)] print:hidden">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6 sm:py-3 lg:gap-y-0 lg:pt-2 lg:pb-1">
-        <Link
-          href="/"
-          className="flex min-w-0 items-center gap-2 font-semibold"
-        >
-          <span
-            aria-hidden
-            className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-brand)] text-sm text-[var(--color-brand-text)]"
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 py-2.5 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href="/" className="flex items-center gap-2 font-semibold">
+            <span
+              aria-hidden
+              className="grid h-7 w-7 place-items-center rounded-lg bg-[var(--color-brand)] text-sm text-[var(--color-brand-text)]"
+            >
+              ✚
+            </span>
+            SCI Healthcare
+          </Link>
+          <nav
+            aria-label="Primary"
+            className={`hidden items-center lg:flex ${dense ? 'gap-0' : 'gap-1'}`}
           >
-            ✚
-          </span>
-          SCI Healthcare
-        </Link>
+            {links.map((link) => (
+              <NavLink key={link.href} href={link.href} compact={dense}>
+                {link.label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
 
         <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 sm:shrink-0 sm:flex-nowrap sm:gap-2">
           <LowBandwidthToggle />
@@ -91,6 +103,7 @@ export function SiteHeader() {
           <NetworkBadge />
           <MockModeBadge />
           <ConnectButton />
+          <SearchButton />
           <KeyboardShortcuts />
           <button
             type="button"
@@ -105,25 +118,6 @@ export function SiteHeader() {
             </span>
           </button>
         </div>
-
-        {/*
-          Ten destinations and the status controls do not fit one row of the
-          1104px header, and a row that wraps wherever the text happens to
-          break moved the home page directory below the fold (#53). On desktop
-          the links therefore get a row of their own under the logo, in the
-          same order as the source so focus follows what is on screen. The
-          negative margin lines the first label up with the logo.
-        */}
-        <nav
-          aria-label="Primary"
-          className="-ms-2 hidden basis-full flex-wrap items-center gap-0.5 lg:flex [&>a]:px-2 [&>a]:py-1 [&>a]:text-[13px]"
-        >
-          {links.map((link) => (
-            <NavLink key={link.href} href={link.href}>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
       </div>
 
       <nav

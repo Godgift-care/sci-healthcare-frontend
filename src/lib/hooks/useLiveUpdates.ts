@@ -5,8 +5,8 @@ import { mutate } from 'swr';
 
 import { config } from '../config';
 import {
-  isLowBandwidth,
   LOW_BANDWIDTH_POLL_INTERVAL_MS,
+  isLowBandwidth,
   useLowBandwidth,
 } from '../low-bandwidth';
 

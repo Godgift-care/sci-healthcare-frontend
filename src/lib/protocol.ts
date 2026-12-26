@@ -3,17 +3,16 @@ import type { xdr } from '@stellar/stellar-sdk';
 
 import { claimOrQueue } from './claim-queue';
 import { config, isTestnet, sponsorEnabled } from './config';
-import type { RegistryStatusReasonCode } from './status';
 import {
   FaucetClient,
+  ProviderCategory,
   ReceiptClient,
   RegistryClient,
   SponsorClient,
   VoucherClient,
-  ProviderCategory,
 } from './contracts';
-import type { SponsorRules } from './sponsor-rules';
 import { ProviderStatus } from './contracts/generated/registry';
+import type { SponsorRules } from './sponsor-rules';
 import {
   arg,
   invokeContract,
@@ -27,7 +26,13 @@ import {
   type SignFn,
 } from './stellar';
 
-export { RegistryClient, VoucherClient, FaucetClient, ReceiptClient, ProviderCategory } from './contracts';
+export {
+  RegistryClient,
+  VoucherClient,
+  FaucetClient,
+  ReceiptClient,
+  ProviderCategory,
+} from './contracts';
 
 /**
  * Typed wrappers for every contract call the app makes.
@@ -147,12 +152,7 @@ export const voucher = {
   },
 
   /** create_voucher(funder, beneficiary_ref, provider, service_code, amount, expires_at) -> u64 */
-  async create(
-    params: CreateVoucherParams,
-    sign: SignFn,
-    sponsored = false,
-    fee?: bigint,
-  ) {
+  async create(params: CreateVoucherParams, sign: SignFn, sponsored = false, fee?: bigint) {
     return invokeContract(
       config.contracts.voucher,
       'create_voucher',
@@ -201,15 +201,12 @@ export const voucher = {
   async prepareCreate(
     params: CreateVoucherParams,
     source: string,
-    options: { preview?: boolean } = {},
   ): Promise<PreparedInvocation> {
     return prepareContractInvocation(
       config.contracts.voucher,
       'create_voucher',
       createVoucherArgs(params),
       source,
-      180,
-      options,
     );
   },
 
@@ -328,27 +325,6 @@ export const voucher = {
     return claimOrQueue(provider, voucherId, sign);
   },
 
-  /** attestations_left(attester) -> u32, remaining today (UTC). */
-  async attestationsLeft(attester: string): Promise<number> {
-    return Number(
-      await readContract<bigint>(
-        config.contracts.voucher,
-        'attestations_left',
-        [await arg.address(attester)],
-      ),
-    );
-  },
-
-  /** escrow_summary() -> (open_escrow, token_balance), both in base units. */
-  async escrowSummary(): Promise<[bigint, bigint]> {
-    const [openEscrow, tokenBalance] = await readContract<[bigint, bigint]>(
-      config.contracts.voucher,
-      'escrow_summary',
-      [],
-    );
-    return [BigInt(openEscrow), BigInt(tokenBalance)];
-  },
-
   /**
    * claim_with_proof(provider, voucher_id, secret): claims a voucher funded
    * with a presence commitment by revealing the patient's code (#285).
@@ -401,6 +377,27 @@ export const voucher = {
       [await arg.address(provider)],
     );
     return { vouchers: Number(raw.vouchers), value: BigInt(raw.value) };
+  },
+
+  /** attestations_left(attester) -> u32, remaining today (UTC). */
+  async attestationsLeft(attester: string): Promise<number> {
+    return Number(
+      await readContract<bigint>(
+        config.contracts.voucher,
+        'attestations_left',
+        [await arg.address(attester)],
+      ),
+    );
+  },
+
+  /** escrow_summary() -> (open_escrow, token_balance), both in base units. */
+  async escrowSummary(): Promise<[bigint, bigint]> {
+    const [openEscrow, tokenBalance] = await readContract<[bigint, bigint]>(
+      config.contracts.voucher,
+      'escrow_summary',
+      [],
+    );
+    return [BigInt(openEscrow), BigInt(tokenBalance)];
   },
 
   /** attest(attester, voucher_id) */
@@ -593,7 +590,7 @@ export const voucher = {
     );
   },
 
-  /** resolve_dispute(admin, voucher_id, refund_funder) */
+  /** resolve_dispute(admin, voucher_id, refund_funder): admin routes escrow to one party. */
   async resolveDispute(
     admin: string,
     voucherId: string,
@@ -616,12 +613,9 @@ export const voucher = {
   },
 
   /**
-   * resolve_split(admin, voucher_id, to_provider) (#289).
-   *
-   * `toProvider` is the gross part of the escrow awarded to the clinic;
-   * the rest returns to the funder and the fee is taken from the clinic's
-   * part. The deployed bindings predate this method, so its arguments are
-   * encoded directly instead of through the generated spec.
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
    */
   async resolveSplit(
     admin: string,
@@ -644,11 +638,8 @@ export const voucher = {
   },
 
   /**
-   * redirect(funder, voucher_id, new_provider) (#287).
-   *
-   * Moves an unclaimed `Funded` voucher to another active clinic that lists
-   * the same service at or below the escrowed amount. Encoded directly for
-   * the same reason as `resolveSplit`: the vendored bindings predate it.
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
    */
   async redirect(
     funder: string,
@@ -714,44 +705,6 @@ export const voucher = {
       sign,
     );
   },
-
-  /** Current daily attestation cap for the voucher contract. */
-  async getAttestationCap(): Promise<number> {
-    return readContract<number>(config.contracts.voucher, 'get_attestation_cap', []);
-  },
-
-  /** Set the daily attestation cap. Only the admin may call. */
-  async setAttestationCap(admin: string, cap: number, sign: SignFn) {
-    const args = [await arg.address(admin), await arg.u32(cap)];
-    return invokeContract(
-      config.contracts.voucher,
-      'set_attestation_cap',
-      args,
-      admin,
-      sign,
-    );
-  },
-
-  /** Current per-clinic (per-provider) escrow cap for the voucher contract. */
-  async getMaxEscrowPerProvider(): Promise<bigint> {
-    return readContract<bigint>(
-      config.contracts.voucher,
-      'get_max_escrow_per_provider',
-      [],
-    );
-  },
-
-  /** Set the per-clinic escrow cap. Only the admin may call. */
-  async setMaxEscrowPerProvider(admin: string, cap: bigint, sign: SignFn) {
-    const args = [await arg.address(admin), await arg.i128(cap)];
-    return invokeContract(
-      config.contracts.voucher,
-      'set_max_escrow_per_provider',
-      args,
-      admin,
-      sign,
-    );
-  },
 };
 
 /**
@@ -806,7 +759,6 @@ export const registry = {
     provider: string,
     status: ProviderStanding,
     sign: SignFn,
-    reasonCode?: RegistryStatusReasonCode,
   ) {
     const client = getRegistryClient();
     const statusValue = {
@@ -814,15 +766,10 @@ export const registry = {
       Active: ProviderStatus.Active,
       Suspended: ProviderStatus.Suspended,
     }[status];
-    // The registry refuses reason code 0 for a status change (MissingReasonCode).
-    // Default to the documented code for the change (src/lib/status.ts).
-    const reason: RegistryStatusReasonCode =
-      reasonCode ?? (status === 'Active' ? 1 : status === 'Suspended' ? 2 : 4);
     const args = client.spec.funcArgsToScVals('set_provider_status', {
       admin,
       provider_addr: provider,
       status: statusValue,
-      reason_code: reason,
     });
     return invokeContract(
       config.contracts.registry,
@@ -865,7 +812,7 @@ export const registry = {
     );
   },
 
-  /** register_provider(owner, name, country, category?) */
+  /** register_provider(owner, name, country) */
   async registerProvider(
     owner: string,
     name: string,

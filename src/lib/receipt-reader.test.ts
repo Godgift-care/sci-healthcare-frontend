@@ -86,9 +86,9 @@ describe('receipt contract typed readers', () => {
     expect(res1.service_code).toBe(102);
     expect(res1.amount).toBe(50_000_000n);
 
-    const call1 = mocks.recorded[0];
-    expect(call1!.method).toBe('get_receipt');
-    expect(encoded(call1!.args as xdr.ScVal[])).toEqual(
+    const call1 = mocks.recorded[0]!;
+    expect(call1.method).toBe('get_receipt');
+    expect(encoded(call1.args as xdr.ScVal[])).toEqual(
       encoded(receiptBinding.spec.funcArgsToScVals('get_receipt', { voucher_id: 101n })),
     );
 
@@ -102,9 +102,9 @@ describe('receipt contract typed readers', () => {
     const count1 = await receipt.countFor(`0x${refHex}`);
     expect(count1).toBe(7);
 
-    const call1 = mocks.recorded[0];
-    expect(call1!.method).toBe('count_for');
-    expect(encoded(call1!.args as xdr.ScVal[])).toEqual(
+    const call1 = mocks.recorded[0]!;
+    expect(call1.method).toBe('count_for');
+    expect(encoded(call1.args as xdr.ScVal[])).toEqual(
       encoded(
         receiptBinding.spec.funcArgsToScVals('count_for', {
           beneficiary_ref: Buffer.from(refHex, 'hex'),
@@ -122,9 +122,9 @@ describe('receipt contract typed readers', () => {
     const stats1 = await receipt.providerStats(provider);
     expect(stats1).toEqual({ count: 12, totalAmount: 360_000_000n });
 
-    const call1 = mocks.recorded[0];
-    expect(call1!.method).toBe('provider_stats');
-    expect(encoded(call1!.args as xdr.ScVal[])).toEqual(
+    const call1 = mocks.recorded[0]!;
+    expect(call1.method).toBe('provider_stats');
+    expect(encoded(call1.args as xdr.ScVal[])).toEqual(
       encoded(
         receiptBinding.spec.funcArgsToScVals('provider_stats', {
           provider,

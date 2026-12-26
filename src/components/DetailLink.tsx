@@ -8,9 +8,9 @@ import {
   detailHref,
   prefetchDetail,
   type DetailTarget,
-} from '@/lib/detail-prefetch';
+} from "@/lib/detail-prefetch";
 
-type Props = Omit<ComponentProps<typeof Link>, 'href' | 'prefetch'> & {
+type Props = Omit<ComponentProps<typeof Link>, "href" | "prefetch"> & {
   detail: DetailTarget;
 };
 

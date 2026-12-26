@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { useServices } from '@/lib/hooks';
 import { formatCount, formatUsdc } from '@/lib/amounts';
-import { LocalEstimate } from '@/components/LocalEstimate';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { SkeletonCard } from '@/components/Skeleton';
 import { useLocaleContext } from '@/i18n/LocaleContext';
@@ -179,6 +179,7 @@ function ServiceCard({
             </span>
             <LocalEstimate amount={s.minPrice} />
           </span>
+            <LocalEstimate amount={s.minPrice} />
         </div>
 
         <div className="mt-4 border-t border-[var(--color-line)] pt-3">
@@ -191,7 +192,7 @@ function ServiceCard({
           </p>
         </div>
 
-        <p className="mt-3 text-xs font-medium text-[var(--color-brand)] underline underline-offset-2 hover:opacity-80">
+        <p className="mt-3 text-xs text-[var(--color-brand)] font-medium underline underline-offset-2 hover:opacity-80">
           {t('services.compareClinics')}
         </p>
       </Card>
