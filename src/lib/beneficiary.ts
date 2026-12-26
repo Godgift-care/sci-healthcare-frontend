@@ -18,6 +18,7 @@ import {
   removeStorageItem,
   setStorageItem,
 } from './storage';
+import { subtleCrypto } from './web-crypto';
 
 export async function beneficiaryRef(identifier: string, key: string): Promise<string> {
   const id = identifier.trim().toLowerCase();
@@ -26,14 +27,14 @@ export async function beneficiaryRef(identifier: string, key: string): Promise<s
     throw new Error('The secret key must be at least 32 characters');
 
   const enc = new TextEncoder();
-  const cryptoKey = await crypto.subtle.importKey(
+  const cryptoKey = await subtleCrypto().importKey(
     'raw',
     enc.encode(key),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign'],
   );
-  const sig = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(id));
+  const sig = await subtleCrypto().sign('HMAC', cryptoKey, enc.encode(id));
   return [...new Uint8Array(sig)]
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
@@ -301,6 +302,15 @@ function handleVisibilityChange(): void {
   }
 }
 
+/**
+ * Keys forgotten in another tab must not stay decrypted in this one (#509).
+ * `storage` fires only in the other tabs; `key` is null for a full clear.
+ */
+function handleStorageChange(event: StorageEvent): void {
+  if (event.key !== null && event.key !== PATIENTS_STORAGE) return;
+  if (getStorageItem(PATIENTS_STORAGE) === null) localIdentity.lock();
+}
+
 function ensureActivityListeners(): void {
   if (
     activityListenersRegistered ||
@@ -314,6 +324,7 @@ function ensureActivityListeners(): void {
   for (const event of events) {
     window.addEventListener(event, resetIdleTimer, { passive: true });
   }
+  window.addEventListener('storage', handleStorageChange);
   if (
     typeof document !== 'undefined' &&
     typeof document.addEventListener === 'function'
@@ -374,14 +385,14 @@ async function deriveStorageKey(
   salt: Uint8Array<ArrayBuffer>,
   iterations: number,
 ) {
-  const material = await crypto.subtle.importKey(
+  const material = await subtleCrypto().importKey(
     'raw',
     new TextEncoder().encode(passphrase),
     'PBKDF2',
     false,
     ['deriveKey'],
   );
-  return crypto.subtle.deriveKey(
+  return subtleCrypto().deriveKey(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
@@ -396,7 +407,7 @@ async function encryptPatients(
   key: CryptoKey,
 ): Promise<EncryptedPatients> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
+  const ciphertext = await subtleCrypto().encrypt(
     { name: 'AES-GCM', iv },
     key,
     new TextEncoder().encode(JSON.stringify({ patients, selectedNickname })),
@@ -420,7 +431,7 @@ async function decryptPatients(
     decodeBytes(envelope.salt),
     envelope.iterations,
   );
-  const plaintext = await crypto.subtle.decrypt(
+  const plaintext = await subtleCrypto().decrypt(
     { name: 'AES-GCM', iv: decodeBytes(envelope.iv) },
     key,
     decodeBytes(envelope.ciphertext),
@@ -695,6 +706,22 @@ export const localIdentity = {
       patients: next,
       selectedNickname: nextSelected,
     });
+  },
+  /**
+   * Deletes every saved reference and key from this browser (#509). Works
+   * while the keys are locked, so a forgotten passphrase is not a dead end.
+   * Other devices keep their own copies; nothing here can reach them.
+   */
+  forgetAll(): boolean {
+    const removed = [
+      PATIENTS_STORAGE,
+      SELECTED_STORAGE,
+      LEGACY_ID_STORAGE,
+      LEGACY_KEY_STORAGE,
+    ].map((key) => removeStorageItem(key));
+    // Drops the decrypted copy and tells the page, in that order.
+    this.lock();
+    return removed.every(Boolean);
   },
   setIdleTimeout(ms: number): void {
     currentIdleTimeoutMs = Math.max(0, ms);

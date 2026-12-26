@@ -1,4 +1,5 @@
 import type { xdr } from '@stellar/stellar-sdk';
+import { csrfFetch } from './csrf';
 
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
@@ -10,6 +11,7 @@ import {
   mockRpcRead,
   mockSep7Submission,
   recordMockCall,
+  takeMockConfirmation,
 } from './e2e-seam';
 import { beginPendingTransaction } from './pending-tx';
 import { humaniseHorizonResult } from './errors';
@@ -27,7 +29,13 @@ type Sdk = typeof import('@stellar/stellar-sdk');
 
 let sdkPromise: Promise<Sdk> | null = null;
 function loadSdk(): Promise<Sdk> {
-  if (!sdkPromise) sdkPromise = import('@stellar/stellar-sdk');
+  if (!sdkPromise) {
+    sdkPromise = import('@stellar/stellar-sdk');
+    // Forget a failed download, so the next attempt asks again (#511).
+    sdkPromise.catch(() => {
+      sdkPromise = null;
+    });
+  }
   return sdkPromise;
 }
 
@@ -200,7 +208,7 @@ export async function invokePathPaymentThenContract(
   const quote = await quoteXlmForUsdc(usdcAmount, slippageBps);
   if (isMockRpc()) {
     recordMockCall({ kind: 'invoke', contractId, method });
-    return { hash: 'ab'.repeat(32), returnValue: mockReturnValue(method) };
+    return submitToMockNetwork(contractId, method, sign);
   }
 
   const { Asset, BASE_FEE, Contract, Operation, TransactionBuilder, rpc, scValToNative } =
@@ -531,7 +539,7 @@ async function submitSigned(
 ): Promise<{ hash: string }> {
   let res: Response;
   try {
-    res = await fetch(`${horizonBaseUrl()}/transactions`, {
+    res = await csrfFetch(`${horizonBaseUrl()}/transactions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ tx: signed.toXDR() }),
@@ -741,9 +749,7 @@ async function invoke(
     sign,
   );
   if (isMockRpc() && !sponsored) {
-    const delay = mockRpcDelayMs();
-    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-    return { hash: 'ab'.repeat(32), returnValue: mockReturnValue(method) };
+    return submitToMockNetwork(contractId, method, sign, prepared.xdr);
   }
 
   const unsigned = TransactionBuilder.fromXDR(prepared.xdr, config.networkPassphrase);
@@ -1168,6 +1174,28 @@ export async function readContract<T>(
 }
 
 // ----- end-to-end test doubles (see e2e-seam.ts) -----
+
+/**
+ * The rest of a mocked write: ask the wallet, then "submit". The signer is
+ * the real one, so a refusal or a silent wallet stops here exactly as it
+ * would before a real submission, and only a signed call is recorded as a
+ * `submit` (#510).
+ */
+async function submitToMockNetwork(
+  contractId: string,
+  method: string,
+  sign: SignFn,
+  xdrString = globalThis.btoa(`sci-mock:${method}`),
+): Promise<{ hash: string; returnValue: unknown }> {
+  await sign(xdrString);
+  recordMockCall({ kind: 'submit', contractId, method });
+  const delay = mockRpcDelayMs();
+  if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+  const hash = 'ab'.repeat(32);
+  if (takeMockConfirmation() === 'timeout')
+    throw new TransactionTimeoutError(hash);
+  return { hash, returnValue: mockReturnValue(method) };
+}
 
 /** create_voucher returns the new id as u64; every other write returns nothing. */
 /**

@@ -1,7 +1,12 @@
+import type { ComponentProps } from 'react';
 import type { Voucher } from '@sci-healthcare/client';
 import type { VoucherStatus } from '@/lib/api';
 import { Button, Card, Empty, Alert } from '@/components/ui';
+import { FilterPresets } from '@/components/FilterPresets';
 import { VoucherRow } from '@/components/VoucherRow';
+import { VoucherAdvancedFilters } from '@/components/my-vouchers/VoucherAdvancedFilters';
+import { ADVANCED_FILTER_KEYS } from '@/lib/filter-presets';
+import { parseStatus } from '@/lib/voucher-filters';
 
 export interface ClinicVoucherQueueSectionProps {
   vouchers: Voucher[];
@@ -17,6 +22,8 @@ export interface ClinicVoucherQueueSectionProps {
   search: string;
   setSearch: (search: string) => void;
   filtering: boolean;
+  /** Date, amount and service filters; left out, only status and number show. */
+  advancedFilters?: ComponentProps<typeof VoucherAdvancedFilters>;
   clearFilters: () => void;
   onSettleAll: () => void;
   onDone: () => void;
@@ -71,6 +78,7 @@ export function ClinicVoucherQueueSection({
   search,
   setSearch,
   filtering,
+  advancedFilters,
   clearFilters,
   onSettleAll,
   onDone,
@@ -183,6 +191,7 @@ export function ClinicVoucherQueueSection({
               className="mono mt-1 w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-sm sm:max-w-xs"
             />
           </label>
+          {advancedFilters && <VoucherAdvancedFilters {...advancedFilters} />}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-ink-soft)]">
             <span aria-live="polite">
               {t('clinic.showingVouchers', {
@@ -201,6 +210,26 @@ export function ClinicVoucherQueueSection({
               </Button>
             )}
           </div>
+          <FilterPresets
+            scope="clinic-desk"
+            current={{
+              status: statusFilter,
+              search,
+              ...(advancedFilters && {
+                fromDate: advancedFilters.fromDate,
+                toDate: advancedFilters.toDate,
+                minAmount: advancedFilters.minAmount,
+                maxAmount: advancedFilters.maxAmount,
+                serviceCode: advancedFilters.serviceCode,
+              }),
+            }}
+            onApply={(filters) => {
+              setStatusFilter(parseStatus(filters.status ?? null));
+              setSearch(filters.search ?? '');
+              for (const key of ADVANCED_FILTER_KEYS)
+                advancedFilters?.onChange(key, filters[key] ?? '');
+            }}
+          />
         </Card>
       )}
 
@@ -217,7 +246,7 @@ export function ClinicVoucherQueueSection({
         </Empty>
       )}
 
-      <div className="space-y-3">
+      <div className="density-list space-y-3">
         {visibleVouchers.map((v) => (
           <VoucherRow
             key={v.id}

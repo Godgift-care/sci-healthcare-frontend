@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import type { MockRpcCall } from '@/lib/e2e-seam';
+import type { MockConfirmation, MockRpcCall } from '@/lib/e2e-seam';
 
 /**
  * Shared Playwright helpers for end-to-end flow tests.
@@ -13,18 +13,6 @@ import type { MockRpcCall } from '@/lib/e2e-seam';
  *   from `provider` / `voucherById`.
  * - `mockInvokes` returns the recorded contract writes for assertions.
  */
-
-declare global {
-  interface Window {
-    __SCI_MOCK_WALLET__?: { address: string };
-    __SCI_MOCK_RPC__?: {
-      calls: MockRpcCall[];
-      args: string[][];
-      delayMs?: number;
-      reads?: Record<string, unknown>;
-    };
-  }
-}
 
 /**
  * `delayMs` keeps mocked writes in flight for that long, so a test can
@@ -43,6 +31,21 @@ export async function useMockWallet(
   // The analytics script tag is present in the test build; keep the request
   // itself inside the sandbox. (The analytics spec stubs window.plausible,
   // which is unaffected by this.)
+  await page.route('https://plausible.io/**', (route) => route.abort());
+}
+
+/**
+ * The chain without a wallet: contract calls are mocked, but nothing is
+ * connected. Pair it with `installMockExtension` (mock-extension.ts) so the
+ * app reaches a wallet through the real wallet kit.
+ */
+export async function useMockRpc(
+  page: Page,
+  confirmations: MockConfirmation[] = [],
+): Promise<void> {
+  await page.addInitScript((queue) => {
+    window.__SCI_MOCK_RPC__ = { calls: [], args: [], confirmations: queue };
+  }, confirmations);
   await page.route('https://plausible.io/**', (route) => route.abort());
 }
 
@@ -374,6 +377,12 @@ export async function mockCalls(page: Page): Promise<MockRpcCall[]> {
 export async function mockInvokes(page: Page): Promise<MockRpcCall[]> {
   const calls = await mockCalls(page);
   return calls.filter((c) => c.kind === 'invoke');
+}
+
+/** Methods that reached the mock network, i.e. that the wallet signed. */
+export async function mockSubmissions(page: Page): Promise<string[]> {
+  const calls = await mockCalls(page);
+  return calls.filter((c) => c.kind === 'submit').map((c) => c.method);
 }
 
 /**

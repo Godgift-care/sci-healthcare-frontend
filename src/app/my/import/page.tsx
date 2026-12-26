@@ -21,6 +21,7 @@ import {
   useUsdcTrustline,
 } from '@/lib/hooks';
 import { usdc, voucher } from '@/lib/protocol';
+import { TransactionTimeoutError } from '@/lib/stellar';
 import {
   importTotal,
   MAX_IMPORT_BYTES,
@@ -36,7 +37,13 @@ import { useWallet } from '@/lib/wallet';
 
 type Outcome =
   | { line: number; state: 'funded'; voucherId: string | null; hash: string }
-  | { line: number; state: 'failed'; error: string };
+  | {
+      line: number;
+      state: 'failed';
+      error: string;
+      /** Sent, but not confirmed in time: it may still go through. */
+      unconfirmed: boolean;
+    };
 
 /**
  * Bulk funding from a recipients file (#494).
@@ -48,7 +55,8 @@ type Outcome =
  * simulated before the wallet is asked (as every write is), funded in file
  * order. The first failure stops the run so a declined signature or an empty
  * balance is not repeated for every remaining row; what was funded stays
- * funded and the rest can be retried.
+ * funded and the rest can be retried. A voucher that was sent but not confirmed
+ * in time is unticked, so a retry cannot fund the same patient twice.
  *
  * Patient references and keys never leave the device: they are only hashed
  * into a beneficiary reference at signing time, exactly as in the single
@@ -153,8 +161,13 @@ export default function ImportRecipientsPage() {
     setProgress({ current: 0, total: batch.length });
     // A retry starts clean: an earlier failure is either retried now or was
     // left out of the batch, and either way its message no longer applies.
+    // Except an unconfirmed one that is still left out: it needs checking.
     const next = new Map(
-      [...outcomes].filter(([, outcome]) => outcome.state === 'funded'),
+      [...outcomes].filter(
+        ([line, outcome]) =>
+          outcome.state === 'funded' ||
+          (outcome.unconfirmed && removed.has(line)),
+      ),
     );
     try {
       for (let i = 0; i < batch.length; i++) {
@@ -186,11 +199,15 @@ export default function ImportRecipientsPage() {
           });
           trackEvent('voucher_funded');
         } catch (err) {
+          const unconfirmed = err instanceof TransactionTimeoutError;
           next.set(row.line, {
             line: row.line,
             state: 'failed',
             error: humaniseError(err, VOUCHER_ERRORS, locale),
+            unconfirmed,
           });
+          if (unconfirmed)
+            setRemoved((current) => new Set(current).add(row.line));
           break;
         } finally {
           setOutcomes(new Map(next));
@@ -573,7 +590,7 @@ function ReviewTable({
                     ) : (
                       t('import.funded')
                     )
-                  ) : outcome?.state === 'failed' ? (
+                  ) : outcome?.state === 'failed' && !outcome.unconfirmed ? (
                     <span className="text-[var(--color-danger)]">
                       {t('import.failed')}
                     </span>

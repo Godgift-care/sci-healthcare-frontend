@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { useToast } from '@/components/Toast';
 import { localIdentity, type SavedPatient } from '@/lib/beneficiary';
 import { useSavedIdentity } from '@/lib/useSavedIdentity';
 import { Alert, Button, Modal } from '@/components/ui';
@@ -17,6 +19,7 @@ export function SavedPatientControls({
   onSelect: (patient: SavedPatient | null) => void;
 }) {
   const { t } = useLocaleContext();
+  const toast = useToast();
   const saved = useSavedIdentity();
   const [saveName, setSaveName] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
@@ -55,6 +58,7 @@ export function SavedPatientControls({
       return;
     }
     setSaveName(nickname.trim());
+    toast.success(t('components.toast.saved'));
   }
 
   async function renamePatient(patient: SavedPatient) {
@@ -217,6 +221,14 @@ export function SavedPatientControls({
           <Button onClick={unlockSavedPatients}>
             {t('components.savedPatientControls.unlock')}
           </Button>
+          <p>
+            <Link
+              href="/settings"
+              className="text-xs font-medium text-[var(--color-brand)] underline underline-offset-2"
+            >
+              {t('settings.links.lostPassphrase')}
+            </Link>
+          </p>
         </div>
       )}
       {message && <Alert>{message}</Alert>}
@@ -290,7 +302,13 @@ export function SavedPatientControls({
             </div>
           )}
           <p className="mb-3 text-xs text-[var(--color-ink-soft)]">
-            {t('components.savedPatientControls.hiddenNote')}
+            {t('components.savedPatientControls.hiddenNote')}{' '}
+            <Link
+              href="/settings"
+              className="font-medium text-[var(--color-brand)] underline underline-offset-2"
+            >
+              {t('settings.links.manageDevice')}
+            </Link>
           </p>
           {saved.patients.length === 0 ? (
             <p className="py-2 text-sm text-[var(--color-ink-soft)]">

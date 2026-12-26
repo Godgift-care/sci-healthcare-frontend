@@ -2,10 +2,9 @@
 
 import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
-
-import useSWR from 'swr';
 
 import { ApiError } from '@/lib/api';
 import {
@@ -21,7 +20,9 @@ import {
   useLiveUpdates,
   useNameIndex,
   useNow,
+  usePresenceSecret,
   useProviders,
+  useSponsorMatch,
   useVoucher,
   useVoucherEvents,
 } from '@/lib/hooks';
@@ -41,9 +42,12 @@ import {
   type VoucherRole,
 } from '@/lib/timeline';
 import { useWallet } from '@/lib/wallet';
+import { BeneficiaryFeedback } from '@/components/BeneficiaryFeedback';
 import { CopyValue } from '@/components/CopyValue';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
+import { CopyVoucherDetails } from '@/components/CopyVoucherDetails';
 import { SkeletonDetail } from '@/components/Skeleton';
+import { VoucherImageButton } from '@/components/VoucherImageButton';
 import { VoucherQr } from '@/components/VoucherQr';
 import { VoucherRow } from '@/components/VoucherRow';
 import {
@@ -55,10 +59,12 @@ import {
   Modal,
   StatusBadge,
 } from '@/components/ui';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { useToast } from '@/components/Toast';
 import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { buildVoucherExpiryIcs } from '@/lib/ics';
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { detailHref } from '@/lib/detail-prefetch';
 
 /**
  * Voucher ids are positive integers. Anything else (empty, non-numeric,
@@ -104,9 +110,10 @@ export default function VoucherPage({
       const url = typeof window !== 'undefined' ? window.location.href : '';
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast.success(t('components.toast.copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard write failed
+      toast.error(t('components.toast.copyFailed'));
     }
   }
 
@@ -149,23 +156,17 @@ export default function VoucherPage({
   // #285: the secret saved when this browser funded the voucher, so the
   // patient pass can carry the code. Nothing is fetched for it: an SWR
   // fetcher reads local storage once the voucher id is known.
-  const { data: presenceSecret = null } = useSWR(
-    validId && v?.id ? ['presence-secret', v.id] : null,
-    () => getPresenceSecret(String(v!.id)),
+  const { secret: presenceSecret } = usePresenceSecret(
+    validId && v?.id ? String(v.id) : null,
   );
 
   // #293: which match, if any, this voucher is on either side of. Both
   // reads are skipped entirely when the sponsor contract is not configured.
   const sponsorReady = sponsorDesk.enabled();
-  const { data: matchAsOriginal } = useSWR(
-    sponsorReady && v?.id ? ['sponsor-match', v.id] : null,
-    () => sponsorDesk.match(String(v!.id)),
+  const { asMatched: matchAsMatched, match } = useSponsorMatch(
+    validId && v?.id ? String(v.id) : null,
+    sponsorReady,
   );
-  const { data: matchAsMatched } = useSWR(
-    sponsorReady && v?.id ? ['sponsor-match-of', v.id] : null,
-    () => sponsorDesk.matchOf(String(v!.id)),
-  );
-  const match = matchAsMatched ?? matchAsOriginal ?? null;
 
   if (!validId) notFound();
   // An unknown voucher number is a missing page, not an API failure.
@@ -216,7 +217,7 @@ export default function VoucherPage({
       await mutate();
       toast.success(
         <>
-          {t('voucher.redirect.success', { clinic: redirectChosen.name })}{' '}
+          {`Voucher moved to ${redirectChosen.name}.`}{' '}
           <ExplorerLink href={explorerTx(result.hash)}>
             {t('common.viewTransaction')}
           </ExplorerLink>
@@ -277,6 +278,12 @@ export default function VoucherPage({
 
   return (
     <div className="voucher-print-page space-y-6 print:space-y-3">
+      <Breadcrumbs
+        items={[
+          { label: v.provider.name, href: detailHref({ kind: 'clinic', id: v.provider.address }) },
+          { label: v.serviceLabel ?? `Service ${v.serviceCode}` },
+        ]}
+      />
       {isChainFallback && (
         <div className="print:hidden">
           <Alert kind="info">
@@ -328,6 +335,8 @@ export default function VoucherPage({
                 </>
               )}
             </button>
+            {/* Plain-text details for where a link will not open (#503). */}
+            <CopyVoucherDetails voucher={v} />
             <button
               type="button"
               onClick={() => void shareVoucher()}
@@ -336,6 +345,17 @@ export default function VoucherPage({
             >
               Share
             </button>
+            <VoucherImageButton
+              voucher={{
+                voucherId: v.id,
+                contract: config.contracts.voucher,
+                service: v.serviceLabel ?? `Service ${v.serviceCode}`,
+                clinic: v.provider.name,
+                expires: formatDate(v.expiresAt, locale),
+              }}
+              hasPresenceCode={presenceSecret !== null}
+              className="inline-flex items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface)] px-2 py-0.5 text-xs font-medium text-[var(--color-ink-soft)] transition hover:border-[var(--color-brand)] hover:text-[var(--color-ink)]"
+            />
             <a
               href={`https://wa.me/?text=${encodedShareMessage}`}
               target="_blank"
@@ -489,6 +509,9 @@ export default function VoucherPage({
                   {t('voucher.minted')}{' '}
                   {formatDate(v.receipt.settledAt, locale)}
                 </span>
+                <Link href={`/vouchers/${v.id}/receipt`} className="underline print:hidden">
+                  {t('receiptView.view')}
+                </Link>
                 {/* Public receipt facts only; never the patient reference (#122). */}
                 <ShareReceiptButton
                   className="print:hidden"
@@ -529,6 +552,10 @@ export default function VoucherPage({
           </div>
         </Card>
       </div>
+
+      {v.status === 'Settled' && (
+        <BeneficiaryFeedback voucherId={v.id} t={t} />
+      )}
 
       {/* A funded voucher whose clinic cannot deliver can be moved before
           the patient attends (#287). Only the funder may redirect it. */}

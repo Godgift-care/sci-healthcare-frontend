@@ -13,6 +13,7 @@ import {
 import { config } from './config';
 import { formatXlm } from './amounts';
 import { mockSignRejects, mockWalletAddress } from './e2e-seam';
+import { humaniseError } from './errors';
 import {
   PASSKEY_WALLET_ID,
   PasskeyModule,
@@ -25,7 +26,8 @@ import {
   getAccountSpendableBalance,
   type RestoreFootprintSignContext,
 } from './stellar';
-import { defaultLocale, isLocale } from '@/i18n/config';
+import { prepareWalletStyles } from './wallet-styles';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { translate } from '@/i18n/translate';
 import {
   WALLET_CONNECT_WALLET_ID,
@@ -33,6 +35,12 @@ import {
   walletConnectChainId,
   walletConnectMetadata,
 } from './wallet-connect';
+import {
+  WalletRejectedError,
+  askWallet,
+  errorText,
+  toWalletError,
+} from './wallet-errors';
 import {
   STORAGE_KEYS,
   getStorageItem,
@@ -78,6 +86,12 @@ const WalletContext = createContext<WalletState | null>(null);
 const CONNECTED_FLAG = STORAGE_KEYS.WALLET_CONNECTED;
 const SELECTED_WALLET_ID_KEY = STORAGE_KEYS.WALLET_ID;
 
+/** The provider sits above `LocaleProvider`, so it reads the document. */
+function documentLocale(): Locale {
+  const { lang } = document.documentElement;
+  return isLocale(lang) ? lang : defaultLocale;
+}
+
 let initialised = false;
 let initPromise: Promise<void> | null = null;
 
@@ -85,6 +99,7 @@ function getWalletDisplayName(id: string | null | undefined): string {
   if (!id) return 'Connected Wallet';
   if (id === PASSKEY_WALLET_ID) return 'Passkey Smart Wallet';
   if (id === WALLET_CONNECT_WALLET_ID) return 'WalletConnect';
+  if (/ledger/i.test(id)) return 'Ledger';
   if (/freighter/i.test(id)) return 'Freighter';
   if (/xbull/i.test(id)) return 'xBull Wallet';
   if (/albedo/i.test(id)) return 'Albedo';
@@ -109,16 +124,28 @@ function ensureInit(): Promise<void> {
   if (initialised) return Promise.resolve();
   if (initPromise) return initPromise;
   initPromise = (async () => {
+    const { Buffer } = await import('buffer');
+    if (typeof globalThis.Buffer === 'undefined') {
+      Object.defineProperty(globalThis, 'Buffer', {
+        configurable: true,
+        value: Buffer,
+      });
+    }
+
+    // Before the kit's modules run: they look for this element on load (#508).
+    prepareWalletStyles();
     const [
       { StellarWalletsKit, Networks },
       { FREIGHTER_ID },
       { defaultModules },
       { PasskeyModule },
+      { LedgerModule },
     ] = await Promise.all([
       import('@creit.tech/stellar-wallets-kit'),
       import('@creit.tech/stellar-wallets-kit/modules/freighter'),
       import('@creit.tech/stellar-wallets-kit/modules/utils'),
       import('./passkey'),
+      import('@creit.tech/stellar-wallets-kit/modules/ledger'),
     ]);
     const network =
       config.network === 'public'
@@ -134,6 +161,7 @@ function ensureInit(): Promise<void> {
       [
         new PasskeyModule() as unknown as import('@creit.tech/stellar-wallets-kit').ModuleInterface,
         ...defaultModules(),
+        new LedgerModule() as import('@creit.tech/stellar-wallets-kit').ModuleInterface,
       ];
 
     if (isWalletConnectConfigured()) {
@@ -169,6 +197,11 @@ function ensureInit(): Promise<void> {
     });
     initialised = true;
   })();
+  // A download that failed must not be remembered: without this, one dropped
+  // connection would leave "Connect wallet" broken until a reload (#511).
+  initPromise.catch(() => {
+    initPromise = null;
+  });
   return initPromise;
 }
 
@@ -225,6 +258,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       const savedWalletId = getStorageItem(SELECTED_WALLET_ID_KEY);
+
+      // WebUSB must be opened from a user gesture; do not trigger a device
+      // prompt while silently restoring a previous Ledger session.
+      if (savedWalletId === 'LEDGER') return;
 
       if (savedWalletId === PASSKEY_WALLET_ID) {
         const passkeyAddr = getStoredPasskeyAddress();
@@ -404,8 +441,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setStorageItem(SELECTED_WALLET_ID_KEY, selectedId);
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (!/closed|cancel/i.test(message)) setError(message);
+      // Closing the kit's own dialog is a change of mind, not a failure. A
+      // refusal inside the wallet is answered, so the user knows it arrived.
+      if (/modal|closed/i.test(errorText(err))) return;
+      const failure = toWalletError(err);
+      const locale = documentLocale();
+      setError(
+        failure instanceof WalletRejectedError
+          ? translate(locale, 'wallet.connectDeclined')
+          : humaniseError(failure, undefined, locale),
+      );
     } finally {
       setConnecting(false);
     }
@@ -442,18 +487,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (mockWalletAddress()) {
         // Test seam (#1): a test can make the mock wallet refuse to sign so
         // the rejection path is covered without a real wallet extension.
-        if (mockSignRejects())
-          throw new Error('User rejected the transaction in the wallet');
+        if (mockSignRejects()) throw new WalletRejectedError();
         return xdr;
       }
       if (networkMismatch)
         throw new Error('Switch your wallet to the app network before signing');
-      if (mockWalletAddress()) return xdr;
 
       if (context?.kind === 'restore-footprint') {
-        const locale = isLocale(document.documentElement.lang)
-          ? document.documentElement.lang
-          : defaultLocale;
+        const locale = documentLocale();
         const confirmed = window.confirm(
           translate(locale, 'wallet.restoreFootprintConfirm', {
             restoreFee: formatXlm(context.restoreFee),
@@ -472,14 +513,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       if (savedWalletId === PASSKEY_WALLET_ID || address.startsWith('C')) {
         const { signWithPasskey } = await import('./passkey');
-        return signWithPasskey(xdr);
+        return askWallet(() => signWithPasskey(xdr));
       }
 
       const kit = await getKit();
-      const { signedTxXdr } = await kit.signTransaction(xdr, {
-        address,
-        networkPassphrase: config.networkPassphrase,
-      });
+      const { signedTxXdr } = await askWallet(() =>
+        kit.signTransaction(xdr, {
+          address,
+          networkPassphrase: config.networkPassphrase,
+        }),
+      );
       return signedTxXdr;
     },
     [address, networkMismatch],
@@ -526,7 +569,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           network to continue.
         </div>
       )}
-      <div inert={networkMismatch} style={{ display: 'contents' }}>
+      <div inert={networkMismatch} className="contents">
         {children}
       </div>
     </WalletContext.Provider>
