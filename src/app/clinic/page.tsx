@@ -1,24 +1,42 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
+
 import { toBaseUnits } from '@/lib/amounts';
 import { registry } from '@/lib/protocol';
 import { Button, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
-import { QrScannerModal } from '@/components/QrScannerModal';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { Sep24Cashout } from '@/components/Sep24Cashout';
 import {
+  ClinicAnalyticsSection,
+  ClinicCapacitySection,
+  ClinicDailySummarySection,
+  ClinicDocumentsSection,
   ClinicEarningsSection,
+  ClinicScanControl,
+  ClinicPriceScheduleSection,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
   ClinicVoucherQueueSection,
+  ScannedBatchReview,
   STANDING_TEXT,
   useClinicDesk,
 } from '@/components/clinic-desk';
 
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
@@ -32,43 +50,69 @@ export default function ClinicDeskPage() {
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
             {d.standing === null ? d.t('clinic.checking') : STANDING_TEXT[d.standing]}
           </p>
+          {d.standing !== null &&
+            d.standing !== 'Unregistered' &&
+            d.capacity !== undefined && (
+              <p
+                className={`mt-1 text-sm font-medium ${
+                  d.full
+                    ? 'text-[var(--color-danger)]'
+                    : 'text-[var(--color-brand)]'
+                }`}
+              >
+                {d.full
+                  ? d.t('clinic.capacityFull')
+                  : d.capacity === 0
+                    ? d.t('clinic.capacityUnlimitedShort', {
+                        open: d.outstanding ?? 0,
+                      })
+                    : d.t('clinic.capacityOutstanding', {
+                        open: d.outstanding ?? 0,
+                        max: d.capacity,
+                      })}
+              </p>
+            )}
         </div>
         <div>
-          <Button
-            variant="ghost"
-            onClick={() => d.setScannerOpen(true)}
-            className="flex items-center gap-1.5"
-            aria-label="Scan voucher QR code"
-          >
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            <span>{d.t('clinic.scanVoucherQr')}</span>
-          </Button>
+          <ClinicScanControl />
         </div>
       </div>
 
-      <QrScannerModal
-        open={d.scannerOpen}
-        onClose={() => d.setScannerOpen(false)}
-        onScan={(voucherId) => {
-          d.setScannerOpen(false);
-          d.router.push(`/vouchers/${voucherId}`);
-        }}
-      />
+      <ScannedBatchReview />
 
+      <div role="group" aria-label={d.t('clinic.tabs.label')} className="flex flex-wrap gap-2">
+        {CLINIC_TABS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`inline-flex max-sm:min-h-11 items-center rounded-full border px-4 py-1.5 text-sm font-medium transition ${
+              tab === item.id
+                ? 'border-transparent bg-[var(--color-brand)] text-[var(--color-brand-text)]'
+                : 'border-[var(--color-line)] bg-[var(--color-surface)] text-[var(--color-ink-soft)] hover:bg-[var(--color-canvas)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            {d.t(item.labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'analytics' && (
+        <ClinicAnalyticsSection
+          vouchers={d.earningsVouchers}
+          receipts={d.earningsReceipts}
+          now={d.now}
+          t={d.t}
+        />
+      )}
+
+      {tab === 'documents' && (
+        <ClinicDocumentsSection clinicAddress={d.address} t={d.t} />
+      )}
+
+      {tab === 'desk' && (
+        <>
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}
@@ -80,17 +124,36 @@ export default function ClinicDeskPage() {
       <OfflineClaimQueue />
 
       {d.standing !== null && d.standing !== 'Unregistered' && (
-        <ClinicEarningsSection
-          clinicStats={d.stats}
-          earnings={d.earnings}
-          earningsReady={!d.loadingEarnings && d.earnings !== null}
+        <ClinicDailySummarySection
+          dailyEarnings={d.dailyEarnings}
           earningsLoading={d.loadingEarnings}
-          statsError={d.statsError}
+          receiptsLoading={d.receiptsLoading}
           earningsError={d.earningsError}
-          months={d.months}
+          receiptsError={d.receiptsError}
+          now={d.now}
+          timeZone={d.timeZone}
           locale={d.locale}
           t={d.t}
         />
+      )}
+
+      {d.standing !== null && d.standing !== 'Unregistered' && (
+        <div className="space-y-3">
+          <ClinicEarningsSection
+            clinicStats={d.stats}
+            earnings={d.earnings}
+            earningsReady={!d.loadingEarnings && d.earnings !== null}
+            earningsLoading={d.loadingEarnings}
+            statsError={d.statsError}
+            earningsError={d.earningsError}
+            months={d.months}
+            locale={d.locale}
+            t={d.t}
+          />
+          <Link href="/clinic/earnings" className="inline-block text-sm underline">
+            {d.t('earningsPage.viewHistory')}
+          </Link>
+        </div>
       )}
 
       {d.standing === 'Unregistered' && (
@@ -145,6 +208,45 @@ export default function ClinicDeskPage() {
         />
       )}
 
+      {d.standing === 'Active' && (
+        <ClinicCapacitySection
+          capacity={d.capacity}
+          submitting={d.busy}
+          onSave={(maxOutstanding) =>
+            void d.submit(() =>
+              registry.setCapacity(
+                d.address!,
+                maxOutstanding,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
+        />
+      )}
+
+      {d.standing === 'Active' && (
+        <ClinicPriceScheduleSection
+          services={(d.provider?.services ?? []).filter(
+            (service) => service.active !== false,
+          )}
+          now={d.now}
+          submitting={d.busy}
+          onSchedule={(code, price, effectiveAt) =>
+            void d.submit(() =>
+              registry.scheduleServicePrice(
+                d.address!,
+                code,
+                price,
+                effectiveAt,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
+        />
+      )}
+
       {d.standing === 'Active' && d.provider?.country && (
         <Sep24Cashout
           account={d.address}
@@ -167,11 +269,14 @@ export default function ClinicDeskPage() {
         search={d.search}
         setSearch={d.setSearch}
         filtering={d.filtering}
+        advancedFilters={d.advancedFilters}
         clearFilters={d.clearFilters}
         onSettleAll={() => void d.settleAll()}
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }

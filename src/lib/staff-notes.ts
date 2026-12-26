@@ -50,11 +50,10 @@ function readNotes(): StaffNotes {
 function writeNotes(notes: StaffNotes): boolean {
   if (typeof window === 'undefined') return false;
   cachedNotes = { ...notes };
-  const saved = setStorageItem(
-    STAFF_NOTES_STORAGE_KEY,
-    JSON.stringify(cachedNotes),
-  );
-  if (!saved) return false;
+  // Storage may be unavailable in private browsing or by user policy.
+  if (!setStorageItem(STAFF_NOTES_STORAGE_KEY, JSON.stringify(cachedNotes))) {
+    return false;
+  }
   window.dispatchEvent(new Event(STAFF_NOTES_CHANGE_EVENT));
   return true;
 }

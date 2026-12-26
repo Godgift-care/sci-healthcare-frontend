@@ -65,9 +65,9 @@ test('admin can approve clinics, resolve disputes, and manage attesters', async 
   await expect(
     page.getByRole('heading', { name: 'Admin console' }),
   ).toBeVisible();
-  if (page.viewportSize()?.width === 390) {
-    await page.getByRole('button', { name: 'Open menu' }).click();
-  }
+  // The links sit behind the menu button at phone widths.
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
   await expect(
     page.getByRole('link', { name: 'Admin', exact: true }),
   ).toBeVisible();
@@ -93,7 +93,7 @@ test('admin can approve clinics, resolve disputes, and manage attesters', async 
     `https://stellar.expert/explorer/testnet/tx/${'ab'.repeat(32)}`,
   );
 
-  await page.getByRole('button', { name: 'Suspend' }).click();
+  await page.getByRole('button', { name: 'Reject' }).click();
   await expect(page.getByRole('dialog')).toContainText('to Suspended');
   await page
     .getByRole('dialog')
@@ -211,4 +211,38 @@ test('dispute refund confirmation names the funder and full escrow', async ({
     `The funder ${PROVIDER}`,
   );
   await expect(page.getByRole('dialog')).toContainText('full escrow of $3.00');
+});
+
+test('dispute management filters cases and keeps attached evidence local', async ({
+  page,
+}) => {
+  await useMockWallet(page, FUNDER, 0, ADMIN_READS);
+  await mockBackend(page, { vouchers: [DISPUTED_VOUCHER] });
+
+  await page.goto('/admin/disputes');
+  await expect(
+    page.getByRole('heading', { name: 'Dispute management' }),
+  ).toBeVisible();
+  await page.getByLabel('Attach evidence for review').setInputFiles({
+    name: 'evidence.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 test evidence'),
+  });
+  await expect(page.getByText('evidence.pdf')).toBeVisible();
+  await expect(
+    page.getByText('Attachments stay in this browser session'),
+  ).toBeVisible();
+
+  await page.getByLabel('Search disputes').fill('not-a-case');
+  await expect(page.getByText('No open disputes match this search.')).toBeVisible();
+  await page.getByLabel('Search disputes').fill('');
+  await page.getByRole('button', { name: 'Refund funder' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Confirm resolution' })
+    .click();
+
+  expect((await mockInvokes(page)).map(({ method }) => method)).toEqual([
+    'resolve_dispute',
+  ]);
 });
