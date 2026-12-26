@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { messages } from '@/i18n/config';
+import { messages } from '@/i18n/catalogs';
 
 import { MAX_ITEMS, unseenItems, WHATS_NEW } from './whats-new';
 

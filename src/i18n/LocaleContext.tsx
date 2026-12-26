@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
 } from 'react';
 import {
@@ -16,7 +17,12 @@ import {
 } from './config';
 import { bestLocale } from './detect';
 import { directionForLocale } from './direction';
-import { translate } from './translate';
+import {
+  hasCatalog,
+  loadCatalog,
+  registerCatalog,
+  translate,
+} from './translate';
 import { getStorageItem, setStorageItem, STORAGE_KEYS } from '@/lib/storage';
 
 export const LOCALE_STORAGE_KEY = STORAGE_KEYS.LOCALE;
@@ -110,6 +116,7 @@ export function useFeatureLocale(feature: Messages): LocaleContextValue {
 export function LocaleProvider({
   children,
   initialLocale = defaultLocale,
+  initialCatalog,
 }: {
   children: React.ReactNode;
   /**
@@ -118,7 +125,14 @@ export function LocaleProvider({
    * the visitor's language and matches the server HTML exactly.
    */
   initialLocale?: Locale;
+  /** `initialLocale`'s messages, so the first paint needs no extra request. */
+  initialCatalog?: unknown;
 }) {
+  useState(() => {
+    if (initialCatalog) registerCatalog(initialLocale, initialCatalog);
+  });
+  // Bumped when a catalogue arrives, so every `t` caller re-renders.
+  const [loaded, setLoaded] = useState(0);
   const getServerLocale = useCallback(() => initialLocale, [initialLocale]);
   const locale = useSyncExternalStore(subscribe, readLocale, getServerLocale);
   const setLocale = useCallback((newLocale: Locale) => {
@@ -129,8 +143,25 @@ export function LocaleProvider({
     } catch {
       // Cookies unavailable; the choice applies to this page only.
     }
-    window.dispatchEvent(new Event(LOCALE_CHANGE_EVENT));
+    const announce = () =>
+      window.dispatchEvent(new Event(LOCALE_CHANGE_EVENT));
+    if (hasCatalog(newLocale)) {
+      announce();
+    } else {
+      // Switch once the messages are here, so no half-translated frame shows.
+      // A failed download still switches, falling back to English.
+      void loadCatalog(newLocale).then(announce, announce);
+    }
   }, []);
+
+  // A choice made earlier or in another tab may name a catalogue not yet here.
+  useEffect(() => {
+    if (hasCatalog(locale)) return;
+    void loadCatalog(locale).then(
+      () => setLoaded((n) => n + 1),
+      () => undefined,
+    );
+  }, [locale]);
 
   /**
    * The document carries the language and the reading direction (#5, #131).
@@ -152,7 +183,9 @@ export function LocaleProvider({
   const t = useCallback(
     (path: string, params?: Record<string, string | number>): string =>
       translate(locale, path, params),
-    [locale],
+    // `loaded` is not read, but a new `t` is what repaints after a download.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locale, loaded],
   );
 
   const value = useMemo(
