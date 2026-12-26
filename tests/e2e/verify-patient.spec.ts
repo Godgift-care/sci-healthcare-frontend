@@ -25,17 +25,18 @@ import { mockBackend, mockInvokes, useMockWallet } from './helpers';
 async function storageSnapshot(page: Page) {
   return page.evaluate(() => ({
     local: { ...localStorage },
-    session: { ...sessionStorage } as Record<string, string>,
+    session: { ...sessionStorage },
   }));
 }
 
-function withoutScroll({
-  local,
-  session,
-}: Awaited<ReturnType<typeof storageSnapshot>>) {
-  const rest = { ...session };
-  delete rest['sci:scroll-positions'];
-  return { local, session: rest };
+/**
+ * The snapshot without the scroll offsets (#498): scrolling to a field
+ * rewrites them, whatever was typed.
+ */
+function withoutScroll(snapshot: Awaited<ReturnType<typeof storageSnapshot>>) {
+  const session = { ...snapshot.session };
+  delete session['sci:scroll-positions'];
+  return { ...snapshot, session };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -96,10 +97,9 @@ test('checks the patient locally before the clinic claims', async ({
   await expect(claim).toBeEnabled();
 
   // Nothing typed was stored, cooked into a cookie, or sent anywhere.
-  // The saved scroll offset moves as the page grows; its value is still
-  // searched for the typed details below.
-  const storageAfter = await storageSnapshot(page);
-  expect(withoutScroll(storageAfter)).toEqual(withoutScroll(storageBefore));
+  expect(withoutScroll(await storageSnapshot(page))).toEqual(
+    withoutScroll(storageBefore),
+  );
   expect(await context.cookies()).toEqual(cookiesBefore);
   expect(JSON.stringify(await storageSnapshot(page))).not.toContain(
     PATIENT_KEY,
