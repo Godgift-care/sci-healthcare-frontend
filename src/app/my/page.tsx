@@ -774,7 +774,15 @@ export default function MyPage() {
   // Batch selection wraps every row, whether the list is grouped by patient or
   // flat, so the two renderings cannot drift apart.
   const renderVoucherRow = (v: (typeof visible)[number]) => (
-    <div key={v.id} className="flex items-start gap-3">
+    <div
+      key={v.id}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', v.id);
+        event.dataTransfer.effectAllowed = 'move';
+      }}
+      className="flex items-start gap-3"
+    >
       <label className="inline-flex min-h-11 shrink-0 items-center">
         <input
           type="checkbox"
@@ -788,6 +796,26 @@ export default function MyPage() {
         />
       </label>
       <div className="min-w-0 flex-1">
+        <div className="mb-1 flex justify-end">
+          <label className="sr-only" htmlFor={`voucher-folder-${v.id}`}>
+            Move voucher #{v.id} to folder
+          </label>
+          <select
+            id={`voucher-folder-${v.id}`}
+            value={folderData.assignments[v.id] ?? ''}
+            onChange={(event) =>
+              moveVoucherToFolder(v.id, event.target.value || null)
+            }
+            className="min-h-11 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs"
+          >
+            <option value="">Uncategorized</option>
+            {folderData.folders.map((folder) => (
+              <option key={folder} value={folder}>
+                {folder}
+              </option>
+            ))}
+          </select>
+        </div>
         <VoucherRow
           v={v}
           actions={['dispute', 'refund', 'settle']}
