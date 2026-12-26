@@ -4,7 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { Voucher } from '@/lib/api';
 import { expiryRemindersFor } from '@/lib/expiry-reminders';
-import { getStorageItem, removeStorageItem, setStorageItem, STORAGE_KEYS } from '@/lib/storage';
+import {
+  getStorageItem,
+  removeStorageItem,
+  setStorageItem,
+  STORAGE_KEYS,
+} from '@/lib/storage';
 import { Button } from '@/components/ui';
 
 const PREFERENCE_KEY = STORAGE_KEYS.EXPIRY_REMINDERS;

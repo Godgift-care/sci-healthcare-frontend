@@ -1,4 +1,65 @@
 {
+  "scanDesk": {
+    "batchInstructions": "Yẹ̀wò pásì aláìsàn kọ̀ọ̀kan ní ọ̀kọ̀ọ̀kan. A ó fi vóṣà kọ̀ọ̀kan kún àkójọ ìsàlẹ̀; ṣàyẹ̀wò wọn nígbà tí o bá parí.",
+    "batchToggle": "Yẹ̀wò ní àkójọ",
+    "batchToggleHint": "kámẹ́rà á wà ní ṣíṣí, a ó sì to vóṣà kọ̀ọ̀kan sí ìlà",
+    "batch": {
+      "added": "A ti fi #{id} kún àkójọ.",
+      "duplicate": "#{id} ti wà nínú àkójọ tẹ́lẹ̀.",
+      "full": "Àkójọ ti kún (vóṣà {max}). Ṣàyẹ̀wò rẹ̀ kí o tó yẹ̀wò sí i."
+    },
+    "manualCodePrompt": "Kóòdù ìwà-níbẹ̀ (bí pásì bá ní ọ̀kan nìkan)",
+    "invalidVoucher": "Èyí kì í ṣe nọ́mbà vóṣà, ìjápọ̀ vóṣà tàbí pásì aláìsàn.",
+    "invalidPresenceCode": "Kóòdù ìwà-níbẹ̀ ní ohun kíkọ 32: nọ́mbà 0–9 àti lẹ́tà a–f. Fi wé pásì aláìsàn.",
+    "addToBatch": "Fi kún",
+    "batchCount": {
+      "one": "Vóṣà {count} nínú àkójọ yìí",
+      "other": "Vóṣà {count} nínú àkójọ yìí"
+    },
+    "batchListLabel": "Àwọn vóṣà nínú àkójọ yìí",
+    "removeFromBatch": "Yọ #{id} kúrò nínú àkójọ",
+    "reviewBatch": {
+      "one": "Ṣàyẹ̀wò vóṣà {count} tí a yẹ̀wò",
+      "other": "Ṣàyẹ̀wò vóṣà {count} tí a yẹ̀wò"
+    },
+    "review": {
+      "title": "Àwọn vóṣà tí a yẹ̀wò ({count})",
+      "queuedBadge": "{count} nínú ìlà",
+      "clear": "Pa àkójọ rẹ́",
+      "hint": "Àwọn vóṣà tí a yẹ̀wò ní àkójọ. Béèrè tàbí sanwó fún ọ̀kọ̀ọ̀kan níbí, kí o sì yọ ọ́ kúrò lẹ́yìn tí o bá parí rẹ̀.",
+      "presenceCaptured": "A ti gba kóòdù ìwà-níbẹ̀",
+      "remove": "Yọ kúrò",
+      "otherClinic": "Ilé-ìwòsàn mìíràn ni a fún ní vóṣà yìí, nítorí náà tábìlì yìí kò lè béèrè rẹ̀.",
+      "loadFailed": "A kò lè gbé vóṣà #{id} wá. Ṣàyẹ̀wò nọ́mbà náà, tàbí yọ ọ́ kúrò nínú àkójọ.",
+      "loading": "Ń gbé vóṣà #{id} wá…"
+    }
+  },
+  "filterPresets": {
+    "label": "Àwọn àlẹ̀mọ́ tí a fipamọ́",
+    "saveCurrent": "Fi àwọn àlẹ̀mọ́ yìí pamọ́",
+    "nameLabel": "Orúkọ fún àwọn àlẹ̀mọ́ yìí",
+    "save": "Fi pamọ́",
+    "cancel": "Fagilé",
+    "remove": "Pa àlẹ̀mọ́ “{name}” rẹ́",
+    "result": {
+      "saved": "A ti fi “{name}” pamọ́.",
+      "updated": "A ti ṣe àtúnṣe “{name}”.",
+      "removed": "A ti pa “{name}” rẹ́.",
+      "full": "O lè fi àlẹ̀mọ́ {max} pamọ́ fún àtòkọ kọ̀ọ̀kan. Kọ́kọ́ pa ọ̀kan rẹ́.",
+      "failed": "Aṣàwákiri yìí kò lè fi àyípadà náà pamọ́. Ṣé a ti dí ibi ìpamọ́?"
+    }
+  },
+  "localData": {
+    "title": "Àwọn ọ̀nà àbùjá tí a fipamọ́",
+    "note": "Àwọn àlẹ̀mọ́ tí o fún lórúkọ, ilé-ìwòsàn tí o fẹ́ràn àti vóṣà tí o ṣí láìpẹ́. Kọ́kọ́rọ́ aláìsàn, àpamọ́wọ́, ìbéèrè tó ń dúró àti àkọsílẹ̀ òṣìṣẹ́ kò sí níbí, bọ́tìnì yìí kò sì ní pa wọ́n rẹ́ láé.",
+    "export": "Gbé àwọn ọ̀nà àbùjá jáde",
+    "clear": "Pa àwọn ọ̀nà àbùjá rẹ́",
+    "confirmTitle": "Ṣé kí a pa àwọn ọ̀nà àbùjá rẹ́?",
+    "confirmBody": "Èyí yóò yọ àwọn àlẹ̀mọ́ rẹ, ilé-ìwòsàn tí o fẹ́ràn àti vóṣà àìpẹ́ kúrò lórí ẹ̀rọ yìí. Kò ṣeé dá padà.",
+    "confirm": "Pa àwọn ọ̀nà àbùjá rẹ́",
+    "cleared": "A ti pa àwọn ọ̀nà àbùjá rẹ́.",
+    "clearFailed": "Aṣàwákiri yìí kò lè pa àwọn ọ̀nà àbùjá rẹ́. Ṣé a ti dí ibi ìpamọ́?"
+  },
   "nav": {
     "clinics": "Àwọn kílíníkì",
     "howItWorks": "Bí ó ṣe ń ṣiṣẹ́",
@@ -10,7 +71,11 @@
     "attesters": "Àwọn olùjẹ́rìí",
     "privacy": "Àṣírí",
     "docs": "Àwọn ìwé",
-    "sponsor": "Sponsor"
+    "sponsor": "Onígbọ̀wọ́",
+    "help": "Ìrànlọ́wọ́",
+    "inbox": "Ohun tó ń dúró",
+    "import": "Sanwó láti inú àkójọ",
+    "inboxAllRoles": "Wo gbogbo ohun tí ó ń dúró de àpò owó yìí."
   },
   "footer": {
     "testnetDisclaimer": "Ìgbékalẹ̀ Testnet. Kò sí owó gidi, àti pé kò sí ìsọfúnni ìlera aláìsàn tí a tọ́jú lórí ẹ̀wọ̀n — àwọn vóṣà ń tọ́ka sí ẹ̀ka iṣẹ́ àti ìtọ́kasí olùjẹ́rè tí kò fi orúkọ hàn nìkan.",
@@ -35,25 +100,37 @@
     "updateAvailable": "Ẹ̀yà tuntun ti ṣetán.",
     "reloadToUpdate": "Tún ojú-ìwé gbé láti ṣe àtúnṣe",
     "mockModeBadge": "Àwọn Àkọsílẹ̀ Àwòkọ́ṣe",
-    "mockModeBanner": "Ipo ìdàgbàsókè àwòkọ́ṣe ti ń ṣiṣẹ́: ìdàgbàsókè láìsí àpamọ́wọ́ tàbí ẹ̀rọ abẹ́lé. Gbogbo ìgbòkègbodò àti àkọsílẹ̀ jẹ́ àṣedánwò."
+    "mockModeBanner": "Ipo ìdàgbàsókè àwòkọ́ṣe ti ń ṣiṣẹ́: ìdàgbàsókè láìsí àpamọ́wọ́ tàbí ẹ̀rọ abẹ́lé. Gbogbo ìgbòkègbodò àti àkọsílẹ̀ jẹ́ àṣedánwò.",
+    "installAvailable": "Fi SCI Healthcare sí ẹ̀rọ rẹ fún ìráàyèsí kíákíá.",
+    "installApp": "Fi ohun èlò náà sí ẹ̀rọ",
+    "installFailed": "A kò lè fi ohun èlò náà sí ẹ̀rọ. Jọ̀wọ́ tún gbìyànjú.",
+    "howToFix": "Bí a ṣe lè yanjú èyí"
+  },
+  "resilience": {
+    "noScript": "JavaScript ti wà ní pípa, nítorí náà àwọn kílíníkì, vóṣà àti àpò kò lè wọlé. O ṣì lè ka Bí ó ṣe ń ṣiṣẹ́, àwọn ìbéèrè tó wọ́pọ̀ àti Àṣírí. Tan JavaScript láti lo ìyókù.",
+    "bootFailed": "Ètò náà kò bẹ̀rẹ̀, nítorí náà àwọn bọ́tìnnì ojú-ìwé yìí kò ní ṣiṣẹ́. Ṣàyẹ̀wò ìsopọ̀ rẹ tàbí ṣe àtúnṣe aṣàwákiri rẹ.",
+    "reload": "Tún ojú-ìwé gbé",
+    "chunkTitle": "Ojú-ìwé yìí kò wọlé tán",
+    "chunkBody": "Ìsopọ̀ já, tàbí a ṣe àtúnṣe ètò náà nígbà tó wà ní ṣíṣí. Tún ojú-ìwé gbé láti tẹ̀síwájú."
   },
   "wallet": {
+    "connectDeclined": "Àpò rẹ kọ ìsopọ̀ náà, nítorí náà a kò pín nǹkan kan. Tẹ So àpò pọ̀ láti tún gbìyànjú.",
     "restoreFootprintConfirm": "A gbọ́dọ̀ mú àwọn dátà àdéhùn tí a fi pamọ́ padà kí ìdúnàádúrà yìí tó lè ṣiṣẹ́. A ó ní kí o fọwọ́ sí ìdúnàádúrà méjì: mímú dátà náà padà (owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {restoreFee} XLM), lẹ́yìn náà parí ìdúnàádúrà rẹ (owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {transactionFee} XLM). Àpapọ̀ owó nẹ́tíwọ́kì tí a fojú díwọ̀n: {totalFee} XLM. Ṣé o fẹ́ tẹ̀síwájú?",
     "restoreFootprintCancelled": "A fagilé ìmúpadàbọ̀sípò. A kò fi ìdúnàádúrà ránṣẹ́.",
     "restoreRequired": "Ìdúnàádúrà yìí nílò kí a mú dátà àdéhùn tí a fi pamọ́ padà. Lo àpò tí a so pọ̀ láti tẹ̀síwájú.",
     "restoreStillRequired": "Àdéhùn náà ṣì nílò dátà tí a fi pamọ́ lẹ́yìn ìmúpadàbọ̀sípò. A kò fi nǹkan mìíràn ránṣẹ́. Jọ̀wọ́ tún gbìyànjú lẹ́yìn náà.",
     "restorePreparationError": "A kò lè pèsè ìdúnàádúrà ìmúpadàbọ̀sípò dátà àdéhùn tí a fi pamọ́: {error}",
     "restoreRejected": "A kọ ìdúnàádúrà ìmúpadàbọ̀sípò dátà àdéhùn tí a fi pamọ́: {error}",
-    "connect": "Connect wallet",
-    "checking": "Checking for a wallet…",
-    "noWalletTitle": "No Stellar wallet found",
-    "noWalletBody": "This browser does not have a Stellar wallet installed. You need one to sign transactions — nothing can be funded without it.",
-    "recommendedDesktop": "On a computer, install Freighter, a browser extension.",
-    "recommendedMobile": "On a phone, install LOBSTR, a Stellar wallet app.",
-    "installWallet": "Install {wallet}",
-    "passkey": "Create a passkey wallet",
-    "passkeyNote": "No install and no app: this browser signs with a passkey (Face ID, Touch ID or your device PIN).",
-    "allWallets": "See all wallet options"
+    "connect": "So àpamọ́wọ́ pọ̀",
+    "checking": "À ń wá àpamọ́wọ́…",
+    "noWalletTitle": "A kò rí àpamọ́wọ́ Stellar",
+    "noWalletBody": "Aṣàwákiri yìí kò ní àpamọ́wọ́ Stellar. O nílò ọ̀kan láti fọwọ́ sí ìdúnàádúrà — a kò lè dáwó lé ohunkóhun láìsí i.",
+    "recommendedDesktop": "Lórí kọ̀ǹpútà, fi Freighter sí i, àfikún aṣàwákiri kan.",
+    "recommendedMobile": "Lórí fóònù, fi LOBSTR sí i, ohun èlò àpamọ́wọ́ Stellar kan.",
+    "installWallet": "Fi {wallet} sí i",
+    "passkey": "Ṣẹ̀dá àpamọ́wọ́ passkey",
+    "passkeyNote": "Kò sí ohun tí o máa fi sí i: aṣàwákiri yìí máa fọwọ́ sí i pẹ̀lú passkey (Face ID, Touch ID tàbí PIN ẹ̀rọ rẹ).",
+    "allWallets": "Wo gbogbo àṣàyàn àpamọ́wọ́"
   },
   "home": {
     "verifiedClinics": "Àwọn kílíníkì tí a ti jẹ́rìí",
@@ -149,13 +226,13 @@
     "staffNoteNote": "Wọ́n fi pamọ́ ní ẹ̀rọ yìí nìkan — kì í pín tàbí kí wọ́n pa mọ́.",
     "staffNotePlaceholder": "Ẹni tí ó tọ́, Ọjọ́ Tuesday",
     "staffNoteSave": "Gbà Àkíyèsí náà",
-    "matchedBy": "Matched by {sponsor}",
-    "matchAdded": "Added {amount} as matching voucher #{id}",
-    "matchOriginal": "This is a matching voucher for #{id}",
-    "presenceCode": "Patient presence code",
-    "presenceCodeNote": "This voucher needs the code the patient brought. It never leaves this device.",
-    "presenceRequired": "Enter the code the patient brought before claiming.",
-    "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+    "matchedBy": "{sponsor} ló ṣe àfikún",
+    "matchAdded": "A fi {amount} kún un gẹ́gẹ́ bí vóṣà àfikún #{id}",
+    "matchOriginal": "Èyí jẹ́ vóṣà àfikún fún #{id}",
+    "presenceCode": "Kóòdù ìwàníbẹ̀ aláìsàn",
+    "presenceCodeNote": "Vóṣà yìí nílò kóòdù tí aláìsàn mú wá. Kì í kúrò lórí ẹ̀rọ yìí.",
+    "presenceRequired": "Tẹ kóòdù tí aláìsàn mú wá kí o tó béèrè owó.",
+    "presenceCodePlaceholder": "àpẹẹrẹ: 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
   },
   "clinic": {
     "title": "Tábìlì kílíníkì",
@@ -271,32 +348,63 @@
         "waitingDisputeWindow": "A ti jẹ́rìí ìtọ́jú. A ó tu owó ní kété tí àkókò àríyànjiyàn bá parí.",
         "disputed": "Àríyànjiyàn wà ní ṣíṣí, nítorí náà owó dúró títí alábòójútó yóò fi yanjú rẹ̀.",
         "releasePayment": "Vóṣà tí a ti jẹ́rìí ti ṣetán nísàlẹ̀. Tu owó náà láti gbà á."
+      },
+      "Claimed": {
+        "funder": "The clinic has confirmed care was provided and is awaiting review.",
+        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
+        "patient": "Care has been received at the clinic and is being processed."
+      },
+      "Attested": {
+        "funder": "Care was verified by an independent reviewer and is ready to settle.",
+        "clinic": "Service verified. Funds can now be released to the clinic.",
+        "patient": "Care has been verified and completed."
+      },
+      "Settled": {
+        "funder": "Payment has been released to the clinic.",
+        "clinic": "Payment has been released to your wallet.",
+        "patient": "Care completed and payment settled."
+      },
+      "Disputed": {
+        "funder": "A dispute has been opened and payment is paused pending resolution.",
+        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
+        "patient": "This voucher has an open inquiry and is paused."
+      },
+      "Refunded": {
+        "funder": "Escrowed funds have been returned to your wallet.",
+        "clinic": "This voucher was cancelled or refunded to the funder.",
+        "patient": "This voucher was cancelled or refunded."
       }
     },
-    "openInMaps": "Open in maps",
-    "openInOpenStreetMap": "Open in OpenStreetMap",
-    "capacity": "Voucher capacity",
-    "capacityNote": "How many funded vouchers the clinic can have open at once. Funders are stopped once this many are outstanding.",
-    "capacityPlaceholder": "Number of open vouchers",
-    "capacityUnlimited": "0 means no limit",
-    "capacitySave": "Save capacity",
-    "capacityAccepting": "Accepting vouchers",
-    "capacityFull": "Full — not accepting new vouchers",
-    "capacityFullFunders": "This clinic is full. It cannot accept a new voucher until some of its open vouchers settle or refund.",
-    "capacityOutstanding": "{open} of {max} open vouchers",
-    "capacityUnlimitedShort": "{open} open vouchers · no limit",
-    "priceSchedule": "Schedule a price change",
-    "priceScheduleNote": "A new price must be announced at least 24 hours ahead. Until then funders see the current price.",
-    "priceScheduleService": "Service",
-    "priceSchedulePrice": "New price (USDC)",
-    "priceScheduleWhen": "Takes effect",
-    "priceScheduleSubmit": "Schedule price",
-    "priceScheduled": "Price changes to {price} on {date}",
-    "priceScheduledShort": "Upcoming price",
-    "priceNoticeError": "Choose a time at least 24 hours from now.",
-    "requirePresence": "Require a code at the clinic",
-    "requirePresenceNote": "The patient brings a code in their voucher pass. The clinic cannot claim without it. The code stays in this browser and never reaches the API.",
-    "requirePresenceReview": "Presence code required"
+    "openInMaps": "Ṣí i nínú máàpù",
+    "openInOpenStreetMap": "Ṣí i nínú OpenStreetMap",
+    "capacity": "Agbára vóṣà",
+    "capacityNote": "Iye vóṣà tí a ti dáwó lé tí kílíníkì lè ní ní ṣíṣí lẹ́ẹ̀kan. A máa dá àwọn olùdáwó dúró nígbà tí iye yìí bá wà ní ṣíṣí.",
+    "capacityPlaceholder": "Iye vóṣà tó ṣí sílẹ̀",
+    "capacityUnlimited": "0 túmọ̀ sí pé kò sí ààlà",
+    "capacitySave": "Fi agbára pamọ́",
+    "capacityAccepting": "Ó ń gba vóṣà",
+    "capacityFull": "Ó ti kún — kò gba vóṣà tuntun",
+    "capacityFullFunders": "Kílíníkì yìí ti kún. Kò lè gba vóṣà tuntun títí díẹ̀ lára àwọn vóṣà rẹ̀ tó ṣí sílẹ̀ yóò fi sanwó tàbí dá owó padà.",
+    "capacityOutstanding": "Vóṣà {open} nínú {max} ló ṣí sílẹ̀",
+    "capacityUnlimitedShort": "Vóṣà {open} ló ṣí sílẹ̀ · kò sí ààlà",
+    "priceSchedule": "Ṣètò ìyípadà iye owó",
+    "priceScheduleNote": "A gbọ́dọ̀ kéde iye owó tuntun ní ó kéré tán wákàtí 24 ṣáájú. Títí di ìgbà yẹn, àwọn olùdáwó máa rí iye owó lọ́wọ́lọ́wọ́.",
+    "priceScheduleService": "Iṣẹ́",
+    "priceSchedulePrice": "Iye owó tuntun (USDC)",
+    "priceScheduleWhen": "Yóò bẹ̀rẹ̀",
+    "priceScheduleSubmit": "Ṣètò iye owó",
+    "priceScheduled": "Iye owó yóò yí padà sí {price} ní {date}",
+    "priceScheduledShort": "Iye owó tó ń bọ̀",
+    "priceNoticeError": "Yan àkókò tó jẹ́ ó kéré tán wákàtí 24 láti ìsinsìnyí.",
+    "requirePresence": "Béèrè kóòdù ní kílíníkì",
+    "requirePresenceNote": "Aláìsàn máa mú kóòdù kan wá nínú ìwé-ìrìnnà vóṣà rẹ̀. Kílíníkì kò lè béèrè owó láìsí i. Kóòdù náà wà nínú aṣàwákiri yìí, kò sì dé ọ̀dọ̀ API rárá.",
+    "requirePresenceReview": "A nílò kóòdù ìwàníbẹ̀",
+    "tabs": {
+      "label": "Clinic desk sections",
+      "desk": "Desk",
+      "analytics": "Analytics",
+      "documents": "Documents"
+    }
   },
   "scanner": {
     "title": "Yẹ̀wò QR vóṣà aláìsàn",
@@ -339,7 +447,16 @@
     "refundProgress": "{current} of {total}",
     "refundingVoucher": "Refunding voucher #{id}…",
     "refundedSummary": "Refunded {count} voucher(s) successfully:",
-    "refundFailedSummary": "Failed to refund {count} voucher(s):"
+    "refundFailedSummary": "Failed to refund {count} voucher(s):",
+    "recommendations": {
+      "title": "Recommended for you",
+      "note": "Clinics and services to fund next, based on your past vouchers and the clinic directory.",
+      "reasonPastClinic": "You funded this clinic before",
+      "reasonPastService": "You funded this service before",
+      "reasonRegion": "In a country you have funded",
+      "reasonHighImpact": "High-impact opportunity",
+      "fund": "Fund this care"
+    }
   },
   "admin": {
     "split": {
@@ -387,7 +504,37 @@
     "discard": "Discard",
     "expiredTitle": "Queued claim discarded",
     "expired": "A queued claim expired before it could be submitted, so it was discarded. Nothing was sent to the clinic; claim the voucher again if the patient is still at the desk.",
-    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns."
+    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns.",
+    "failedStatus": "Failed",
+    "submittedStatus": "Submitted",
+    "submittedTitle": "Submitted this session",
+    "sync": {
+      "synced": "All claims submitted",
+      "waiting": "{count} waiting to submit",
+      "syncing": "Submitting…",
+      "offline": "Offline",
+      "attention": "{count} need attention"
+    }
+  },
+  "sessionRestore": {
+    "restored": "O ti padà sí ibi tí o wà: èyí ni ojú-ìwé tí o wà kí áàpù tó tún bẹ̀rẹ̀.",
+    "interruptedTx": "Ìdúnàádúrà kan ṣì ń lọ lọ́wọ́ nígbà tí ojú-ìwé náà pa. A kò tún fi ránṣẹ́ — ṣàyẹ̀wò bóyá ó lọ kí o tó tún gbìyànjú.",
+    "viewHistory": "Wo ìtàn àpamọ́wọ́"
+  },
+  "diagnostics": {
+    "title": "Àyẹ̀wò",
+    "subtitle": "Da àwọn àlàyé yìí kọ sínú ìfiránṣẹ́ rẹ sí ẹ̀ka ìrànlọ́wọ́. Wọ́n ṣàpèjúwe áàpù yìí àti aṣàwákiri yìí — kì í ṣe ìwọ, àpamọ́wọ́ rẹ tàbí aláìsàn kankan.",
+    "copy": "Da àkójọ ìrànlọ́wọ́ kọ",
+    "copied": "A ti da àkójọ ìrànlọ́wọ́ kọ. Lẹ̀ ẹ́ mọ́ ìfiránṣẹ́ rẹ sí ẹ̀ka ìrànlọ́wọ́.",
+    "copyFailed": "Kò ṣeé ṣe láti da á kọ fúnra rẹ̀. Yan ọ̀rọ̀ inú àpótí náà kí o sì da á kọ fúnra rẹ.",
+    "bundleLabel": "Àkójọ ìrànlọ́wọ́",
+    "recentErrors": "Àwọn àṣìṣe àìpẹ́ nínú táàbù yìí: {count}",
+    "clearErrors": "Pa àwọn àṣìṣe àìpẹ́ rẹ́",
+    "includedTitle": "Ohun tí ó wà nínú rẹ̀",
+    "included": "Ẹ̀dà àti kíkọ́ áàpù, nẹ́tíwọ́ọ̀kì, àwọn sáàfà API àti RPC (àdírẹ́sì nìkan), irú àpamọ́wọ́ rẹ (kì í ṣe àdírẹ́sì rẹ̀ láé), àwọn ẹ̀yà tí a tàn, aṣàwákiri, èdè àti ìwọ̀n ojú-ìbojú, àti àwọn ìfiránṣẹ́ àṣìṣe àìpẹ́ láti táàbù yìí.",
+    "excludedTitle": "Ohun tí kò sí nínú rẹ̀ láé",
+    "excluded": "Àdírẹ́sì àpamọ́wọ́, kọ́kọ́rọ́ àṣírí, ìdánimọ̀ tàbí kọ́kọ́rọ́ aláìsàn, ìtọ́kasí olùjàǹfààní, nọ́ńbà ìwé-ẹ̀rí, iye owó, àwọn aláìsàn tí a fi pamọ́, àkọsílẹ̀ òṣìṣẹ́ àti ohunkóhun tí a tẹ̀ sínú fọ́ọ̀mù. A máa ń fọ àwọn ìfiránṣẹ́ àṣìṣe mọ́ kúrò nínú ohunkóhun tó dà bí kọ́kọ́rọ́ tàbí ìtọ́kasí kí a tó pa wọ́n mọ́.",
+    "statusLink": "Ṣàyẹ̀wò bóyá iṣẹ́ náà fúnra rẹ̀ ń ṣiṣẹ́"
   },
   "components": {
     "connectButton": {
@@ -412,22 +559,44 @@
     },
     "toast": {
       "notifications": "Àwọn ìfitónilétí",
-      "dismiss": "Tì ìfitónilétí"
+      "dismiss": "Tì ìfitónilétí",
+      "copied": "A ti dà á kọ",
+      "copyFailed": "Kò ṣeé dà kọ",
+      "saved": "A ti fi pamọ́"
     },
     "commandPalette": {
-      "title": "Lọ sí",
-      "search": "Wá àwọn kílíníkì, àwọn ojú-ìwé tàbí nọ́mbà vóṣà",
-      "results": "Àwọn àbájáde ìlọ́nà",
-      "noResults": "Kò sí ibi tó bá mu",
+      "title": "Wá",
+      "search": "Wá àwọn kílíníkì, iṣẹ́ àti vóṣà rẹ",
+      "results": "Àwọn àbájáde ìwákiri",
+      "noResults": "Kò sí ohun tó bá mu",
       "resultCount": {
         "one": "Àbájáde {count}",
         "other": "Àwọn àbájáde {count}"
       },
       "openVoucher": "Ṣí vóṣà #{id}",
-      "openVoucherDescription": "Lọ sí nọ́mbà vóṣà",
+      "openVoucherDescription": "Ṣí vóṣà èyíkéyìí pẹ̀lú nọ́mbà rẹ̀",
       "clinicCountry": "Kílíníkì ní {country}",
+      "groups": {
+        "vouchers": "Àwọn vóṣà rẹ",
+        "clinics": "Àwọn kílíníkì",
+        "services": "Àwọn iṣẹ́",
+        "pages": "Àwọn ojú-ìwé"
+      },
+      "serviceSummary": {
+        "one": "Láti {price} ní kílíníkì {count}",
+        "other": "Láti {price} ní kílíníkì {count}"
+      },
+      "more": {
+        "one": "{count} sí i. Máa tẹ̀ síwájú láti dín in kù.",
+        "other": "{count} sí i. Máa tẹ̀ síwájú láti dín in kù."
+      },
+      "loading": "Ń gbé wọlé…",
+      "sourceFailed": "Àwọn àbájáde kan kò lè wọlé, nítorí náà àkójọ yìí lè má pé.",
+      "connectHint": "So àpò pọ̀ láti wá àwọn vóṣà rẹ pẹ̀lú.",
+      "partialVouchers": "Kì í ṣe gbogbo vóṣà rẹ ni a ń wá níbí. Tẹ nọ́mbà vóṣà ní kíkún láti ṣí òmíràn.",
       "pages": {
         "clinics": "Wo àwọn kílíníkì tí a ti jẹ́rìí",
+        "services": "Ṣe àfiwé ìtọ́jú nípa iṣẹ́",
         "howItWorks": "Kọ́ nípa àwọn vóṣà ìtọ́jú",
         "myVouchers": "Wo àwọn vóṣà tí a dáwó lé",
         "clinicDesk": "Ṣàkóso kílíníkì",
@@ -437,7 +606,10 @@
         "faq": "Àwọn ìbéèrè tó wọ́pọ̀",
         "privacy": "Ìsọfúnni àṣírí",
         "adminLabel": "Alábòójútó",
-        "admin": "Ìṣàkóso"
+        "admin": "Ìṣàkóso",
+        "help": "Yanjú ìṣòro àpò owó àti ìdúnàádúrà",
+        "inbox": "Ohun tó nílò àkíyèsí rẹ",
+        "import": "Sanwó fún àwọn bọ́ńbù láti inú fáìlì CSV tàbí JSON"
       }
     },
     "demoTour": {
@@ -562,6 +734,12 @@
       "title": "Rísíìtì ìtọ́jú #{id}",
       "text": "Rísíìtì ìtọ́jú fún vóṣà #{id}: {service}, ${amount} USDC, a sanwó ní {date}.",
       "textWithClinic": "Rísíìtì ìtọ́jú fún vóṣà #{id}: {service} ní {clinic}, ${amount} USDC, a sanwó ní {date}."
+    },
+    "multiStep": {
+      "progress": "Ìgbésẹ̀ {current} nínú {total}",
+      "back": "Padà",
+      "next": "Tẹ̀lé",
+      "submit": "Fi ránṣẹ́"
     }
   },
   "checkoutDraft": {
@@ -670,6 +848,226 @@
     "tooltip": "Ìṣirò ní òṣùwọ̀n pàṣípààrọ̀ ti {date}. Iye USDC ni o máa san tí kílíníkì sì máa gbà.",
     "help": "Fi iye owó ìbílẹ̀ tí ó súnmọ́ hàn lẹ́gbẹ̀ẹ́ USDC. USDC ṣì ni iye tí a ń gbà."
   },
+  "sponsor": {
+    "title": "Àwọn onígbọ̀wọ́ àfikún",
+    "intro": "Fi ìnáwó sẹ́yìn vóṣà ẹlòmíràn. Nígbà tí vóṣà kan bá bá òfin rẹ mu, tábìlì náà máa dáwó lé vóṣà kejì fún ìtọ́jú kan náà — kílíníkì máa béèrè owó, á sì gbà á bí ti èyíkéyìí míì.",
+    "notConfigured": "A kò ṣètò àwọn onígbọ̀wọ́ àfikún fún ìfilọ́lẹ̀ yìí.",
+    "connectWallet": "So àpamọ́wọ́ onígbọ̀wọ́ pọ̀ láti ṣàkóso tábìlì yìí.",
+    "budget": "Ìnáwó",
+    "deposited": "Tí a fi sí i",
+    "committed": "Tí a ti yà sọ́tọ̀",
+    "refunded": "Tí a dá padà",
+    "withdrawn": "Tí a ti yọ",
+    "available": "Tó wà fún àfikún",
+    "deskBalance": "Iye token tábìlì",
+    "deposit": "Fi kún ìnáwó",
+    "depositAmount": "Iye (USDC)",
+    "depositNote": "Owó náà máa wọ inú kọ́ntírákì onígbọ̀wọ́, a ó sì ná an lórí vóṣà àfikún nìkan, tàbí kí a dá a padà nípa yíyọ ọ́.",
+    "rules": "Òfin àfikún",
+    "rulesNote": "Òfin rẹ kan ìnáwó rẹ nìkan. Ìpín 100% máa fi iye tí olùdáwó fi sí i kún un.",
+    "matchPercent": "Àfikún (% ti vóṣà)",
+    "cap": "Iye tó ga jù fún vóṣà kan (USDC)",
+    "minimum": "Vóṣà tó kéré jù (USDC)",
+    "minAgeDays": "Vóṣà gbọ́dọ̀ ti pé ó kéré tán (ọjọ́)",
+    "countries": "Àwọn orílẹ̀-èdè tó yẹ (pín wọn pẹ̀lú àmì ìdẹ́sẹ̀, òfo = èyíkéyìí)",
+    "services": "Àwọn kóòdù iṣẹ́ tó yẹ (pín wọn pẹ̀lú àmì ìdẹ́sẹ̀, òfo = èyíkéyìí)",
+    "saveRules": "Fi òfin pamọ́",
+    "rulesSaved": "A ti fi òfin pamọ́.",
+    "notSet": "A kò tíì ṣètò òfin kankan",
+    "openMatches": "Àwọn àfikún tó ṣí sílẹ̀",
+    "noOpenMatches": "Kò sí àfikún tó ṣí sílẹ̀. Wọ́n máa hàn níbí nígbà tí vóṣà kan bá yẹ.",
+    "matchVoucher": "Ṣe àfikún fún vóṣà kan",
+    "voucherId": "Nọ́mbà vóṣà",
+    "match": "Ṣe àfikún",
+    "withdraw": "Yọ ìnáwó tí a kò lò",
+    "withdrawAmount": "Iye (USDC)",
+    "withdrawNote": "Owó tí a kò yà sọ́tọ̀ fún àfikún tó ṣí sílẹ̀ nìkan ni a lè yọ.",
+    "reconcile": "Tún ìnáwó ṣe",
+    "ruleSavedRefresh": "Indexer kò lọ́wọ́ nínú èyí: ojú-ìwé yìí ń ka kọ́ntírákì tààrà.",
+    "error": {
+      "matchBps": "Tẹ àfikún láàrin 0.01% àti 2000%.",
+      "cap": "Ààlà fún vóṣà kan gbọ́dọ̀ ju òdo lọ.",
+      "minimum": "Iye tó kéré jù kò lè jẹ́ òdì.",
+      "age": "Ọjọ́ orí vóṣà gbọ́dọ̀ jẹ́ òdo tàbí ọjọ́ púpọ̀ sí i.",
+      "countries": "Lo kóòdù orílẹ̀-èdè ISO oní lẹ́tà méjì, láìsí àtúnwí.",
+      "services": "Lo kóòdù iṣẹ́ odidi, láìsí àtúnwí."
+    }
+  },
+  "governance": {
+    "title": "Ìṣàkóso kọ́ntírákì",
+    "description": "Ẹni tó ń ṣàkóso kọ́ntírákì kọ̀ọ̀kan, àti bí èyí ṣe yí padà. Àwọn olùdáwó lè ṣàyẹ̀wò àwọn àdírẹ́sì tó lè yanjú àríyànjiyàn àti fọwọ́ sí kílíníkì.",
+    "currentAdmins": "Àwọn alábòójútó lọ́wọ́lọ́wọ́",
+    "pendingAdmins": "Àwọn alábòójútó tó ń dúró",
+    "pendingNote": "A ti yàn wọ́n ṣùgbọ́n wọn kò tíì gbà. Ìlànà alábòójútó ìgbésẹ̀ méjì nílò kí alábòójútó tuntun jẹ́rìí kí ó tó bẹ̀rẹ̀ iṣẹ́.",
+    "recentChanges": "Àwọn ìyípadà àìpẹ́",
+    "noChanges": "A kò tíì kọ ìyípadà ìṣàkóso kankan sílẹ̀.",
+    "noContracts": "Kò sí dátà ìṣàkóso.",
+    "actionAdded": "a fi kún un",
+    "actionRemoved": "a yọ ọ́ kúrò",
+    "viewTx": "Wo ìdúnàádúrà",
+    "updatedAt": "Àtọ́ka tó kẹ́yìn",
+    "loadingError": "Kò ṣeé ṣe láti gbé dátà ìṣàkóso. Indexer lè má sí.",
+    "contract": "Kọ́ntírákì"
+  },
+  "earningsPage": {
+    "title": "Owó tí a gbà",
+    "viewHistory": "Wo ìtàn ìsanwó",
+    "backToDesk": "← Tábìlì ilé ìwòsàn",
+    "notRegistered": "Forúkọ àpamọ́wọ́ yìí sílẹ̀ gẹ́gẹ́ bí ilé ìwòsàn láti wo owó tí a gbà.",
+    "payoutHistory": "Ìtàn ìsanwó",
+    "payoutsUnavailable": "A kò lè gbé ìtàn ìsanwó jáde.",
+    "noPayouts": "Kò sí ìsanwó síbẹ̀.",
+    "date": "Ọjọ́",
+    "service": "Iṣẹ́",
+    "gross": "Àpapọ̀",
+    "fee": "Owó iṣẹ́",
+    "net": "Tí a gbà",
+    "voucher": "Fáòṣà"
+  },
+  "receiptView": {
+    "title": "Rísíìtì ìtọ́jú",
+    "voucher": "Vóṣà",
+    "clinic": "Kílíníkì",
+    "service": "Iṣẹ́",
+    "amount": "Iye tí a san",
+    "settled": "Ọjọ́ tí a san án",
+    "print": "Tẹ̀ ẹ́ jáde",
+    "pdf": "Gba PDF",
+    "back": "Padà sí vóṣà",
+    "notSettled": "Vóṣà yìí kò tíì ní rísíìtì. A máa ń fúnni ní rísíìtì nígbà tí a bá san owó kílíníkì.",
+    "view": "Wo rísíìtì"
+  },
+  "breadcrumbs": {
+    "label": "Ọ̀nà ojú-ewé",
+    "home": "Ilé"
+  },
+  "clinicCompare": {
+    "title": "Ìfiwéra àwọn ilé ìwòsàn",
+    "pin": "Lẹ̀ mọ́ fún ìfiwéra",
+    "pinned": "A ti lẹ̀ mọ́",
+    "pinName": "Fi {name} wéra",
+    "unpin": "Yọ kúrò",
+    "unpinName": "Dáwọ́ ìfiwéra {name} dúró",
+    "clinic": "Ilé ìwòsàn",
+    "country": "Orílẹ̀-èdè",
+    "distance": "Jíjìnnà láti {name}",
+    "notOffered": "Kò sí"
+  },
+  "analytics": {
+    "title": "Clinic analytics",
+    "note": "Patient flow, peak hours, service times and bottlenecks from this clinic's vouchers.",
+    "visits": "Vouchers",
+    "averageService": "Average service time",
+    "averageServiceNote": "From claim to attestation",
+    "peakHour": "Peak hour",
+    "peakHoursNote": "Patient arrivals by UTC hour",
+    "bottleneck": "Bottleneck",
+    "bottleneckShare": "{minutes} average · {share}% of total stage time",
+    "stalled": "{count} voucher(s) are waiting longer than expected in a stage.",
+    "patientFlow": "Patient flow over time",
+    "patientFlowNote": "Funded, claimed and settled care for the last 14 UTC days.",
+    "noData": "No voucher activity yet.",
+    "date": "Date",
+    "funded": "Funded",
+    "claimed": "Claimed",
+    "settled": "Settled",
+    "flow": "Flow",
+    "peakHours": "Peak hours",
+    "serviceTimes": "Average stage times",
+    "stageFundedToClaimed": "Funded to claimed",
+    "stageClaimedToAttested": "Claimed to attested (service)",
+    "stageAttestedToSettled": "Attested to settled (payout)",
+    "bottleneckNote": "The slowest stage is flagged to help the desk target delays."
+  },
+  "documents": {
+    "title": "Verification documents",
+    "note": "Upload and manage licences, certifications and verification evidence. File details are kept in this browser.",
+    "kind": "Document type",
+    "kinds": {
+      "licence": "Licence",
+      "certification": "Certification",
+      "verification": "Verification evidence"
+    },
+    "expiry": "Expiry date (optional)",
+    "chooseFile": "Choose file",
+    "maxSize": "{size} maximum per file. PDF, PNG, JPEG or WebP.",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "e.g. Health ministry licence 2026",
+    "upload": "Upload document",
+    "empty": "No documents uploaded yet.",
+    "uploaded": "Uploaded {date}",
+    "expires": "Expires {date}",
+    "expirySoon": "Expiring soon",
+    "remove": "Remove",
+    "errorFile": "Choose a file to upload.",
+    "errorName": "The file needs a name.",
+    "errorKind": "Choose a document type.",
+    "errorType": "Only PDF, PNG, JPEG and WebP files are allowed.",
+    "errorSize": "The file is empty.",
+    "errorTooLarge": "The file is larger than the 5 MB limit.",
+    "errorExpiry": "Enter a valid expiry date.",
+    "errorAddress": "Connect the clinic wallet first.",
+    "errorStorage": "The document could not be saved in this browser."
+  },
+  "feedback": {
+    "title": "Rate your visit",
+    "note": "Tell us about your experience at this clinic. Your feedback helps improve care.",
+    "rating": "Your rating",
+    "rate": "Rate {rating} out of 5",
+    "comment": "Comments (optional)",
+    "commentPlaceholder": "What went well? What could be better?",
+    "submit": "Send feedback",
+    "thanksTitle": "Thank you for your feedback",
+    "thanksNote": "You rated this visit {rating} out of 5.",
+    "errorVoucher": "This voucher is missing.",
+    "errorRating": "Choose a rating from 1 to 5.",
+    "errorComment": "Keep the comment under 500 characters.",
+    "errorStorage": "The feedback could not be saved in this browser."
+  },
+  "adminParams": {
+    "title": "Protocol parameters",
+    "note": "View and adjust fees, caps and timeouts. Preview every change before you confirm it.",
+    "preview": "Preview changes",
+    "reset": "Reset",
+    "defaults": "Restore defaults",
+    "noChanges": "No changes to apply.",
+    "previewTitle": "Preview of changes",
+    "parameter": "Parameter",
+    "current": "Current",
+    "proposed": "Proposed",
+    "confirmNote": "{count} parameter(s) will change.",
+    "localNote": "These values are reviewed locally in this browser. On-chain setters are applied by the protocol administrator.",
+    "confirm": "Confirm and save",
+    "cancel": "Cancel",
+    "saved": "Protocol parameters saved.",
+    "range": "Allowed: {min}–{max}",
+    "fields": {
+      "protocolFeeBps": "Protocol fee",
+      "attesterShareBps": "Attester share",
+      "maxOpenVouchers": "Max open vouchers per clinic",
+      "maxEscrowUsdc": "Max escrow per clinic",
+      "disputeWindowHours": "Dispute window",
+      "claimGraceHours": "Claim grace period",
+      "voucherExpiryDays": "Voucher expiry"
+    },
+    "units": {
+      "bps": "bps",
+      "count": "vouchers",
+      "usdc": "USDC",
+      "hours": "hours",
+      "days": "days"
+    },
+    "error": {
+      "protocolFeeBps": "Fee must be a whole number from 0 to 1000 basis points.",
+      "attesterShareBps": "Share must be a whole number from 0 to 1000 basis points.",
+      "maxOpenVouchers": "Enter a whole number from 0 to 100000 (0 means no cap).",
+      "maxEscrowUsdc": "Enter a whole number from 0 to 10000000 (0 means no cap).",
+      "disputeWindowHours": "Enter a whole number from 1 to 720 hours.",
+      "claimGraceHours": "Enter a whole number from 1 to 720 hours.",
+      "voucherExpiryDays": "Enter a whole number from 1 to 365 days.",
+      "attesterShareAboveFee": "Attester share cannot exceed the protocol fee."
+    }
+  },
   "density": {
     "label": "Ààyè nínú àtòjọ",
     "comfortable": "Gbòòrò",
@@ -739,66 +1137,5 @@
     "claimed": "A ti gba vóṣà #{id}.",
     "startOver": "Bẹ̀rẹ̀ lẹ́ẹ̀kan sí i",
     "lastCheckedIn": "A ti gba vóṣà #{id} wọlé. A ti ṣetán fún aláìsàn tó kàn."
-  },
-  "sponsor": {
-    "title": "Matching sponsors",
-    "intro": "Put a budget behind someone else's voucher. When a voucher matches your rules, the desk funds a second voucher for the same care — the clinic claims and settles it like any other.",
-    "notConfigured": "Matching sponsors are not configured for this deployment.",
-    "connectWallet": "Connect the sponsor's wallet to manage this desk.",
-    "budget": "Budget",
-    "deposited": "Deposited",
-    "committed": "Committed",
-    "refunded": "Refunded",
-    "withdrawn": "Withdrawn",
-    "available": "Available to match",
-    "deskBalance": "Desk token balance",
-    "deposit": "Add to budget",
-    "depositAmount": "Amount (USDC)",
-    "depositNote": "The money moves into the sponsor contract and is only spent on a matching voucher, or returned by withdrawing.",
-    "rules": "Matching rules",
-    "rulesNote": "Your rules apply only to your budget. A ratio of 100% adds as much as the funder put in.",
-    "matchPercent": "Match (% of voucher)",
-    "cap": "Maximum per voucher (USDC)",
-    "minimum": "Minimum voucher (USDC)",
-    "minAgeDays": "Voucher must be at least (days old)",
-    "countries": "Eligible countries (comma-separated, blank = any)",
-    "services": "Eligible service codes (comma-separated, blank = any)",
-    "saveRules": "Save rules",
-    "rulesSaved": "Rules saved.",
-    "notSet": "No rules set yet",
-    "openMatches": "Open matches",
-    "noOpenMatches": "No matches are open. They appear here once a voucher qualifies.",
-    "matchVoucher": "Match a voucher",
-    "voucherId": "Voucher number",
-    "match": "Match",
-    "withdraw": "Withdraw unused budget",
-    "withdrawAmount": "Amount (USDC)",
-    "withdrawNote": "Only money not committed to an open match can be withdrawn.",
-    "reconcile": "Refresh budget",
-    "ruleSavedRefresh": "The indexer is not involved: this page reads the contract directly.",
-    "error": {
-      "matchBps": "Enter a match between 0.01% and 2000%.",
-      "cap": "The per-voucher cap must be greater than zero.",
-      "minimum": "The minimum cannot be negative.",
-      "age": "The voucher age must be zero or more days.",
-      "countries": "Use two-letter ISO country codes, without duplicates.",
-      "services": "Use whole service codes, without duplicates."
-    }
-  },
-  "governance": {
-    "title": "Contract governance",
-    "description": "Who controls each contract, and how that changed. Funders can verify which addresses can resolve disputes and approve clinics.",
-    "currentAdmins": "Current admins",
-    "pendingAdmins": "Pending admins",
-    "pendingNote": "Nominated but not yet accepted. The two-step admin protocol requires the new admin to confirm before taking effect.",
-    "recentChanges": "Recent changes",
-    "noChanges": "No governance changes recorded yet.",
-    "noContracts": "No governance data available.",
-    "actionAdded": "added",
-    "actionRemoved": "removed",
-    "viewTx": "View transaction",
-    "updatedAt": "Last indexed",
-    "loadingError": "Could not load governance data. The indexer may be unavailable.",
-    "contract": "Contract"
   }
 }

@@ -30,7 +30,10 @@
     },
     "toast": {
       "notifications": "Notifications",
-      "dismiss": "Dismiss notification"
+      "dismiss": "Dismiss notification",
+      "copied": "An kwafa",
+      "copyFailed": "An kasa kwafa",
+      "saved": "An adana"
     },
     "commandPalette": {
       "title": "Go to",
@@ -55,7 +58,10 @@
         "faq": "Frequently asked questions",
         "privacy": "Privacy information",
         "adminLabel": "Admin",
-        "admin": "Administration"
+        "admin": "Administration",
+        "help": "Gyara matsalolin walat da ma'amaloli",
+        "inbox": "Abin da ke bukatar kulawarka",
+        "import": "Biya takardun shaida daga fayil na CSV ko JSON"
       }
     },
     "demoTour": {
@@ -207,7 +213,8 @@
     "updateAvailable": "A new version is ready.",
     "reloadToUpdate": "Reload to update",
     "mockModeBadge": "Mock Data",
-    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated."
+    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated.",
+    "howToFix": "Yadda za a gyara wannan"
   },
   "social": {
     "footer": "SCI Healthcare — care vouchers on Stellar",
@@ -237,7 +244,11 @@
     "attesters": "Attesters",
     "privacy": "Privacy",
     "docs": "Docs",
-    "sponsor": "Sponsor"
+    "sponsor": "Sponsor",
+    "help": "Taimako",
+    "inbox": "Abubuwan da ke jira",
+    "import": "Biya daga jeri",
+    "inboxAllRoles": "Duba duk abin da ke jiran wannan walat."
   },
   "language": {
     "en": "English",
@@ -501,6 +512,31 @@
         "waitingDisputeWindow": "Care is confirmed. The payment releases once the dispute window closes.",
         "disputed": "A dispute is open, so the payment is frozen until an administrator resolves it.",
         "releasePayment": "A confirmed voucher is ready below. Release the payment to receive the money."
+      },
+      "Claimed": {
+        "funder": "The clinic has confirmed care was provided and is awaiting review.",
+        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
+        "patient": "Care has been received at the clinic and is being processed."
+      },
+      "Attested": {
+        "funder": "Care was verified by an independent reviewer and is ready to settle.",
+        "clinic": "Service verified. Funds can now be released to the clinic.",
+        "patient": "Care has been verified and completed."
+      },
+      "Settled": {
+        "funder": "Payment has been released to the clinic.",
+        "clinic": "Payment has been released to your wallet.",
+        "patient": "Care completed and payment settled."
+      },
+      "Disputed": {
+        "funder": "A dispute has been opened and payment is paused pending resolution.",
+        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
+        "patient": "This voucher has an open inquiry and is paused."
+      },
+      "Refunded": {
+        "funder": "Escrowed funds have been returned to your wallet.",
+        "clinic": "This voucher was cancelled or refunded to the funder.",
+        "patient": "This voucher was cancelled or refunded."
       }
     },
     "openInMaps": "Open in maps",
@@ -587,34 +623,34 @@
     "presenceCodePlaceholder": "e.g. 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
     "statusExplanation": {
       "Funded": {
-        "funder": "Payment is held safely in escrow until care is provided.",
-        "clinic": "Funds are reserved in escrow. Deliver care and submit a claim to receive payment.",
-        "patient": "Care is covered and waiting. Show this voucher at the clinic to receive care."
+        "funder": "Your voucher is funded. The clinic can claim it when the patient arrives.",
+        "clinic": "A voucher is funded for this clinic. Claim it when the patient arrives.",
+        "patient": "Care for you has been paid for. Tell the clinic when you arrive."
       },
       "Claimed": {
-        "funder": "The clinic has confirmed care was provided and is awaiting review.",
-        "clinic": "Claim submitted. Awaiting attestation by a trusted reviewer.",
-        "patient": "Care has been received at the clinic and is being processed."
+        "funder": "The clinic has claimed the voucher and is waiting for an attester to confirm care.",
+        "clinic": "You have claimed this voucher. An attester will confirm care was delivered.",
+        "patient": "The clinic has noted your visit. An attester will confirm the care."
       },
       "Attested": {
-        "funder": "Care was verified by an independent reviewer and is ready to settle.",
-        "clinic": "Service verified. Funds can now be released to the clinic.",
-        "patient": "Care has been verified and completed."
+        "funder": "An attester confirmed care was delivered. The dispute window is open.",
+        "clinic": "An attester confirmed care was delivered. Payment settles after the dispute window.",
+        "patient": "An attester confirmed your care. The clinic will be paid after the dispute window."
       },
       "Settled": {
-        "funder": "Payment has been released to the clinic.",
-        "clinic": "Payment has been released to your wallet.",
-        "patient": "Care completed and payment settled."
+        "funder": "The care was confirmed and the clinic has been paid.",
+        "clinic": "The voucher has settled and payment has been released to the clinic.",
+        "patient": "Your care is complete and the clinic has been paid."
       },
       "Disputed": {
-        "funder": "A dispute has been opened and payment is paused pending resolution.",
-        "clinic": "A dispute was opened for this voucher. Payment is on hold pending resolution.",
-        "patient": "This voucher has an open inquiry and is paused."
+        "funder": "You disputed this voucher. An administrator will review it.",
+        "clinic": "This voucher is disputed. An administrator will review it.",
+        "patient": "This voucher is under review by an administrator."
       },
       "Refunded": {
-        "funder": "Escrowed funds have been returned to your wallet.",
-        "clinic": "This voucher was cancelled or refunded to the funder.",
-        "patient": "This voucher was cancelled or refunded."
+        "funder": "The voucher was refunded to the funder.",
+        "clinic": "The voucher was refunded to the funder and cannot be claimed.",
+        "patient": "This voucher was refunded. No care payment will be made for it."
       }
     },
     "redirect": {
@@ -707,6 +743,82 @@
     "tooltip": "Estimate at the exchange rate of {date}. You pay and the clinic receives the USDC amount.",
     "help": "Show an approximate local-currency amount next to USDC. USDC is still the amount charged."
   },
+  "my": {
+    "selectAllVisible": "Select all on this page ({count})",
+    "selectVoucher": "Select voucher #{id}",
+    "selectedCount": "{count} selected",
+    "exportSelected": "Download selected CSV",
+    "refundSelected": "Refund selected ({count})",
+    "refundAll": "Refund all ({count})",
+    "refundingCount": "Refunding {current}/{total}…",
+    "refundProgress": "{current} of {total}",
+    "refundingVoucher": "Refunding voucher #{id}…",
+    "refundedSummary": "Refunded {count} voucher(s) successfully:",
+    "refundFailedSummary": "Failed to refund {count} voucher(s):",
+    "recommendations": {
+      "title": "Recommended for you",
+      "note": "Clinics and services to fund next, based on your past vouchers and the clinic directory.",
+      "reasonPastClinic": "You funded this clinic before",
+      "reasonPastService": "You funded this service before",
+      "reasonRegion": "In a country you have funded",
+      "reasonHighImpact": "High-impact opportunity",
+      "fund": "Fund this care"
+    }
+  },
+  "earningsPage": {
+    "title": "Kuɗin shiga",
+    "viewHistory": "Duba tarihin biyan kuɗi",
+    "backToDesk": "← Teburin asibiti",
+    "notRegistered": "Yi rajistar wannan jakar kuɗi a matsayin asibiti don ganin kuɗin shiga.",
+    "payoutHistory": "Tarihin biyan kuɗi",
+    "payoutsUnavailable": "Ba a iya loda tarihin biyan kuɗi ba.",
+    "noPayouts": "Babu biyan kuɗi tukuna.",
+    "date": "Kwanan wata",
+    "service": "Hidima",
+    "gross": "Jimla",
+    "fee": "Kuɗin hidima",
+    "net": "An karɓa",
+    "voucher": "Takardar shaida"
+  },
+  "breadcrumbs": {
+    "label": "Hanyar shafuka",
+    "home": "Gida"
+  },
+  "clinicCompare": {
+    "title": "Kwatanta asibitoci",
+    "pin": "Maƙala don kwatantawa",
+    "pinned": "An maƙala",
+    "pinName": "Kwatanta {name}",
+    "unpin": "Cire",
+    "unpinName": "Daina kwatanta {name}",
+    "clinic": "Asibiti",
+    "country": "Ƙasa",
+    "distance": "Nisa daga {name}",
+    "notOffered": "Ba a bayarwa"
+  },
+  "sessionRestore": {
+    "restored": "Kun dawo inda kuka tsaya: wannan shi ne allon da kake kai kafin manhajar ta sake lodawa.",
+    "interruptedTx": "Wata ma'amala tana kan gudana lokacin da shafin ya rufe. Ba a sake tura ta ba — duba ko ta wuce kafin ka sake gwadawa.",
+    "viewHistory": "Duba tarihin walat"
+  },
+  "diagnostics": {
+    "title": "Bincike",
+    "subtitle": "Kwafi waɗannan bayanai cikin saƙonka ga masu taimako. Suna bayyana wannan manhaja da wannan burauza — ba kai ba, ba walat ɗinka ba, ba kuma wani mara lafiya ba.",
+    "copy": "Kwafi kunshin taimako",
+    "copied": "An kwafi kunshin taimako. Liƙa shi cikin saƙonka ga masu taimako.",
+    "copyFailed": "Ba a iya kwafi kai tsaye ba. Zaɓi rubutun da ke cikin akwatin ka kwafe shi da kanka.",
+    "bundleLabel": "Kunshin taimako",
+    "recentErrors": "Kurakurai na baya-bayan nan a wannan shafi: {count}",
+    "clearErrors": "Share kurakurai na baya-bayan nan",
+    "includedTitle": "Abin da ke ciki",
+    "included": "Sigar manhaja da gininta, cibiyar sadarwa, sabobin API da RPC (adireshi kawai), irin walat ɗinka (ba adireshinsa ba), fasalolin da aka kunna, burauza, harshe da girman allo, da saƙonnin kuskure na baya-bayan nan daga wannan shafi.",
+    "excludedTitle": "Abin da ba a taɓa sakawa ba",
+    "excluded": "Adireshin walat, maɓallan sirri, lambobin shaida ko maɓallan mara lafiya, bayanan wanda zai amfana, lambobin takardar kulawa, adadin kuɗi, marasa lafiya da aka ajiye, bayanan ma'aikata da duk abin da aka rubuta a fom. Ana tsaftace saƙonnin kuskure daga duk abin da ya yi kama da maɓalli ko bayani kafin a ajiye su.",
+    "statusLink": "Duba ko sabis ɗin kansa yana aiki"
+  },
+  "common.installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
+  "common.installApp": "Sanya manhajar",
+  "common.installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa.",
   "density": {
     "label": "List density",
     "comfortable": "Comfortable",
@@ -776,19 +888,6 @@
     "claimed": "Voucher #{id} claimed.",
     "startOver": "Start over",
     "lastCheckedIn": "Voucher #{id} checked in. Ready for the next patient."
-  },
-  "my": {
-    "exportSelected": "Download selected CSV",
-    "refundAll": "Refund all ({count})",
-    "refundFailedSummary": "Failed to refund {count} voucher(s):",
-    "refundProgress": "{current} of {total}",
-    "refundSelected": "Refund selected ({count})",
-    "refundedSummary": "Refunded {count} voucher(s) successfully:",
-    "refundingCount": "Refunding {current}/{total}…",
-    "refundingVoucher": "Refunding voucher #{id}…",
-    "selectAllVisible": "Select all on this page ({count})",
-    "selectVoucher": "Select voucher #{id}",
-    "selectedCount": "{count} selected"
   },
   "offlineQueue": {
     "discard": "Discard",

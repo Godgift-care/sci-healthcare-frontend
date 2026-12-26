@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { useToast } from '@/components/Toast';
 import { shortAddress } from '@/lib/amounts';
 import { config, explorerAccount, friendbotUrl } from '@/lib/config';
 import { PASSKEY_WALLET_ID } from '@/lib/passkey';
@@ -13,6 +15,8 @@ import {
   type WalletPlatform,
 } from '@/lib/wallet-guidance';
 
+import { HelpLink } from './HelpLink';
+import { InboxMenuLink } from './InboxMenuLink';
 import { Button } from './ui';
 import { WalletGuidance } from './WalletGuidance';
 
@@ -25,11 +29,15 @@ export function ConnectButton() {
     isUnfunded,
     isLowXlm,
     spendableXlm,
+    error,
     connect,
     disconnect,
   } = useWallet();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const toast = useToast();
+  // The connection error the visitor has already dismissed.
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
   // Null until the wallet kit says nothing is installed; then the guidance
   // dialog shows the recommendation for the device (#317).
   const [guidancePlatform, setGuidancePlatform] = useState<WalletPlatform | null>(
@@ -96,21 +104,46 @@ export function ConnectButton() {
     try {
       await navigator.clipboard.writeText(address);
       setCopied(true);
+      toast.success(t('components.toast.copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard write failed
+      toast.error(t('components.toast.copyFailed'));
     }
   };
 
   if (!address) {
-    // The guidance dialog portals to <body>, so the trigger keeps the exact
-    // DOM it had before: adding a wrapper here would shift the header.
+    // The error is fixed to the viewport, so the trigger keeps the exact DOM
+    // it had before: adding a wrapper here would shift the header.
     return (
-      <Button onClick={() => void connect()} disabled={connecting}>
-        {connecting
-          ? t('components.connectButton.connecting')
-          : t('components.connectButton.connect')}
-      </Button>
+      <>
+        <Button
+          onClick={() => {
+            setDismissedError(null);
+            void connect();
+          }}
+          disabled={connecting}
+        >
+          {connecting
+            ? t('components.connectButton.connecting')
+            : t('components.connectButton.connect')}
+        </Button>
+        {error && error !== dismissedError && (
+          <div
+            role="alert"
+            className="fixed inset-x-4 bottom-4 z-[60] flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-start text-sm text-red-900 shadow-lg sm:start-auto sm:end-6 sm:bottom-6 sm:w-96"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setDismissedError(error)}
+              aria-label={t('common.close')}
+              className="-me-2 -mt-1 inline-grid h-8 w-8 flex-none place-items-center rounded-lg text-lg leading-none hover:bg-red-100"
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
+        )}
+      </>
     );
   }
 
@@ -203,7 +236,8 @@ export function ConnectButton() {
             <div className="my-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <p className="font-semibold">{t('components.connectButton.unfundedTitle')}</p>
               <p className="mt-1 text-[11px] leading-relaxed text-amber-800">
-                {t('components.connectButton.unfundedBody')}
+                {t('components.connectButton.unfundedBody')}{' '}
+                <HelpLink topic="low-xlm" />
               </p>
               {config.network === 'testnet' && (
                 <div className="mt-2">
@@ -233,7 +267,8 @@ export function ConnectButton() {
                     ? `${spendableXlm.toFixed(2)} XLM`
                     : t('components.connectButton.lowXlmUnknown')}
                 </span>
-                {t('components.connectButton.lowXlmBodyAfterAmount')}
+                {t('components.connectButton.lowXlmBodyAfterAmount')}{' '}
+                <HelpLink topic="low-xlm" />
               </p>
               {config.network === 'testnet' && (
                 <div className="mt-2">
@@ -251,6 +286,21 @@ export function ConnectButton() {
               )}
             </div>
           )}
+
+          {/* Needs-attention inbox (#495): mounted only while the menu is
+              open, so its queries never run on page load. */}
+          <div className="border-b border-[var(--color-line)] py-2">
+            <InboxMenuLink onNavigate={() => setOpen(false)} />
+            <Link
+              href="/help"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-[var(--color-ink-soft)] transition hover:bg-[var(--color-canvas)] hover:text-[var(--color-brand)]"
+            >
+              <span>{t('nav.help')}</span>
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
+          </div>
 
           {/* Explorer Link */}
           <div className="py-2">

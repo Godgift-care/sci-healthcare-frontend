@@ -27,7 +27,8 @@ export function parseRecentVoucherIds(snapshot: string): string[] {
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((id): id is string => typeof id === 'string' && /^\d+$/.test(id))
-      .reduce<string[]>((ids, id) => addRecentVoucherId(ids, id), []);
+      // Each id is added to the front, so start from the oldest.
+      .reduceRight<string[]>((ids, id) => addRecentVoucherId(ids, id), []);
   } catch {
     return [];
   }
@@ -53,7 +54,6 @@ export function rememberRecentVoucherId(id: string): void {
       ),
     ),
   );
-  if (saved) {
-    window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
-  }
+  // Storage may be unavailable in private browsing or by user policy.
+  if (saved) window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
 }

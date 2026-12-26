@@ -10,11 +10,15 @@
  * QR the patient brings) and never leaves it.
  */
 
-import { getStorageItem, setStorageItem, STORAGE_KEYS } from './storage';
+import {
+  getStorageItem,
+  setStorageItem,
+  STORAGE_KEY_PREFIXES,
+} from './storage';
+import { subtleCrypto } from './web-crypto';
 
 const SECRET_BYTES = 16;
-const SECRET_STORAGE_PREFIX = STORAGE_KEYS.PRESENCE_SECRET_PREFIX;
-const SCANNED_STORAGE_PREFIX = STORAGE_KEYS.PRESENCE_CODE_PREFIX;
+const SECRET_STORAGE_PREFIX = STORAGE_KEY_PREFIXES.PRESENCE_SECRET;
 
 function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -33,11 +37,10 @@ export async function presenceCommitment(secretHex: string): Promise<string> {
   if (!/^[0-9a-fA-F]+$/.test(clean) || clean.length === 0) {
     throw new Error('Presence secret must be hexadecimal');
   }
-  const bytes = Uint8Array.from(
-    clean.match(/.{2}/g) ?? [],
-    (pair) => parseInt(pair, 16),
+  const bytes = Uint8Array.from(clean.match(/.{2}/g) ?? [], (pair) =>
+    parseInt(pair, 16),
   );
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const digest = await subtleCrypto().digest('SHA-256', bytes);
   return toHex(new Uint8Array(digest));
 }
 
@@ -47,6 +50,22 @@ export async function presenceCommitment(secretHex: string): Promise<string> {
  */
 export function presenceQrPayload(voucherId: string, secret: string): string {
   return `sci-healthcare:presence:${voucherId}:${secret}`;
+}
+
+/** Hex characters in a presence code as this app generates it. */
+export const PRESENCE_CODE_LENGTH = SECRET_BYTES * 2;
+
+/**
+ * A presence code typed at the desk (#490), normalised to the form a scanned
+ * pass carries: lowercase hex, without the spaces or dashes a clerk may add
+ * while copying it off a printed pass. Null unless it is exactly the length
+ * this app generates, so a dropped or doubled character is caught at the desk
+ * rather than by a failed claim.
+ */
+export function normalisePresenceCode(input: string): string | null {
+  const clean = input.replace(/[\s-]/g, '').replace(/^0x/i, '').toLowerCase();
+  if (clean.length !== PRESENCE_CODE_LENGTH) return null;
+  return /^[0-9a-f]+$/.test(clean) ? clean : null;
 }
 
 /** Parses a presence payload scanned at the clinic desk. */
@@ -62,6 +81,7 @@ export function parsePresenceQrPayload(
 
 /** Remember a secret locally so its funder can print the pass again. */
 export function savePresenceSecret(voucherId: string, secret: string): void {
+  // With storage disabled, the QR shown right after funding still works.
   setStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
 }
 
@@ -70,21 +90,17 @@ export function getPresenceSecret(voucherId: string): string | null {
 }
 
 /**
- * Keep a code scanned from a patient's pass for the claim screen. Session
- * storage, not a URL: the secret must not appear in addresses or logs.
+ * Codes scanned from a patient's pass, waiting for the claim screen. Held in
+ * memory only: the desk opens the voucher with an in-app navigation, and a
+ * shared clinic computer should not keep the code afterwards. A reload
+ * forgets it, and the clerk can scan again or type it.
  */
+const scannedCodes = new Map<string, string>();
+
 export function saveScannedPresenceCode(voucherId: string, secret: string): void {
-  try {
-    window.sessionStorage.setItem(`${SCANNED_STORAGE_PREFIX}${voucherId}`, secret);
-  } catch {
-    // Storage disabled; the clerk can type the code instead.
-  }
+  scannedCodes.set(voucherId, secret);
 }
 
 export function getScannedPresenceCode(voucherId: string): string | null {
-  try {
-    return window.sessionStorage.getItem(`${SCANNED_STORAGE_PREFIX}${voucherId}`);
-  } catch {
-    return null;
-  }
+  return scannedCodes.get(voucherId) ?? null;
 }

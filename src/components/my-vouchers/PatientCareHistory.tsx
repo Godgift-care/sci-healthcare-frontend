@@ -195,7 +195,7 @@ export function PatientCareHistory() {
         await cameraElement.play();
 
         controls = await reader.decodeFromVideoDevice(
-          cameras[0]?.deviceId,
+          devices[0]?.deviceId,
           cameraElement,
           async (result, err) => {
             if (cancelled) return;

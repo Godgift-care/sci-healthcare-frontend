@@ -23,7 +23,11 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     context,
     browserName,
   }) => {
-    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
+    // clipboard-read is not a grantable permission outside Chromium (#345).
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const voucher = FUNDED_VOUCHER('781');
     await mockBackend(page, {
@@ -75,7 +79,11 @@ test.describe('Copy buttons for addresses and hashes (#78)', () => {
     context,
     browserName,
   }) => {
-    test.skip(browserName !== 'chromium', 'clipboard-write is not grantable outside Chromium');
+    // clipboard-read is not a grantable permission outside Chromium (#345).
+    test.skip(
+      browserName !== 'chromium',
+      'clipboard-read is not a grantable permission outside Chromium',
+    );
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await mockBackend(page, { provider: CLINIC });
 

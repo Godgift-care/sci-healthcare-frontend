@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   LOCALE: 'sci-locale',
   TESTNET_ACK: 'sci:testnet-notice-dismissed',
   LOW_BANDWIDTH: 'sci-low-bandwidth',
+  DENSITY: 'sci-density',
+  RECENT_FUNDED_CLINICS: 'sci-recent-funded-clinics',
   RECENT_VOUCHERS: 'sci-recent-voucher-ids',
   TOUR_DISMISSED: 'sci:demo-tour-done',
   PASSKEY_ID: 'sci:passkey:id',
@@ -27,16 +29,32 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
-  DENSITY: 'sci-density',
-  RECENT_FUNDED_CLINICS: 'sci-recent-funded-clinics',
+  CLINIC_FORM_DRAFTS: 'sci:clinic-form-drafts',
+  VOUCHER_FOLDERS: 'sci:voucher-folders',
+  FILTER_PRESETS: 'sci-filter-presets',
   EXPIRY_REMINDERS: 'expiry-reminders-enabled',
-  FX_CACHE: 'sci-fx-rates',
   LOCAL_CURRENCY: 'sci-local-currency',
-  PRESENCE_SECRET_PREFIX: 'sci-presence-secret:',
-  PRESENCE_CODE_PREFIX: 'sci-presence-code:',
+  FX_CACHE: 'sci-fx-rates',
+  LAST_SCREEN: 'sci:last-screen',
+  SCROLL_POSITIONS: 'sci:scroll-positions',
+  CLIENT_ERRORS: 'sci:client-errors',
+  CLINIC_DOCUMENTS: 'sci:clinic-documents',
+  BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
+  PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
+  APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
 } as const;
 
-export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+/** Families of keys that end in a record id, one entry per record. */
+export const STORAGE_KEY_PREFIXES = {
+  PRESENCE_SECRET: 'sci-presence-secret:',
+} as const;
+
+type StorageKeyPrefix =
+  (typeof STORAGE_KEY_PREFIXES)[keyof typeof STORAGE_KEY_PREFIXES];
+
+export type StorageKey =
+  | (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS]
+  | `${StorageKeyPrefix}${string}`;
 
 export interface StorageEntry {
   key: StorageKey;
@@ -91,6 +109,19 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
   {
     key: STORAGE_KEYS.LOCALE,
     purpose: 'Selected user interface language code (e.g. en, fr, sw).',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.DENSITY,
+    purpose: 'Compact or comfortable spacing for lists and tables.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.RECENT_FUNDED_CLINICS,
+    purpose:
+      'Public addresses of the clinics this browser most recently funded, offered as quick picks.',
     duration: 'Persistent',
     sensitive: false,
   },
@@ -161,46 +192,92 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     sensitive: false,
   },
   {
-    key: STORAGE_KEYS.DENSITY,
-    purpose: 'Compact or comfortable spacing for lists and tables.',
+    key: STORAGE_KEYS.CLINIC_FORM_DRAFTS,
+    purpose: 'Unsubmitted clinic registration and service form fields, keyed by public wallet address.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
-    key: STORAGE_KEYS.RECENT_FUNDED_CLINICS,
-    purpose: 'Public addresses of the clinics this browser most recently funded, offered as quick picks.',
+    key: STORAGE_KEYS.VOUCHER_FOLDERS,
+    purpose: 'Local funder-created folder names and voucher assignments, keyed by wallet address.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.FILTER_PRESETS,
+    purpose: 'Named filter combinations for the clinic directory and voucher lists.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
     key: STORAGE_KEYS.EXPIRY_REMINDERS,
-    purpose: 'Whether expiry reminder notifications are enabled for this browser.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.FX_CACHE,
-    purpose: 'Cached local-currency exchange rates and their UTC observation date.',
+    purpose: 'Whether voucher expiry reminders are turned on for this browser.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
     key: STORAGE_KEYS.LOCAL_CURRENCY,
-    purpose: 'The optional local currency used for on-page USDC estimates.',
+    purpose: 'Currency chosen for the local estimate shown beside USDC prices.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
-    key: STORAGE_KEYS.PRESENCE_SECRET_PREFIX,
-    purpose: 'Prefix for voucher presence proof secrets retained locally for a funder.',
+    key: STORAGE_KEYS.FX_CACHE,
+    purpose: 'Daily public exchange rates used for the local currency estimate.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLINIC_DOCUMENTS,
+    purpose: 'Local metadata for clinic verification documents and licences.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.BENEFICIARY_FEEDBACK,
+    purpose: 'Post-redemption beneficiary feedback ratings and comments.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.PROTOCOL_PARAMETERS,
+    purpose: 'Locally saved protocol parameter drafts for admin review.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.APPOINTMENTS,
+    purpose: 'Clinic appointments booked in this browser: the clinic, service and time.',
     duration: 'Persistent',
     sensitive: true,
   },
   {
-    key: STORAGE_KEYS.PRESENCE_CODE_PREFIX,
-    purpose: 'Prefix for presence codes carried in this browser for patient claim flows.',
+    // A prefix: one entry per voucher, ending in the voucher number.
+    key: STORAGE_KEY_PREFIXES.PRESENCE_SECRET,
+    purpose: 'Codes a patient must bring to the clinic, kept so the funder can print the pass again.',
     duration: 'Persistent',
     sensitive: true,
+  },
+  {
+    key: STORAGE_KEYS.LAST_SCREEN,
+    purpose:
+      'Last screen visited (path and view filters only) and whether a transaction was in flight, so a relaunch can return to it (#499). Expires after 30 minutes.',
+    duration: 'Persistent',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.SCROLL_POSITIONS,
+    purpose:
+      'Scroll offset of recently visited screens in this tab, restored on back and forward navigation (#498).',
+    duration: 'Session',
+    sensitive: false,
+  },
+  {
+    key: STORAGE_KEYS.CLIENT_ERRORS,
+    purpose:
+      'The last few client error messages in this tab, scrubbed of addresses and references, for the diagnostics support bundle (#500).',
+    duration: 'Session',
+    sensitive: false,
   },
 ] as const;
 
@@ -260,18 +337,82 @@ export function removeStorageItem(key: string): boolean {
   }
 }
 
+function getSessionStorage(): Storage | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /**
- * Clears all registered keys managed by this application.
+ * Reads a tab-scoped value (registry duration `Session`) from
+ * sessionStorage. Returns null if storage is unavailable or blocked.
+ */
+export function getSessionItem(key: StorageKey): string | null {
+  const storage = getSessionStorage();
+  if (!storage) return null;
+  try {
+    return storage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Writes a tab-scoped value to sessionStorage. Fails silently if blocked. */
+export function setSessionItem(key: StorageKey, value: string): boolean {
+  const storage = getSessionStorage();
+  if (!storage) return false;
+  try {
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes a tab-scoped value from sessionStorage. */
+export function removeSessionItem(key: StorageKey): boolean {
+  const storage = getSessionStorage();
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Clears all registered keys managed by this application, from
+ * localStorage and, for `Session` entries, from sessionStorage too.
  */
 export function clearAppStorage(): void {
   const storage = getStorage();
-  if (!storage) return;
-  try {
-    for (const entry of STORAGE_REGISTRY) {
-      storage.removeItem(entry.key);
+  if (storage) {
+    try {
+      for (const entry of STORAGE_REGISTRY) {
+        storage.removeItem(entry.key);
+      }
+      // Collected first: removing while iterating shifts the indexes.
+      const prefixes = Object.values(STORAGE_KEY_PREFIXES);
+      const recordKeys: string[] = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key && prefixes.some((prefix) => key.startsWith(prefix))) {
+          recordKeys.push(key);
+        }
+      }
+      for (const key of recordKeys) storage.removeItem(key);
+    } catch {
+      // Ignore restricted access
     }
-  } catch {
-    // Ignore restricted access
+  }
+  for (const entry of STORAGE_REGISTRY) {
+    if (entry.duration === 'Session') removeSessionItem(entry.key);
   }
 }
 

@@ -1,13 +1,20 @@
 'use client';
 
+import { LocalEstimate } from '@/components/LocalEstimate';
 import { DetailLink } from '@/components/DetailLink';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 
 import useSWR from 'swr';
 
 import { ApiError } from '@/lib/api';
-import { formatCurrency, formatDate, formatUsdc, shortAddress } from '@/lib/amounts';
+import {
+  formatCurrency,
+  formatDate,
+  formatUsdc,
+  shortAddress,
+} from '@/lib/amounts';
 import { config, explorerContract, explorerTx } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import { type VoucherAction } from '@/lib/voucher-actions';
@@ -19,7 +26,10 @@ import {
   useVoucher,
   useVoucherEvents,
 } from '@/lib/hooks';
-import { voucher as voucherContract, sponsor as sponsorDesk } from '@/lib/protocol';
+import {
+  voucher as voucherContract,
+  sponsor as sponsorDesk,
+} from '@/lib/protocol';
 import { getPresenceSecret } from '@/lib/presence-proof';
 import { eligibleRedirects } from '@/lib/redirect';
 import { problemReportUrl } from '@/lib/report-problem';
@@ -32,6 +42,7 @@ import {
   type VoucherRole,
 } from '@/lib/timeline';
 import { useWallet } from '@/lib/wallet';
+import { BeneficiaryFeedback } from '@/components/BeneficiaryFeedback';
 import { CopyValue } from '@/components/CopyValue';
 import { ShareReceiptButton } from '@/components/ShareReceiptButton';
 import { CopyVoucherDetails } from '@/components/CopyVoucherDetails';
@@ -47,9 +58,12 @@ import {
   Modal,
   StatusBadge,
 } from '@/components/ui';
+import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { useToast } from '@/components/Toast';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { buildVoucherExpiryIcs } from '@/lib/ics';
 import { useLocaleContext } from '@/i18n/LocaleContext';
+import { detailHref } from '@/lib/detail-prefetch';
 
 /**
  * Voucher ids are positive integers. Anything else (empty, non-numeric,
@@ -95,9 +109,10 @@ export default function VoucherPage({
       const url = typeof window !== 'undefined' ? window.location.href : '';
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast.success(t('components.toast.copied'));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard write failed
+      toast.error(t('components.toast.copyFailed'));
     }
   }
 
@@ -173,7 +188,9 @@ export default function VoucherPage({
   const reduceAction = v.status === 'Funded' ? 'reduce' : null;
   const actions =
     address === v.funder
-      ? reduceAction !== null ? [...funderActions, 'reduce'] : funderActions
+      ? reduceAction !== null
+        ? [...funderActions, 'reduce']
+        : funderActions
       : address === v.provider.address
         ? (['claim', 'settle'] as const)
         : (['settle', 'refund'] as const);
@@ -266,18 +283,24 @@ export default function VoucherPage({
 
   return (
     <div className="voucher-print-page space-y-6 print:space-y-3">
+      <Breadcrumbs
+        items={[
+          { label: v.provider.name, href: detailHref({ kind: 'clinic', id: v.provider.address }) },
+          { label: v.serviceLabel ?? `Service ${v.serviceCode}` },
+        ]}
+      />
       {isChainFallback && (
         <div className="print:hidden">
           <Alert kind="info">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">{t('voucher.chainDataBannerTitle')}</span>
+              <span className="font-semibold">
+                {t('voucher.chainDataBannerTitle')}
+              </span>
               <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-sky-800">
                 {t('voucher.chainDataBadge')}
               </span>
             </div>
-            <p className="mt-1 text-xs">
-              {t('voucher.chainDataBannerText')}
-            </p>
+            <p className="mt-1 text-xs">{t('voucher.chainDataBannerText')}</p>
           </Alert>
         </div>
       )}
@@ -295,7 +318,9 @@ export default function VoucherPage({
               aria-label="Copy link"
             >
               {copied ? (
-                <span className="font-medium text-emerald-700">{t('voucher.linkCopied')}</span>
+                <span className="font-medium text-emerald-700">
+                  {t('voucher.linkCopied')}
+                </span>
               ) : (
                 <>
                   <svg
@@ -360,7 +385,8 @@ export default function VoucherPage({
             <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
               <span className="font-medium text-[var(--color-brand)]">
                 {t('voucher.matchedBy', {
-                  sponsor: names.get(match.sponsor) ?? shortAddress(match.sponsor),
+                  sponsor:
+                    names.get(match.sponsor) ?? shortAddress(match.sponsor),
                 })}
               </span>
               {' · '}
@@ -380,6 +406,7 @@ export default function VoucherPage({
           <div className="text-xs text-[var(--color-ink-soft)]">
             {t('common.usdc')}
           </div>
+          <LocalEstimate amount={v.amount} className="block" />
         </div>
       </div>
 
@@ -464,7 +491,8 @@ export default function VoucherPage({
             <Field label={t('voucher.disputeOutcome')}>
               <span className="font-medium">
                 {v.disputeOutcome}
-                {v.disputeResolvedAt && ` · ${formatDate(v.disputeResolvedAt, locale)}`}
+                {v.disputeResolvedAt &&
+                  ` · ${formatDate(v.disputeResolvedAt, locale)}`}
               </span>
             </Field>
           )}
@@ -472,14 +500,23 @@ export default function VoucherPage({
             <Field label={t('voucher.careReceipt')}>
               <div className="flex flex-wrap items-center gap-2">
                 <span>
-                  {t('voucher.minted')} {formatDate(v.receipt.settledAt, locale)}
+                  {t('voucher.minted')}{' '}
+                  {formatDate(v.receipt.settledAt, locale)}
                 </span>
+                <Link href={`/vouchers/${v.id}/receipt`} className="underline print:hidden">
+                  {t('receiptView.view')}
+                </Link>
+                {/* Public receipt facts only; never the patient reference (#122). */}
                 <ShareReceiptButton
+                  className="print:hidden"
                   receipt={{
                     voucherId: v.id,
-                    service: v.serviceLabel ?? `Service ${v.serviceCode}`,
-                    amount: v.receipt.amountDisplay,
-                    clinic: v.provider.name,
+                    service:
+                      v.receipt.serviceLabel ??
+                      v.serviceLabel ??
+                      `Service ${v.serviceCode}`,
+                    clinic: v.receipt.providerName ?? v.provider.name,
+                    amount: formatUsdc(v.receipt.amount, locale),
                     settledOn: formatDate(v.receipt.settledAt, locale),
                   }}
                 />
@@ -487,7 +524,13 @@ export default function VoucherPage({
             </Field>
           )}
           <div className="space-y-4 print:hidden">
-            <Field label={t('voucher.patientReference')}>
+            <Field
+              label={
+                <GlossaryTerm term="beneficiaryRef">
+                  {t('voucher.patientReference')}
+                </GlossaryTerm>
+              }
+            >
               <CopyValue
                 value={v.beneficiaryRef}
                 display={`${v.beneficiaryRef.slice(0, 16)}…`}
@@ -503,6 +546,10 @@ export default function VoucherPage({
           </div>
         </Card>
       </div>
+
+      {v.status === 'Settled' && (
+        <BeneficiaryFeedback voucherId={v.id} t={t} />
+      )}
 
       {/* A funded voucher whose clinic cannot deliver can be moved before
           the patient attends (#287). Only the funder may redirect it. */}

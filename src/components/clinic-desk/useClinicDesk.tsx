@@ -25,9 +25,11 @@ import { registry, voucher as protocol, type ProviderStanding } from '@/lib/prot
 import {
   VOUCHER_STATUSES,
   filterVouchers,
+  serviceOptions,
   statusCounts,
 } from '@/lib/voucher-filters';
 import { useWallet } from '@/lib/wallet';
+import type { VoucherAdvancedFilterKey } from '@/components/my-vouchers/VoucherAdvancedFilters';
 import { useToast } from '@/components/Toast';
 import { ExplorerLink } from '@/components/ui';
 import { useLocaleContext } from '@/i18n/LocaleContext';
@@ -47,13 +49,20 @@ const subscribeToTimeZone = () => () => {};
 const getBrowserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const getServerTimeZone = (): null => null;
 
+const NO_ADVANCED_FILTERS: Record<VoucherAdvancedFilterKey, string> = {
+  fromDate: '',
+  toDate: '',
+  minAmount: '',
+  maxAmount: '',
+  serviceCode: '',
+};
+
 export function useClinicDesk() {
   const router = useRouter();
   const { address, signTransaction, connect } = useWallet();
   const { t, locale } = useLocaleContext();
 
   const [busy, setBusy] = useState(false);
-  const [scannerOpen, setScannerOpen] = useState(false);
   const toast = useToast();
 
   const [name, setName] = useState('');
@@ -65,6 +74,7 @@ export function useClinicDesk() {
 
   const [statusFilter, setStatusFilter] = useState<VoucherStatus | null>(null);
   const [search, setSearch] = useState('');
+  const [advanced, setAdvanced] = useState(NO_ADVANCED_FILTERS);
   const [settleAllBusy, setSettleAllBusy] = useState(false);
   const [settleProgress, setSettleProgress] = useState<{
     done: number;
@@ -140,18 +150,27 @@ export function useClinicDesk() {
         ? provider.status
         : null;
 
-  const { data: capacity } = useSWR(
-    address && standing === 'Active' ? ['registry-capacity', address] : null,
+  // Capacity (#284): the contract's declared maximum and the clinic's own
+  // open-voucher count, both read on chain so the desk and a funder agree.
+  const registered = standing !== null && standing !== 'Unregistered';
+  const { data: capacity, mutate: mutateCapacity } = useSWR(
+    address && registered ? ['registry:capacity', address] : null,
     () => registry.capacity(address!),
   );
-  const { data: exposure } = useSWR(
-    address && standing === 'Active' ? ['voucher-exposure', address] : null,
+  const { data: exposure, mutate: mutateExposure } = useSWR(
+    address && registered ? ['voucher:exposure', address] : null,
     () => protocol.exposure(address!),
   );
-  const outstanding = exposure?.vouchers ?? 0;
-  const full = capacity !== undefined && capacity > 0 && outstanding >= capacity;
+  const outstanding = exposure?.vouchers ?? null;
+  const full =
+    capacity !== undefined &&
+    capacity > 0 &&
+    outstanding !== null &&
+    outstanding >= capacity;
 
   function refreshAll() {
+    void mutateCapacity();
+    void mutateExposure();
     void refreshProvider();
     void refreshStats();
     void refreshEarnings();
@@ -203,19 +222,8 @@ export function useClinicDesk() {
         id: f.id,
         error: humaniseError(f.error, undefined, locale),
       }));
+      // The summary on the desk lists what was paid and what was not.
       setSettleSummary({ settled: res.settled, failed });
-      if (res.settled.length > 0 && failed.length === 0) {
-        toast.success(t('clinic.settledCountSuccess', { count: res.settled.length }));
-      } else if (res.settled.length > 0) {
-        toast.error(
-          t('clinic.settledPartial', {
-            settled: res.settled.length,
-            failed: failed.length,
-          }),
-        );
-      } else if (failed.length > 0) {
-        toast.error(t('clinic.settleAllFailed'));
-      }
     } catch (err) {
       toast.error(humaniseError(err, undefined, locale));
     } finally {
@@ -271,12 +279,24 @@ export function useClinicDesk() {
     status: statusFilter,
     clinic: null,
     search,
+    ...advanced,
+    serviceCode: advanced.serviceCode ? Number(advanced.serviceCode) : null,
   });
-  const filtering = statusFilter !== null || search.trim() !== '';
+  const filtering =
+    statusFilter !== null ||
+    search.trim() !== '' ||
+    Object.values(advanced).some(Boolean);
+  const advancedFilters = {
+    ...advanced,
+    services: serviceOptions(vouchers),
+    onChange: (key: VoucherAdvancedFilterKey, value: string) =>
+      setAdvanced((current) => ({ ...current, [key]: value })),
+  };
 
   function clearFilters() {
     setStatusFilter(null);
     setSearch('');
+    setAdvanced(NO_ADVANCED_FILTERS);
   }
 
   return {
@@ -287,8 +307,6 @@ export function useClinicDesk() {
     t,
     locale,
     busy,
-    scannerOpen,
-    setScannerOpen,
     name,
     setName,
     country,
@@ -328,16 +346,6 @@ export function useClinicDesk() {
     capacity,
     outstanding,
     full,
-    capacityDraft,
-    setCapacityDraft,
-    scheduledCode,
-    setScheduledCode,
-    scheduledPrice,
-    setScheduledPrice,
-    scheduledAt,
-    setScheduledAt,
-    setCapacity,
-    schedulePrice,
     refreshAll,
     submit,
     settleable,
@@ -347,6 +355,7 @@ export function useClinicDesk() {
     counts,
     statusTabs,
     filtering,
+    advancedFilters,
     clearFilters,
   };
 }
