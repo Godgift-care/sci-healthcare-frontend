@@ -70,8 +70,15 @@ test('batch mode queues vouchers and reviews them with their actions', async ({
   // The batch is still there after leaving the desk.
   await page.reload();
   await expect(heading).toBeVisible();
-  await page.getByRole('button', { name: 'Remove #21 from the batch' }).click();
-  await expect(
-    page.getByRole('heading', { name: 'Scanned vouchers (1)' }),
-  ).toBeVisible();
+  // The desk above the list is still loading after the reload, so the button
+  // can move from under a click: press it again while it is still there.
+  const remove = page.getByRole('button', {
+    name: 'Remove #21 from the batch',
+  });
+  await expect(async () => {
+    if (await remove.isVisible()) await remove.click({ timeout: 2_000 });
+    await expect(
+      page.getByRole('heading', { name: 'Scanned vouchers (1)' }),
+    ).toBeVisible({ timeout: 1_000 });
+  }).toPass();
 });
