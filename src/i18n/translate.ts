@@ -1,6 +1,11 @@
 import en from '@/messages/en.json';
 
-import { defaultLocale, localeNumberFormats, type Locale } from './config';
+import {
+  defaultLocale,
+  localeNumberFormats,
+  type Locale,
+  type Messages,
+} from './config';
 
 /**
  * Translation core (#5, #278).
@@ -86,16 +91,24 @@ function interpolate(message: string, params?: TranslateParams): string {
  * Resolves a dot-delimited key in `locale`, falling back to English when the
  * translated catalogue is missing it. When the message is a plural bag and
  * `params.count` is a number, the matching plural category is selected.
+ *
+ * `feature` is a catalogue that only some routes load, kept out of the shared
+ * one so its text is not downloaded by every page. It is read first, and the
+ * shared catalogue still answers every key it does not have.
  */
 export function translate(
   locale: Locale,
   path: string,
   params?: TranslateParams,
+  feature?: Messages,
 ): string {
   const keys = path.split('.');
 
-  let value = readPath(catalogs[locale], keys);
-  if (value === undefined) value = readPath(catalogs[defaultLocale], keys);
+  const value =
+    readPath(feature?.[locale], keys) ??
+    readPath(catalogs[locale], keys) ??
+    readPath(feature?.[defaultLocale], keys) ??
+    readPath(catalogs[defaultLocale], keys);
   if (value === undefined) return path;
 
   if (value && typeof value === 'object') {

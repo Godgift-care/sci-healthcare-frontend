@@ -1,11 +1,9 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Link from 'next/link';
 
 import { toBaseUnits } from '@/lib/amounts';
-import { saveScannedPresenceCode } from '@/lib/presence-proof';
 import { registry } from '@/lib/protocol';
 import { Button, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
@@ -18,23 +16,17 @@ import {
   ClinicCapacitySection,
   ClinicDailySummarySection,
   ClinicDocumentsSection,
+  ClinicCheckIn,
   ClinicEarningsSection,
+  ClinicScanControl,
   ClinicPriceScheduleSection,
   ClinicRegistrationSection,
   ClinicServiceManagerSection,
   ClinicVoucherQueueSection,
+  ScannedBatchReview,
   STANDING_TEXT,
   useClinicDesk,
 } from '@/components/clinic-desk';
-
-// The camera decoder is large, so it loads when the scanner is opened.
-const QrScannerModal = dynamic(
-  () =>
-    import('@/components/QrScannerModal').then(
-      (module) => module.QrScannerModal,
-    ),
-  { ssr: false },
-);
 
 type ClinicTab = 'desk' | 'analytics' | 'documents';
 
@@ -53,7 +45,7 @@ export default function ClinicDeskPage() {
   }
 
   return (
-    <div className="clinic-desk-page space-y-8">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">{d.t('clinic.title')}</h1>
@@ -84,48 +76,13 @@ export default function ClinicDeskPage() {
             )}
         </div>
         <div>
-          <Button
-            variant="ghost"
-            onClick={() => d.setScannerOpen(true)}
-            className="flex items-center gap-1.5"
-            aria-label="Scan voucher QR code"
-          >
-            <svg
-              aria-hidden="true"
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            <span>{d.t('clinic.scanVoucherQr')}</span>
-          </Button>
+          <ClinicScanControl />
         </div>
       </div>
 
-      {d.scannerOpen && (
-        <WidgetBoundary label="The scanner">
-          <QrScannerModal
-            open={d.scannerOpen}
-            onClose={() => d.setScannerOpen(false)}
-            onScan={(voucherId, presenceSecret) => {
-              d.setScannerOpen(false);
-              // The code stays in memory; it is never put in a URL or stored.
-              if (presenceSecret) {
-                saveScannedPresenceCode(voucherId, presenceSecret);
-              }
-              d.router.push(`/vouchers/${voucherId}`);
-            }}
-          />
-        </WidgetBoundary>
-      )}
+      <WidgetBoundary label="Scanned vouchers">
+        <ScannedBatchReview />
+      </WidgetBoundary>
 
       <div role="group" aria-label={d.t('clinic.tabs.label')} className="flex flex-wrap gap-2">
         {CLINIC_TABS.map((item) => (
@@ -160,6 +117,10 @@ export default function ClinicDeskPage() {
 
       {tab === 'desk' && (
         <>
+      {/* Keyboard-first check-in (#505): code -> patient -> claim. Only an
+          active clinic can claim, so only it is offered the flow. */}
+      {d.standing === 'Active' && <ClinicCheckIn onDone={d.refreshAll} />}
+
       {d.standing !== null && (d.standing === 'Unregistered' || d.provider !== null) && (
         <ClinicChecklist
           status={d.standing}
@@ -211,10 +172,18 @@ export default function ClinicDeskPage() {
           setCountry={d.setCountry}
           submitting={d.busy}
           registerClinic={() =>
-            void d.submit(() =>
-              registry.registerProvider(d.address!, d.name, d.country, d.signTransaction!),
-            )
+            void d.submit(async () => {
+              const res = await registry.registerProvider(
+                d.address!,
+                d.name,
+                d.country,
+                d.signTransaction!,
+              );
+              d.resetRegistrationForm();
+              return res;
+            })
           }
+          draftSaved={d.draftSaved}
           t={d.t}
         />
       )}
@@ -250,6 +219,7 @@ export default function ClinicDeskPage() {
           }
           edit={d.edit}
           resetServiceForm={d.resetServiceForm}
+          draftSaved={d.draftSaved}
           locale={d.locale}
           t={d.t}
         />
@@ -316,6 +286,7 @@ export default function ClinicDeskPage() {
         search={d.search}
         setSearch={d.setSearch}
         filtering={d.filtering}
+        advancedFilters={d.advancedFilters}
         clearFilters={d.clearFilters}
         onSettleAll={() => void d.settleAll()}
         onDone={d.refreshAll}

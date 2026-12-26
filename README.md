@@ -122,7 +122,7 @@ Usage analytics is cookieless [Plausible](https://plausible.io), behind `NEXT_PU
 
 ## Error reporting
 
-Uncaught errors are reported to [Sentry](https://sentry.io), behind `NEXT_PUBLIC_SENTRY_DSN` — unset means the SDK never initialises. Every report passes through a `beforeSend` scrubber (`src/lib/error-reporting.ts`) that normalizes dynamic routes and redacts 64-hex digests, Stellar addresses and sensitive query parameters, so patient references, secret keys and beneficiary hashes never leave the browser. Tracing and session replay stay off.
+Uncaught errors are reported to [Sentry](https://sentry.io), behind `NEXT_PUBLIC_SENTRY_DSN` — unset means the SDK is never downloaded. Every report passes through a `beforeSend` scrubber (`src/lib/error-reporting.ts`) that normalizes dynamic routes and redacts 64-hex digests, Stellar addresses and sensitive query parameters, so patient references, secret keys and beneficiary hashes never leave the browser. Tracing and session replay stay off.
 
 ## Security headers
 
@@ -135,10 +135,14 @@ the optional Plausible/Sentry origins. `frame-ancestors 'none'` (with
 `Permissions-Policy`, `X-Content-Type-Options: nosniff` and
 `Cross-Origin-Opener-Policy: same-origin-allow-popups` follow it.
 
-The policy is sent as `Content-Security-Policy-Report-Only` by default: run the
-app with a real wallet, watch the console for violations, then build with
-`CSP_ENFORCE=1` to enforce it. Headers are baked in at build time, so redeploy
-after changing the variable. Covered by `tests/e2e/security-headers.spec.ts`.
+Inline scripts and styles need a nonce that changes with every response, so the
+policy has no `'unsafe-inline'` or `'unsafe-eval'` (#508). It is sent as
+`Content-Security-Policy-Report-Only` by default: violations are posted to
+`/api/csp-report` and logged without anything that identifies a visitor. Use the
+app with a real wallet, read the log, then build with `CSP_ENFORCE=1` to enforce
+it. That is decided at build time, so redeploy after changing the variable. The
+steps are in [docs/csp.md](docs/csp.md); covered by
+`tests/e2e/security-headers.spec.ts`.
 
 ## Low-bandwidth mode
 

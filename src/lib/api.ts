@@ -2,11 +2,13 @@ import {
   ApiError,
   createClient,
   type Attester,
-  type DailyRow,
   type DailyStats,
+  type GovernanceResponse,
+  type ListAttestersParams,
   type ListProvidersParams,
   type ListVouchersParams,
   type Provider,
+  type ProviderStats,
   type ReadyStatus,
   type Receipt,
   type ServiceCatalogueItem,
@@ -14,8 +16,11 @@ import {
   type Stats,
   type VersionInfo,
   type Voucher as ClientVoucher,
-  type VoucherStatus,
+  type VoucherEvent,
 } from '@sci-healthcare/client';
+import { parseVoucherEvents } from '@sci-healthcare/client';
+
+export { parseVoucherEvents };
 
 import { config } from './config';
 
@@ -32,10 +37,15 @@ export {
   type Attester,
   type DailyRow,
   type DailyStats,
+  type GovernanceChange,
+  type GovernanceContract,
+  type GovernanceResponse,
+  type ListAttestersParams,
   type ListProvidersParams,
   type ListVouchersParams,
   type Provider,
   type ProviderLocation,
+  type ProviderStats,
   type ReadyStatus,
   type Receipt,
   type ReceiptsResponse,
@@ -44,6 +54,7 @@ export {
   type ServicesResponse,
   type Stats,
   type VersionInfo,
+  type VoucherEvent,
   type VoucherStatus,
   type VouchersResponse,
 } from '@sci-healthcare/client';
@@ -74,141 +85,23 @@ export type Voucher = ClientVoucher & {
 export type VoucherDetail = Voucher & { receipt: Receipt | null };
 
 /**
- * One row of the indexer's append-only contract-event log (backend #13).
- *
- * Every processed event is stored once, in ledger order, with the hash of
- * the transaction that emitted it — the raw material for linking a
- * timeline step to Stellar Expert (#18). The generated client does not
- * expose this endpoint yet, so the shape stays local until it does.
+/**
+ * Everything one patient's health wallet shows: their vouchers, the
+ * receipts for the care already given, and what has been spent in total.
  */
-export type VoucherEvent = {
-  /** RPC event id; unique, and the indexer is idempotent on it. */
-  id?: string | number;
-  /** Address of the contract that emitted the event. */
-  contract?: string;
-  /** Event name as decoded from the topic, e.g. `voucher_created`. */
-  name: string;
-  /** Ledger the event was closed in; rows come back in this order. */
-  ledger?: number;
-  /** Hash of the transaction that emitted the event. */
-  txHash: string;
-  /** Ledger close time of the event. */
-  closedAt?: string;
-  /** The voucher this event belongs to, when the event carries one. */
-  voucherId?: string | number | null;
-  /** Decoded payload; addresses and amounts are strings, never numbers. */
-  data?: Record<string, unknown> | null;
+export type BeneficiaryWallet = {
+  vouchers: Voucher[];
+  receipts: Receipt[];
+  totalSpendDisplay: string | null;
 };
 
-/**
- * A clinic's own throughput (`GET /providers/:address/stats`, backend #10).
- *
- * Counts are returned for every voucher status, zero included, so the desk
- * can render the full breakdown without filling gaps itself. The settled
- * value is the gross escrow released on settled care; the net the clinic
- * received and the fee it paid live on each voucher (`settledNet`,
- * `settledFee`).
- *
- * The endpoint is not in the vendored generated client yet, so the shape is
- * declared locally and fetched through `rawGet`, like the attester routes.
- */
-export type ProviderStats = {
-  address: string;
-  name: string;
-  status: string;
-  vouchers: number;
-  byStatus: Record<VoucherStatus, number>;
-  settledVouchers: number;
-  settledValue: string;
-  settledValueDisplay?: string;
+/** The figures the admin overview reads in one go. */
+export type AdminDashboard = {
+  stats: Stats;
+  ready: ReadyStatus;
+  activeVouchers: number;
+  disputedVouchers: number;
 };
-
-/**
- * One admin-change entry in the governance log returned by `GET /governance`.
- *
- * Every time an admin is added or removed on a contract the indexer appends a
- * row here, in ledger order, so the UI can reconstruct the full chain of
- * custody. `txHash` links the step to Stellar Expert (#governance).
- */
-export type GovernanceChange = {
-  /** Contract address the change was applied to. */
-  contract: string;
-  /** Human-readable label, e.g. `registry`, `voucher`, `receipt`. */
-  contractLabel?: string;
-  /** Address of the admin being added or removed. */
-  admin: string;
-  /** `added` when the admin gained authority, `removed` when it was revoked. */
-  action: 'added' | 'removed' | string;
-  /** Transaction hash that emitted the event; links to Stellar Expert. */
-  txHash: string;
-  /** Ledger close time of the event. */
-  at: string;
-  /** Ledger number. */
-  ledger?: number;
-};
-
-/**
- * One contract's current governance snapshot.
- *
- * `currentAdmins` is the live set; `pendingAdmins` holds addresses that have
- * been nominated but not yet confirmed (the two-step admin-change protocol
- * used by the Soroban contracts); `changes` is the full audit trail in
- * ledger order.
- */
-export type GovernanceContract = {
-  /** Contract address. */
-  contract: string;
-  /** Human-readable label, e.g. `registry`, `voucher`, `receipt`. */
-  label: string;
-  /** Addresses currently authorised to administer this contract. */
-  currentAdmins: string[];
-  /** Addresses nominated but not yet accepted. */
-  pendingAdmins: string[];
-  /** Full ordered change log for this contract. */
-  changes: GovernanceChange[];
-};
-
-/**
- * Response shape for `GET /governance`.
- *
- * The generated client does not describe this endpoint yet, so the type is
- * local until the OpenAPI schema is updated. Delete the type and switch to the
- * generated one once it is available.
- */
-export type GovernanceResponse = {
-  contracts: GovernanceContract[];
-  /** ISO timestamp of the most recently indexed governance event. */
-  updatedAt?: string | null;
-};
-
-/**
- * Normalises the payload of `GET /vouchers/:id/events` into a plain list.
- *
- * The endpoint is new (backend #13) and its envelope is not settled yet,
- * so both shapes are accepted: a bare array, or an object carrying
- * `events`. Anything else — a 404 body from an indexer that predates the
- * endpoint, an empty object, a stray non-event row — becomes an empty
- * list, and the caller shows a timeline without links rather than an
- * error (#18).
- */
-export function parseVoucherEvents(body: unknown): VoucherEvent[] {
-  const list: unknown[] = Array.isArray(body)
-    ? body
-    : body &&
-        typeof body === 'object' &&
-        Array.isArray((body as { events?: unknown }).events)
-      ? (body as { events: unknown[] }).events
-      : [];
-
-  return list.filter(
-    (e): e is VoucherEvent =>
-      !!e &&
-      typeof e === 'object' &&
-      typeof (e as VoucherEvent).name === 'string' &&
-      typeof (e as VoucherEvent).txHash === 'string' &&
-      (e as VoucherEvent).txHash.length > 0,
-  );
-}
 
 /**
  * True for a `GET /ready` body, whichever HTTP status it came with.
@@ -245,13 +138,6 @@ function timedClient(signal?: AbortSignal | null) {
     fetch: (input, init) => fetch(input, { ...init, signal }),
   });
 }
-
-type AttestersResponse = {
-  total: number;
-  limit: number;
-  offset: number;
-  attesters: Attester[];
-};
 
 export const api = {
   /**
@@ -300,11 +186,41 @@ export const api = {
 
   /** Aggregate voucher counts and settled value for one clinic (backend #10). */
   providerStats: (address: string): Promise<ProviderStats> =>
-    client.rawGet<ProviderStats>(
-      `/providers/${encodeURIComponent(address)}/stats`,
-    ),
+    client.providerStats(address),
 
   vouchers: (params: ListVouchersParams) => client.vouchers(params),
+
+  /** Every voucher funded by an account, across all list-route pages. */
+  funderVouchers: async (address: string): Promise<Voucher[]> => {
+    const pageSize = 100;
+    const all: Voucher[] = [];
+    const seen = new Set<string>();
+    let offset = 0;
+
+    for (;;) {
+      const page = await client.vouchers({
+        funder: address,
+        limit: pageSize,
+        offset,
+      });
+      const countBeforePage = all.length;
+      for (const voucher of page.vouchers) {
+        if (seen.has(voucher.id)) continue;
+        seen.add(voucher.id);
+        all.push(voucher);
+      }
+
+      offset += page.vouchers.length;
+      if (
+        page.vouchers.length === 0 ||
+        all.length === countBeforePage ||
+        page.vouchers.length < pageSize ||
+        (typeof page.total === 'number' && offset >= page.total)
+      ) {
+        return all;
+      }
+    }
+  },
 
   /**
    * Every voucher received by a clinic, across list-route pages.
@@ -366,9 +282,7 @@ export const api = {
    */
   voucherEvents: async (id: string, init?: RequestInit): Promise<VoucherEvent[]> =>
     parseVoucherEvents(
-      await timedClient(init?.signal).rawGet<unknown>(
-        `/vouchers/${encodeURIComponent(id)}/events`,
-      ),
+      await timedClient(init?.signal).voucherEvents(id),
     ),
 
   /**
@@ -405,31 +319,92 @@ export const api = {
   ) => client.receipts({ beneficiaryRef, ...params }),
 
   /**
-   * Attester directory. Not part of the generated client yet, so it goes
-   * through `rawGet` with the documented response envelope.
+   * Full beneficiary health wallet. Both lists are paginated by the indexer;
+   * do not silently present only its first page as a complete patient record.
    */
-  attesters: (params?: { all?: boolean; limit?: number; offset?: number }) =>
-    client.rawGet<AttestersResponse>('/attesters', {
-      all: params?.all ? 'true' : 'false',
-      limit: params?.limit,
-      offset: params?.offset,
-    }),
+  beneficiaryWallet: async (
+    beneficiaryRef: string,
+  ): Promise<BeneficiaryWallet> => {
+    const pageSize = 100;
+    const vouchers: Voucher[] = [];
+    for (;;) {
+      const page = await client.vouchers({
+        beneficiaryRef,
+        limit: pageSize,
+        offset: vouchers.length,
+      });
+      vouchers.push(...page.vouchers);
+      if (
+        page.vouchers.length < pageSize ||
+        (typeof page.total === 'number' && vouchers.length >= page.total)
+      ) {
+        break;
+      }
+    }
 
-  attester: (address: string): Promise<Attester> =>
-    client.rawGet<Attester>(`/attesters/${encodeURIComponent(address)}`),
+    const firstReceiptPage = await client.receipts({
+      beneficiaryRef,
+      limit: pageSize,
+      offset: 0,
+    });
+    const receipts = [...firstReceiptPage.receipts];
+    while (
+      receipts.length < firstReceiptPage.total &&
+      firstReceiptPage.total > 0
+    ) {
+      const page = await client.receipts({
+        beneficiaryRef,
+        limit: pageSize,
+        offset: receipts.length,
+      });
+      receipts.push(...page.receipts);
+      if (page.receipts.length < pageSize) break;
+    }
+
+    return {
+      vouchers,
+      receipts,
+      totalSpendDisplay: firstReceiptPage.totalSpendDisplay ?? null,
+    };
+  },
+
+  /** Aggregates the existing indexer endpoints used by the admin overview. */
+  adminDashboard: async (): Promise<AdminDashboard> => {
+    const countByStatus = async (status: string): Promise<number> => {
+      const pageSize = 100;
+      let offset = 0;
+      for (;;) {
+        const page = await client.vouchers({ status, limit: pageSize, offset });
+        if (typeof page.total === 'number') return page.total;
+        offset += page.vouchers.length;
+        if (page.vouchers.length < pageSize) return offset;
+      }
+    };
+
+    const statuses = ['Funded', 'Claimed', 'Attested', 'Disputed'] as const;
+    const [stats, ready, ...counts] = await Promise.all([
+      client.stats(),
+      api.ready(),
+      ...statuses.map((status) => countByStatus(status)),
+    ]);
+
+    return {
+      stats,
+      ready,
+      activeVouchers: counts.reduce((total, count) => total + count, 0),
+      disputedVouchers: counts[statuses.length - 1] ?? 0,
+    };
+  },
+
+  /** Attester directory and one attester record. */
+  attesters: (params?: ListAttestersParams) => client.attesters(params),
+
+  attester: (address: string): Promise<Attester> => client.attester(address),
 
   services: (): Promise<ServicesResponse> => client.services(),
 
   service: (code: number): Promise<ServiceCatalogueItem> => client.service(code),
 
-  /**
-   * Contract governance snapshot: who controls each contract, pending admin
-   * nominations, and the full audit trail (`GET /governance`).
-   *
-   * Not in the generated client yet; fetched through `rawGet` with the
-   * documented response envelope. Delete the local type and this comment once
-   * the OpenAPI schema publishes the endpoint.
-   */
-  governance: (): Promise<GovernanceResponse> =>
-    client.rawGet<GovernanceResponse>('/governance'),
+  /** Contract governance snapshot: admins, pending nominations and history. */
+  governance: (): Promise<GovernanceResponse> => client.governance(),
 };

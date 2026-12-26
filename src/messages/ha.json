@@ -58,7 +58,11 @@
         "faq": "Frequently asked questions",
         "privacy": "Privacy information",
         "adminLabel": "Admin",
-        "admin": "Administration"
+        "admin": "Administration",
+        "help": "Gyara matsalolin walat da ma'amaloli",
+        "inbox": "Abin da ke bukatar kulawarka",
+        "import": "Biya takardun shaida daga fayil na CSV ko JSON",
+        "recurring": "Set up repeat voucher funding"
       }
     },
     "demoTour": {
@@ -216,7 +220,9 @@
     "updateAvailable": "A new version is ready.",
     "reloadToUpdate": "Reload to update",
     "mockModeBadge": "Mock Data",
-    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated."
+    "mockModeBanner": "Mock dev mode active: developing without a wallet or backend. All transactions and data are simulated.",
+    "howToFix": "Yadda za a gyara wannan",
+    "error": "An sami kuskure."
   },
   "social": {
     "footer": "SCI Healthcare — care vouchers on Stellar",
@@ -246,7 +252,14 @@
     "attesters": "Attesters",
     "privacy": "Privacy",
     "docs": "Docs",
-    "sponsor": "Sponsor"
+    "sponsor": "Sponsor",
+    "help": "Taimako",
+    "inbox": "Abubuwan da ke jira",
+    "import": "Biya daga jeri",
+    "inboxAllRoles": "Duba duk abin da ke jiran wannan walat.",
+    "clinic": "Ofishin asibiti",
+    "vouchers": "Takardun shaida",
+    "recurring": "Recurring"
   },
   "language": {
     "en": "English",
@@ -299,7 +312,11 @@
     "cameraUnavailable": "Camera unavailable",
     "manualPrompt": "Or enter voucher number manually",
     "manualPlaceholder": "e.g. 42 or paste URL",
-    "open": "Open"
+    "open": "Open",
+    "switchCamera": "Canja kyamara",
+    "torchOn": "Kunna fitila",
+    "torchOff": "Kashe fitila",
+    "torchUnavailable": "Ba a iya canja fitilar wannan kyamara ba."
   },
   "status": {
     "title": "Status",
@@ -560,7 +577,17 @@
     "priceNoticeError": "Choose a time at least 24 hours from now.",
     "requirePresence": "Require a code at the clinic",
     "requirePresenceNote": "The patient brings a code in their voucher pass. The clinic cannot claim without it. The code stays in this browser and never reaches the API.",
-    "requirePresenceReview": "Presence code required"
+    "requirePresenceReview": "Presence code required",
+    "desk": "Ofishin asibiti",
+    "addService": "Add service",
+    "monthlyBreakdown": "Monthly breakdown",
+    "monthlyBreakdownNote": "Settled earnings grouped by the month each voucher was funded (UTC).",
+    "month": "Month",
+    "noMonthlyEarnings": "No settled earnings yet.",
+    "registerButton": "Register clinic",
+    "settleAllFailed": "Some vouchers could not be settled. Try again.",
+    "settledCountSuccess": "{count} voucher(s) settled.",
+    "settledPartial": "{settled} settled, {failed} failed."
   },
   "admin": {
     "split": {
@@ -650,7 +677,31 @@
         "clinic": "The voucher was refunded to the funder and cannot be claimed.",
         "patient": "This voucher was refunded. No care payment will be made for it."
       }
-    }
+    },
+    "redirect": {
+      "action": "Use at a different clinic",
+      "choose": "Choose a clinic",
+      "confirm": "Move voucher",
+      "confirmIntro": "{clinic} will receive {price} and the voucher keeps its escrow of {amount}. Check the clinic and price before signing.",
+      "empty": "No other clinic currently offers this service at or below {amount}.",
+      "intro": "Only active clinics that offer this service at or below {amount} are listed.",
+      "loading": "Finding clinics…",
+      "moving": "Moving…",
+      "option": "{clinic} · {price}",
+      "success": "Voucher moved to {clinic}.",
+      "title": "Move voucher #{id}",
+      "error": "Could not move the voucher: {message}"
+    },
+    "staffNote": "Staff note",
+    "staffNoteAdd": "Add note",
+    "staffNoteClear": "Clear note",
+    "staffNoteEdit": "Edit note",
+    "staffNoteNote": "Kept on this device only. Not shared or backed up.",
+    "staffNotePlaceholder": "Patient called, coming Tuesday",
+    "staffNoteSave": "Save note",
+    "title": "Takardar shaida #{id}",
+    "protocolTitle": "SCI Healthcare Protocol · Baucan kulawa",
+    "qrAlt": "Lambar QR ta baucan #{id}"
   },
   "sponsor": {
     "title": "Matching sponsors",
@@ -773,5 +824,125 @@
     "country": "Ƙasa",
     "distance": "Nisa daga {name}",
     "notOffered": "Ba a bayarwa"
+  },
+  "sessionRestore": {
+    "restored": "Kun dawo inda kuka tsaya: wannan shi ne allon da kake kai kafin manhajar ta sake lodawa.",
+    "interruptedTx": "Wata ma'amala tana kan gudana lokacin da shafin ya rufe. Ba a sake tura ta ba — duba ko ta wuce kafin ka sake gwadawa.",
+    "viewHistory": "Duba tarihin walat"
+  },
+  "diagnostics": {
+    "title": "Bincike",
+    "subtitle": "Kwafi waɗannan bayanai cikin saƙonka ga masu taimako. Suna bayyana wannan manhaja da wannan burauza — ba kai ba, ba walat ɗinka ba, ba kuma wani mara lafiya ba.",
+    "copy": "Kwafi kunshin taimako",
+    "copied": "An kwafi kunshin taimako. Liƙa shi cikin saƙonka ga masu taimako.",
+    "copyFailed": "Ba a iya kwafi kai tsaye ba. Zaɓi rubutun da ke cikin akwatin ka kwafe shi da kanka.",
+    "bundleLabel": "Kunshin taimako",
+    "recentErrors": "Kurakurai na baya-bayan nan a wannan shafi: {count}",
+    "clearErrors": "Share kurakurai na baya-bayan nan",
+    "includedTitle": "Abin da ke ciki",
+    "included": "Sigar manhaja da gininta, cibiyar sadarwa, sabobin API da RPC (adireshi kawai), irin walat ɗinka (ba adireshinsa ba), fasalolin da aka kunna, burauza, harshe da girman allo, da saƙonnin kuskure na baya-bayan nan daga wannan shafi.",
+    "excludedTitle": "Abin da ba a taɓa sakawa ba",
+    "excluded": "Adireshin walat, maɓallan sirri, lambobin shaida ko maɓallan mara lafiya, bayanan wanda zai amfana, lambobin takardar kulawa, adadin kuɗi, marasa lafiya da aka ajiye, bayanan ma'aikata da duk abin da aka rubuta a fom. Ana tsaftace saƙonnin kuskure daga duk abin da ya yi kama da maɓalli ko bayani kafin a ajiye su.",
+    "statusLink": "Duba ko sabis ɗin kansa yana aiki"
+  },
+  "common.installAvailable": "Sanya SCI Healthcare don samun damar shiga cikin sauri.",
+  "common.installApp": "Sanya manhajar",
+  "common.installFailed": "Ba a iya sanya manhajar ba. Da fatan za a sake gwadawa.",
+  "density": {
+    "label": "List density",
+    "comfortable": "Comfortable",
+    "compact": "Compact",
+    "comfortableHint": "Comfortable: the standard spacing for lists and tables.",
+    "compactHint": "Compact: tighter lists and tables, to see more at once."
+  },
+  "voucherCopy": {
+    "action": "Copy details",
+    "hint": "Copy the voucher number, clinic, service, amount and status as text, for sharing where a link will not open. The patient reference is never included.",
+    "copied": "Voucher details copied",
+    "failed": "Could not copy the voucher details",
+    "heading": "SCI Healthcare care voucher #{id}",
+    "clinicLine": "Clinic: {value}",
+    "serviceLine": "Service: {value}",
+    "amountLine": "Amount: {value}",
+    "statusLine": "Status: {value}",
+    "serviceValue": "{label} (code {code})",
+    "serviceCodeOnly": "Service code {code}",
+    "amountValue": "{amount} USDC",
+    "statuses": {
+      "Funded": "Funded",
+      "Claimed": "Claimed",
+      "Attested": "Attested",
+      "Settled": "Settled",
+      "Disputed": "Disputed",
+      "Refunded": "Refunded"
+    }
+  },
+  "recentClinics": {
+    "title": "Fund again",
+    "clear": "Clear",
+    "fundAgain": "Fund {name} again",
+    "note": "Clinics you funded recently on this device. Only their public address is kept."
+  },
+  "checkIn": {
+    "title": "Patient check-in",
+    "intro": "Find the voucher, confirm the patient, then claim — without leaving the keyboard.",
+    "keyStart": "check in",
+    "keyContinue": "continue",
+    "keyReset": "start over",
+    "steps": {
+      "code": "Find voucher",
+      "patient": "Confirm patient",
+      "claim": "Claim"
+    },
+    "stepStatus": "Step {step} of {total}: {label}",
+    "codeLabel": "Voucher number or pass code",
+    "codePlaceholder": "Scan the pass, or type e.g. 42",
+    "codeHelp": "A barcode scanner types the pass for you. Press Enter to look the voucher up.",
+    "lookUp": "Find voucher",
+    "lookingUp": "Finding…",
+    "invalidCode": "That is not a voucher number or pass code. Type the number on the pass, or scan its QR code.",
+    "notFound": "No voucher #{id} was found. Check the number on the pass.",
+    "problems": {
+      "wrongClinic": "Voucher #{id} was funded for another clinic, so this desk cannot claim it.",
+      "alreadyClaimed": "Voucher #{id} has already been claimed (status: {status}).",
+      "notClaimable": "Voucher #{id} cannot be claimed (status: {status}).",
+      "expired": "Voucher #{id} has expired and can no longer be claimed."
+    },
+    "voucherSummary": "Voucher #{id} · {service} · {amount} USDC",
+    "expires": "Expires {date}",
+    "patientPrompt": "Ask the patient, or whoever holds their key, to type their reference and key, then press Enter.",
+    "patientConfirmed": "Patient confirmed. Press Enter to claim.",
+    "claim": "Claim voucher #{id}",
+    "queued": "Voucher #{id} is signed and saved on this device. The claim will be sent when the connection returns.",
+    "claimed": "Voucher #{id} claimed.",
+    "startOver": "Start over",
+    "lastCheckedIn": "Voucher #{id} checked in. Ready for the next patient."
+  },
+  "offlineQueue": {
+    "discard": "Discard",
+    "expired": "A queued claim expired before it could be submitted, so it was discarded. Nothing was sent to the clinic; claim the voucher again if the patient is still at the desk.",
+    "expiredTitle": "Queued claim discarded",
+    "failed": "Not submitted: {error}",
+    "note": "These claims were signed on this device and will be submitted automatically when the connection returns.",
+    "queuedStatus": "Queued",
+    "queuedToast": "Saved on this device. The claim will be submitted when the connection returns.",
+    "submitNow": "Submit now",
+    "submitting": "Submitting…",
+    "title": "Waiting to submit",
+    "validUntil": "Valid until {time}",
+    "voucher": "Voucher #{id}"
+  },
+  "home": {
+    "verifiedClinics": "Verified clinics",
+    "noClinics": "No clinics registered yet."
+  },
+  "funderImpact": {
+    "title": "Tasirin tallafin ku",
+    "vouchersFunded": "Jimillar baucan da kuka tallafa",
+    "careDelivered": "Kulawar da aka bayar",
+    "amountSettled": "Adadin da aka biya",
+    "amountRefunded": "Adadin da aka mayar",
+    "cachedAt": "An sabunta taƙaitaccen bayani {date}",
+    "offlineCached": "An kasa sabunta bayanai; ana nuna bayanan da aka adana. {error}"
   }
 }

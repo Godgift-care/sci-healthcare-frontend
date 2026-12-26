@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import type { MockConfirmation, MockRpcCall } from '@/lib/e2e-seam';
 
@@ -120,6 +120,20 @@ export async function hydrated(locator: Locator): Promise<void> {
       requestAnimationFrame(() => setTimeout(resolve, 50)),
     );
   });
+}
+
+/**
+ * Opens a footer link. The footer moves down while the page above it loads,
+ * so a click can land beside the link; try again until the page changes.
+ */
+export async function openFromFooter(page: Page, name: string, url: RegExp) {
+  const link = page
+    .getByRole('navigation', { name: 'Footer navigation' })
+    .getByRole('link', { name });
+  await expect(async () => {
+    await link.click({ timeout: 2_000 });
+    await expect(page).toHaveURL(url, { timeout: 2_000 });
+  }).toPass();
 }
 
 export async function mockBackend(

@@ -76,6 +76,12 @@ const PAGES: PageCommand[] = [
     href: '/my',
   },
   {
+    id: 'recurring',
+    labelKey: 'nav.recurring',
+    descriptionKey: 'components.commandPalette.pages.recurring',
+    href: '/recurring',
+  },
+  {
     id: 'clinic-desk',
     labelKey: 'nav.clinicDesk',
     descriptionKey: 'components.commandPalette.pages.clinicDesk',
@@ -106,10 +112,34 @@ const PAGES: PageCommand[] = [
     href: '/faq',
   },
   {
+    id: 'help',
+    labelKey: 'nav.help',
+    descriptionKey: 'components.commandPalette.pages.help',
+    href: '/help',
+  },
+  {
+    id: 'inbox',
+    labelKey: 'nav.inbox',
+    descriptionKey: 'components.commandPalette.pages.inbox',
+    href: '/inbox',
+  },
+  {
+    id: 'import',
+    labelKey: 'nav.import',
+    descriptionKey: 'components.commandPalette.pages.import',
+    href: '/my/import',
+  },
+  {
     id: 'privacy',
     labelKey: 'nav.privacy',
     descriptionKey: 'components.commandPalette.pages.privacy',
     href: '/privacy',
+  },
+  {
+    id: 'settings',
+    labelKey: 'settings.title',
+    descriptionKey: 'settings.links.description',
+    href: '/settings',
   },
 ];
 
