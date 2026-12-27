@@ -7,7 +7,7 @@ import { AnalyticsToggle } from '@/components/AnalyticsToggle';
 import { DensityToggle } from '@/components/DensityToggle';
 import { BootMarker } from '@/components/BootMarker';
 import { BuildVersion } from '@/components/BuildVersion';
-import { CommandPalette } from '@/components/CommandPalette';
+import { CommandPaletteLoader } from '@/components/CommandPaletteLoader';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { PendingTransactionGuard } from '@/components/PendingTransactionGuard';
 import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
@@ -145,7 +145,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <TestnetNotice />
             </div>
             <SiteHeader />
-            <CommandPalette />
+            <CommandPaletteLoader />
 
             <main
               id="main-content"
