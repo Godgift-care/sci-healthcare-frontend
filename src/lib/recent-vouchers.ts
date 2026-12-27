@@ -45,7 +45,7 @@ export function subscribeRecentVoucherIds(onChange: () => void): () => void {
 
 export function rememberRecentVoucherId(id: string): void {
   if (typeof window === 'undefined' || !/^\d+$/.test(id)) return;
-  const saved = setStorageItem(
+  setStorageItem(
     RECENT_VOUCHERS_STORAGE_KEY,
     JSON.stringify(
       addRecentVoucherId(
@@ -54,6 +54,5 @@ export function rememberRecentVoucherId(id: string): void {
       ),
     ),
   );
-  // Storage may be unavailable in private browsing or by user policy.
-  if (saved) window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
+  window.dispatchEvent(new Event(RECENT_VOUCHERS_CHANGE_EVENT));
 }

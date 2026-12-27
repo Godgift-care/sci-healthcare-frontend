@@ -10,12 +10,7 @@
  * QR the patient brings) and never leaves it.
  */
 
-import {
-  getStorageItem,
-  setStorageItem,
-  STORAGE_KEY_PREFIXES,
-} from './storage';
-import { subtleCrypto } from './web-crypto';
+import { getRawStorageItem, setRawStorageItem } from './storage';
 
 const SECRET_BYTES = 16;
 const SECRET_STORAGE_PREFIX = STORAGE_KEY_PREFIXES.PRESENCE_SECRET;
@@ -81,12 +76,12 @@ export function parsePresenceQrPayload(
 
 /** Remember a secret locally so its funder can print the pass again. */
 export function savePresenceSecret(voucherId: string, secret: string): void {
-  // With storage disabled, the QR shown right after funding still works.
-  setStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
+  // If storage is disabled, the QR shown right after funding still works.
+  setRawStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`, secret);
 }
 
 export function getPresenceSecret(voucherId: string): string | null {
-  return getStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`);
+  return getRawStorageItem(`${SECRET_STORAGE_PREFIX}${voucherId}`);
 }
 
 /**

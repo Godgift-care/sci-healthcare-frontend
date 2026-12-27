@@ -31,23 +31,9 @@ export const STORAGE_KEYS = {
   FAVOURITES: 'sci-favourite-clinics',
   OFFLINE_TX: 'sci-offline-tx-v1',
   STAFF_NOTES: 'sci:staff-notes',
-  CLINIC_FORM_DRAFTS: 'sci:clinic-form-drafts',
-  VOUCHER_FOLDERS: 'sci:voucher-folders',
-  FILTER_PRESETS: 'sci-filter-presets',
   EXPIRY_REMINDERS: 'expiry-reminders-enabled',
   LOCAL_CURRENCY: 'sci-local-currency',
   FX_CACHE: 'sci-fx-rates',
-  LAST_SCREEN: 'sci:last-screen',
-  SCROLL_POSITIONS: 'sci:scroll-positions',
-  CLIENT_ERRORS: 'sci:client-errors',
-  CLINIC_DOCUMENTS: 'sci:clinic-documents',
-  BENEFICIARY_FEEDBACK: 'sci:beneficiary-feedback',
-  PROTOCOL_PARAMETERS: 'sci:protocol-parameters',
-  RECURRING_PLANS: 'sci:recurring-plans',
-  APPOINTMENTS: 'sci-healthcare:appointment-prototype:v1',
-  FUNDER_IMPACT: 'sci:funder-impact-v1',
-  WHATS_NEW_SEEN: 'sci:whats-new-seen',
-  DEVICE_NAME: 'sci:device-name',
 } as const;
 
 /** Families of keys that end in a record id, one entry per record. */
@@ -210,114 +196,20 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = [
     sensitive: false,
   },
   {
-    key: STORAGE_KEYS.CLINIC_FORM_DRAFTS,
-    purpose: 'Unsubmitted clinic registration and service form fields, keyed by public wallet address.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.VOUCHER_FOLDERS,
-    purpose: 'Local funder-created folder names and voucher assignments, keyed by wallet address.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.FILTER_PRESETS,
-    purpose: 'Named filter combinations for the clinic directory and voucher lists.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
     key: STORAGE_KEYS.EXPIRY_REMINDERS,
-    purpose: 'Whether voucher expiry reminders are turned on for this browser.',
+    purpose: 'Whether the visitor asked for browser reminders before vouchers expire.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
     key: STORAGE_KEYS.LOCAL_CURRENCY,
-    purpose: 'Currency chosen for the local estimate shown beside USDC prices.',
+    purpose: 'Chosen local currency for approximate display of USDC amounts.',
     duration: 'Persistent',
     sensitive: false,
   },
   {
     key: STORAGE_KEYS.FX_CACHE,
-    purpose: 'Daily public exchange rates used for the local currency estimate.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.CLINIC_DOCUMENTS,
-    purpose: 'Local metadata for clinic verification documents and licences.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.BENEFICIARY_FEEDBACK,
-    purpose: 'Post-redemption beneficiary feedback ratings and comments.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.PROTOCOL_PARAMETERS,
-    purpose: 'Locally saved protocol parameter drafts for admin review.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.RECURRING_PLANS,
-    purpose: 'Funder recurring voucher funding plans with amount, interval, clinic, services and opaque patient reference.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.APPOINTMENTS,
-    purpose: 'Clinic appointments booked in this browser: the clinic, service and time.',
-    duration: 'Persistent',
-    sensitive: true,
-  },
-  {
-    // A prefix: one entry per voucher, ending in the voucher number.
-    key: STORAGE_KEY_PREFIXES.PRESENCE_SECRET,
-    purpose: 'Codes a patient must bring to the clinic, kept so the funder can print the pass again.',
-    duration: 'Persistent',
-    sensitive: true,
-  },
-  {
-    key: STORAGE_KEYS.LAST_SCREEN,
-    purpose:
-      'Last screen visited (path and view filters only) and whether a transaction was in flight, so a relaunch can return to it (#499). Expires after 30 minutes.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.SCROLL_POSITIONS,
-    purpose:
-      'Scroll offset of recently visited screens in this tab, restored on back and forward navigation (#498).',
-    duration: 'Session',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.CLIENT_ERRORS,
-    purpose:
-      'The last few client error messages in this tab, scrubbed of addresses and references, for the diagnostics support bundle (#500).',
-    duration: 'Session',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.FUNDER_IMPACT,
-    purpose: 'Cached aggregate counts and values for the connected funder dashboard.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.WHATS_NEW_SEEN,
-    purpose: 'Date of the last release notes shown, so each is shown only once.',
-    duration: 'Persistent',
-    sensitive: false,
-  },
-  {
-    key: STORAGE_KEYS.DEVICE_NAME,
-    purpose: 'Name you gave this device on the settings page. Never sent anywhere.',
+    purpose: 'Cached daily exchange rates for local-currency estimates.',
     duration: 'Persistent',
     sensitive: false,
   },
@@ -391,11 +283,11 @@ function getSessionStorage(): Storage | null {
 }
 
 /**
- * Reads a tab-scoped value (registry duration `Session`) from
- * sessionStorage. Returns null if storage is unavailable or blocked.
+ * Raw helpers for keys with a dynamic suffix (for example per-voucher
+ * secrets). Static keys must use the typed helpers above.
  */
-export function getSessionItem(key: StorageKey): string | null {
-  const storage = getSessionStorage();
+export function getRawStorageItem(key: string): string | null {
+  const storage = getStorage();
   if (!storage) return null;
   try {
     return storage.getItem(key);
@@ -404,9 +296,8 @@ export function getSessionItem(key: StorageKey): string | null {
   }
 }
 
-/** Writes a tab-scoped value to sessionStorage. Fails silently if blocked. */
-export function setSessionItem(key: StorageKey, value: string): boolean {
-  const storage = getSessionStorage();
+export function setRawStorageItem(key: string, value: string): boolean {
+  const storage = getStorage();
   if (!storage) return false;
   try {
     storage.setItem(key, value);
@@ -416,9 +307,8 @@ export function setSessionItem(key: StorageKey, value: string): boolean {
   }
 }
 
-/** Removes a tab-scoped value from sessionStorage. */
-export function removeSessionItem(key: StorageKey): boolean {
-  const storage = getSessionStorage();
+export function removeRawStorageItem(key: string): boolean {
+  const storage = getStorage();
   if (!storage) return false;
   try {
     storage.removeItem(key);
@@ -429,8 +319,7 @@ export function removeSessionItem(key: StorageKey): boolean {
 }
 
 /**
- * Clears all registered keys managed by this application, from
- * localStorage and, for `Session` entries, from sessionStorage too.
+ * Clears all registered keys managed by this application.
  */
 export function clearAppStorage(): void {
   const storage = getStorage();

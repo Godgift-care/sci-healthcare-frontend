@@ -272,6 +272,11 @@ export function usableRate(
   return cache.rates[currency] ?? null;
 }
 
+function readStorage(key: typeof FX_CACHE_KEY | typeof LOCAL_CURRENCY_KEY): string | null {
+  if (typeof window === 'undefined') return null;
+  return getStorageItem(key);
+}
+
 /** Rates fetched while storage is blocked still apply to this page. */
 let memoryCache: FxCache | null = null;
 
@@ -281,7 +286,6 @@ export function readFxCache(): FxCache | null {
 
 function writeFxCache(cache: FxCache): void {
   memoryCache = cache;
-  // With storage unavailable, the in-memory copy serves this page.
   setStorageItem(FX_CACHE_KEY, JSON.stringify(cache));
 }
 
@@ -340,9 +344,11 @@ export function getLocalCurrency(): LocalCurrency | null {
 /** Choose a currency (or null to turn the estimate off). */
 export function setLocalCurrency(currency: LocalCurrency | null): void {
   if (typeof window === 'undefined') return;
-  // With storage unavailable, the choice is not remembered past this page.
-  if (currency) setStorageItem(LOCAL_CURRENCY_KEY, currency);
-  else removeStorageItem(LOCAL_CURRENCY_KEY);
+  if (currency) {
+    setStorageItem(LOCAL_CURRENCY_KEY, currency);
+  } else {
+    removeStorageItem(LOCAL_CURRENCY_KEY);
+  }
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
