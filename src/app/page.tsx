@@ -14,9 +14,15 @@ import {
   parseCountry,
 } from '@/lib/clinic-filters';
 import { useFavouriteClinics } from '@/lib/favourites';
+import type { PresetFilters } from '@/lib/filter-presets';
 import { useLiveUpdates, useProviders, useStats } from '@/lib/hooks';
 import { useLowBandwidth } from '@/lib/low-bandwidth';
+import { ClinicComparison } from '@/components/ClinicComparison';
+import { useLocaleContext } from '@/i18n/LocaleContext';
 import { DemoTour } from '@/components/DemoTour';
+import { RecentFundedClinics } from '@/components/RecentFundedClinics';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
+import { FilterPresets } from '@/components/FilterPresets';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { Skeleton, SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -94,6 +100,21 @@ type View = 'list' | 'map';
 
 export default function HomePage() {
   const [view, setView] = useState<View>('list');
+  // Offline is reported alongside the indexer's own errors, never instead of
+  // them: a failed request still shows why it failed. This only covers the
+  // case where the browser knows it is offline and the data layer has a
+  // cached answer, so it would otherwise show stale clinics with no warning.
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    update();
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
   const lowBandwidth = useLowBandwidth();
   const favourites = useFavouriteClinics();
   useLiveUpdates();
@@ -131,7 +152,10 @@ export default function HomePage() {
     error: providersError,
   } = useProviders({ status: 'Active' });
   const { stats, error: statsError } = useStats();
-  const error = providersError || statsError;
+  const error =
+    providersError ||
+    statsError ||
+    (offline ? 'Cannot reach the API while this browser is offline.' : null);
 
   // The country list is built from the clinics present, so it can never offer
   // a filter that matches nothing.
@@ -186,6 +210,29 @@ export default function HomePage() {
     });
   }
 
+  function applyPreset(filters: PresetFilters) {
+    writeParams((params) => {
+      for (const key of ['q', 'country']) {
+        if (filters[key]) params.set(key, filters[key]);
+        else params.delete(key);
+      }
+    });
+  }
+
+  const { t } = useLocaleContext();
+  // Pins live in the URL so they survive visiting a clinic and coming back.
+  const pinned = (searchParams.get('compare') ?? '').split(',').filter(Boolean);
+
+  function togglePin(address: string) {
+    writeParams((params) => {
+      const next = pinned.includes(address)
+        ? pinned.filter((a) => a !== address)
+        : [...pinned, address];
+      if (next.length === 0) params.delete('compare');
+      else params.set('compare', next.join(','));
+    });
+  }
+
   function clearFilters() {
     writeParams((params) => {
       params.delete('q');
@@ -194,7 +241,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <section className="space-y-3.5 rounded-2xl border border-[var(--color-line)] bg-gradient-to-b from-[var(--color-surface)] to-[var(--color-canvas)] p-4 sm:p-5">
         <div className="max-w-2xl space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200 ring-inset">
@@ -237,7 +284,9 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-blue-100 text-[11px] font-bold text-blue-800">
                 1
               </span>
-              <span>Escrow (Funders)</span>
+              <span>
+                <GlossaryTerm term="escrow">Escrow (Funders)</GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               Funders commit USDC bound to a named clinic and service. Money is
@@ -250,7 +299,11 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-amber-100 text-[11px] font-bold text-amber-800">
                 2
               </span>
-              <span>Attestation (Attesters)</span>
+              <span>
+                <GlossaryTerm term="attestation">
+                  Attestation (Attesters)
+                </GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               Clinics claim when seen, and independent third-party attesters
@@ -263,7 +316,9 @@ export default function HomePage() {
               <span className="grid h-5 w-5 place-items-center rounded bg-emerald-100 text-[11px] font-bold text-emerald-800">
                 3
               </span>
-              <span>Refunds (Protection)</span>
+              <span>
+                <GlossaryTerm term="refund">Refunds (Protection)</GlossaryTerm>
+              </span>
             </div>
             <p className="mt-1 text-xs leading-normal text-[var(--color-ink-soft)]">
               If the patient never attends or care is not verified, 100% of the
@@ -273,23 +328,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      <DemoTour />
+      <WidgetBoundary label="The introduction tour">
+        <DemoTour />
+      </WidgetBoundary>
 
       {stats && (
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatTile label="Clinics" value={String(stats.activeProviders)} />
-          <StatTile label="Vouchers funded" value={String(stats.vouchers)} />
-          <StatTile
-            label="Care settled"
-            value={String(stats.settledVouchers)}
-          />
-          <StatTile
-            label="Value settled"
-            value={`$${formatUsdc(stats.settledValue)}`}
-          />
-        </section>
+        <WidgetBoundary label="Clinic statistics">
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <StatTile label="Clinics" value={String(stats.activeProviders)} />
+            <StatTile label="Vouchers funded" value={String(stats.vouchers)} />
+            <StatTile
+              label="Care settled"
+              value={String(stats.settledVouchers)}
+            />
+            <StatTile
+              label="Value settled"
+              value={`$${formatUsdc(stats.settledValue)}`}
+            />
+          </section>
+        </WidgetBoundary>
       )}
 
+      <WidgetBoundary label="The clinic directory">
       <section id="directory" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Verified clinics</h2>
@@ -312,7 +372,17 @@ export default function HomePage() {
               disabledReason="Map tiles are skipped in low-data mode"
             />
           </div>
+          <Link
+            href="/clinics/map"
+            className="text-sm font-medium text-[var(--color-brand)] underline underline-offset-2"
+          >
+            Full map
+          </Link>
         </div>
+
+        {/* Clinics this browser funded recently, one tap back into their
+            checkout (#504). Empty, and so absent, for a first-time funder. */}
+        <RecentFundedClinics providers={providers} />
 
         <div role="search" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
           <label className="block">
@@ -341,6 +411,12 @@ export default function HomePage() {
             </select>
           </label>
         </div>
+
+        <FilterPresets
+          scope="directory"
+          current={Object.fromEntries(searchParams)}
+          onApply={applyPreset}
+        />
 
         {lowBandwidth && (
           <p className="text-xs text-[var(--color-ink-soft)]">
@@ -380,10 +456,32 @@ export default function HomePage() {
           </Empty>
         )}
 
+        <ClinicComparison
+          providers={providers}
+          pinned={pinned}
+          onUnpin={togglePin}
+        />
+
         {activeView === 'list' && visible.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="density-list grid gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <ClinicCard key={p.address} provider={p} />
+              <div key={p.address} className="flex flex-col gap-1">
+                <div className="flex-1">
+                  <ClinicCard provider={p} />
+                </div>
+                <Button
+                  variant="ghost"
+                  aria-pressed={pinned.includes(p.address)}
+                  aria-label={t('clinicCompare.pinName', { name: p.name })}
+                  onClick={() => togglePin(p.address)}
+                >
+                  {t(
+                    pinned.includes(p.address)
+                      ? 'clinicCompare.pinned'
+                      : 'clinicCompare.pin',
+                  )}
+                </Button>
+              </div>
             ))}
           </div>
         )}
@@ -391,11 +489,37 @@ export default function HomePage() {
         {activeView === 'map' && visible.length > 0 && (
           <div className="space-y-3">
             {located.length > 0 ? (
-              // A failing map (or its chunk) must not take the directory
-              // down with it; the unlocated list below still renders.
-              <WidgetBoundary label="The map">
-                <DeferredClinicMap providers={located} />
-              </WidgetBoundary>
+              <>
+                {/* A failing map (or its chunk) must not take the directory
+                    down with it; the lists below still render. */}
+                <WidgetBoundary label="The map">
+                  <DeferredClinicMap providers={located} />
+                </WidgetBoundary>
+                {/* The same clinics as a list (#501): the map is an image to
+                    a screen reader, and clustered markers hide names until
+                    zoomed in, so every mapped clinic is one tap away here. */}
+                <details className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)]">
+                  <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-medium">
+                    List the {located.length} clinic
+                    {located.length === 1 ? '' : 's'} on the map
+                  </summary>
+                  <ul className="divide-y divide-[var(--color-line)] border-t border-[var(--color-line)]">
+                    {located.map((p) => (
+                      <li key={p.address}>
+                        <DetailLink
+                          detail={{ kind: 'clinic', id: p.address }}
+                          className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
+                        >
+                          <span>{p.name}</span>
+                          <span className="text-xs text-[var(--color-ink-soft)]">
+                            {p.country}
+                          </span>
+                        </DetailLink>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </>
             ) : (
               <Empty>No clinic has published a location yet.</Empty>
             )}
@@ -410,7 +534,7 @@ export default function HomePage() {
                     <li key={p.address}>
                       <DetailLink
                         detail={{ kind: 'clinic', id: p.address }}
-                        className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
+                        className="density-row flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm transition hover:bg-[var(--color-canvas)]"
                       >
                         <span>{p.name}</span>
                         <span className="text-xs text-[var(--color-ink-soft)]">
@@ -425,6 +549,7 @@ export default function HomePage() {
           </div>
         )}
       </section>
+      </WidgetBoundary>
     </div>
   );
 }
@@ -463,7 +588,7 @@ function ViewToggle({
 function ClinicCard({ provider: p }: { provider: Provider }) {
   return (
     <DetailLink detail={{ kind: 'clinic', id: p.address }}>
-      <Card className="h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
+      <Card className="density-row h-full p-4 transition hover:border-[var(--color-brand)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="break-words font-medium">{p.name}</h3>

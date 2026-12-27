@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 
 import { formatCount, formatUsdc } from '@/lib/amounts';
 import { buildBarLayout, summarizeActivitySeries } from '@/lib/chart';
@@ -23,6 +23,7 @@ import {
 import { useLocaleContext } from '@/i18n/LocaleContext';
 import { Alert, Button, Card, Empty } from '@/components/ui';
 import { DataTable } from '@/components/DataTable';
+import { GlossaryTerm } from '@/components/GlossaryTerm';
 import { SkeletonCard } from '@/components/Skeleton';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
 
@@ -159,8 +160,14 @@ function ActivityChart({
   );
 }
 
+const noopSubscribe = () => () => {};
+
 export default function StatsPage() {
   const { t, locale } = useLocaleContext();
+  // Matches the hydration gate in diagnostics/page.tsx and
+  // LocalCurrencySelect: the server renders the button disabled and the
+  // first client render agrees, without a setState inside an effect.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [days, setDays] = useState<TimeRange>(30);
   const [showTables, setShowTables] = useState<boolean>(false);
   const [revealLowBandwidthCharts, setRevealLowBandwidthCharts] = useState<boolean>(false);
@@ -387,7 +394,9 @@ export default function StatsPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold">
-                {t('stats.escrowTitle')}
+                <GlossaryTerm term="escrow">
+                  {t('stats.escrowTitle')}
+                </GlossaryTerm>
               </h2>
               <p className="mt-0.5 text-xs text-[var(--color-ink-soft)]">
                 {t('stats.escrowNote')}
@@ -467,7 +476,9 @@ export default function StatsPage() {
           </Button>
           <button
             type="button"
-            onClick={() => setShowTables(!showTables)}
+            onClick={() => setShowTables((visible) => !visible)}
+            disabled={!hydrated}
+            aria-pressed={showTables}
             className="text-xs font-medium text-[var(--color-brand)] underline hover:opacity-80"
           >
             {showTables ? 'Hide data tables' : 'Show accessible data tables'}

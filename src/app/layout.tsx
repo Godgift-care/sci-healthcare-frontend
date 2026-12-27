@@ -4,25 +4,30 @@ import Link from 'next/link';
 
 import { Analytics } from '@/components/Analytics';
 import { AnalyticsToggle } from '@/components/AnalyticsToggle';
+import { DensityToggle } from '@/components/DensityToggle';
 import { BootMarker } from '@/components/BootMarker';
 import { BuildVersion } from '@/components/BuildVersion';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ErrorReporter } from '@/components/ErrorReporter';
 import { PendingTransactionGuard } from '@/components/PendingTransactionGuard';
+import { PwaInstallPrompt } from '@/components/PwaInstallPrompt';
+import { ScrollRestorer } from '@/components/ScrollRestorer';
 import { ServiceWorkerRegistration } from '@/components/ServiceWorkerRegistration';
+import { SessionRestore } from '@/components/SessionRestore';
 import { SwrProvider } from '@/components/SwrProvider';
 import { TestnetNotice } from '@/components/TestnetNotice';
 import { MockModeNotice } from '@/components/MockModeNotice';
 import { ToastProvider } from '@/components/Toast';
 import { SiteHeader } from '@/components/SiteHeader';
 import { SkipToContent } from '@/components/SkipToContent';
+import { WhatsNew } from '@/components/WhatsNew';
 import { WalletProvider } from '@/lib/wallet';
 import { config, isTestnet } from '@/lib/config';
 
 import { LocaleProvider } from '@/i18n/LocaleContext';
 import { resolveLocale } from '@/i18n/detect';
 import { directionForLocale } from '@/i18n/direction';
-import { translate } from '@/i18n/translate';
+import { translateServer } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LocalCurrencySelect } from '@/components/LocalCurrencySelect';
 
@@ -97,7 +102,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             because neither can depend on the app running (#511). */}
         <noscript>
           <div className="border-b border-amber-500 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950">
-            {translate(initialLocale, 'resilience.noScript')}
+            {translateServer(initialLocale, 'resilience.noScript')}
           </div>
         </noscript>
         <div
@@ -107,12 +112,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           suppressHydrationWarning
           className="border-b border-amber-500 bg-amber-50 px-4 py-3 text-center text-sm text-amber-950"
         >
-          {translate(initialLocale, 'resilience.bootFailed')}{' '}
+          {translateServer(initialLocale, 'resilience.bootFailed')}{' '}
           {/* An empty href is this page: a reload that needs no script. */}
           {/* eslint-disable-next-line jsx-a11y/anchor-is-valid -- see above;
               a button would need the script that did not load */}
           <a href="" className="font-semibold underline underline-offset-2">
-            {translate(initialLocale, 'resilience.reload')}
+            {translateServer(initialLocale, 'resilience.reload')}
           </a>
         </div>
         <BootMarker />
@@ -145,6 +150,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   wherever the user is looking (#80). */}
               <ToastProvider>
                 <ServiceWorkerRegistration />
+                <PwaInstallPrompt />
+                {/* Back/Forward returns to the reader's place in a list
+                    (#498); a reload or relaunch returns to the last screen,
+                    never replaying a transaction (#499). */}
+                <ScrollRestorer />
+                <SessionRestore />
+                <WhatsNew />
                 {children}
               </ToastProvider>
             </main>
@@ -165,11 +177,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   {/* Optional local-currency estimate beside USDC amounts
                       (#132); off by default. */}
                   <LocalCurrencySelect />
+                  {/* List and table spacing (#502), remembered per browser. */}
+                  <DensityToggle />
                   {/* Explicit analytics opt-out (#143); hidden when analytics
                       is not configured at build time. */}
                   <AnalyticsToggle />
                 </div>
                 <nav aria-label="Footer navigation" className="flex flex-wrap gap-4 font-medium text-[var(--color-ink)]">
+                  <Link href="/notifications" className="hover:text-[var(--color-brand)]">
+                    Notifications
+                  </Link>
                   <Link href="/how-it-works" className="hover:text-[var(--color-brand)]">
                     How it works
                   </Link>
@@ -182,11 +199,27 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <Link href="/privacy" className="hover:text-[var(--color-brand)]">
                     Privacy
                   </Link>
+                  <Link href="/settings" className="hover:text-[var(--color-brand)]">
+                    Settings
+                  </Link>
                   <Link href="/faq" className="hover:text-[var(--color-brand)]">
                     FAQ
                   </Link>
                   <Link href="/status" className="hover:text-[var(--color-brand)]">
                     Status
+                  </Link>
+                  <Link href="/help" className="hover:text-[var(--color-brand)]">
+                    Help
+                  </Link>
+                  <Link
+                    href="/inbox"
+                    className="hover:text-[var(--color-brand)]"
+                  >
+                    Inbox
+                  </Link>
+                  {/* Support bundle in one click (#500). */}
+                  <Link href="/diagnostics" className="hover:text-[var(--color-brand)]">
+                    Diagnostics
                   </Link>
                   <a
                     href="https://godgift-care.github.io/sci-healthcare-contracts/"
