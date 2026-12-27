@@ -7,12 +7,7 @@ import { notFound } from 'next/navigation';
 import { use, useEffect, useState } from 'react';
 
 import { ApiError } from '@/lib/api';
-import {
-  formatCurrency,
-  formatDate,
-  formatUsdc,
-  shortAddress,
-} from '@/lib/amounts';
+import { formatCurrency, formatDate, formatUsdc, shortAddress } from '@/lib/amounts';
 import { config, explorerContract, explorerTx } from '@/lib/config';
 import { humaniseError, VOUCHER_ERRORS } from '@/lib/errors';
 import { type VoucherAction } from '@/lib/voucher-actions';
@@ -26,10 +21,7 @@ import {
   useVoucher,
   useVoucherEvents,
 } from '@/lib/hooks';
-import {
-  voucher as voucherContract,
-  sponsor as sponsorDesk,
-} from '@/lib/protocol';
+import { voucher as voucherContract, sponsor as sponsorDesk } from '@/lib/protocol';
 import { getPresenceSecret } from '@/lib/presence-proof';
 import { eligibleRedirects } from '@/lib/redirect';
 import { problemReportUrl } from '@/lib/report-problem';

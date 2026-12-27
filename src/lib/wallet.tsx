@@ -36,18 +36,11 @@ import {
   walletConnectMetadata,
 } from './wallet-connect';
 import {
-  WalletRejectedError,
-  askWallet,
-  errorText,
-  toWalletError,
-} from './wallet-errors';
-import {
   STORAGE_KEYS,
   getStorageItem,
   removeStorageItem,
   setStorageItem,
 } from './storage';
-import { recordWalletActivity } from './wallet-sessions';
 
 /**
  * Wallet connection.

@@ -1238,8 +1238,7 @@ async function mockReadResult<T>(
       return '' as T;
     case 'quote': {
       const { scValToNative } = await loadSdk();
-      const firstArg = args[0];
-      const amount = (firstArg ? scValToNative(firstArg) : 0n) as bigint;
+      const amount = scValToNative(args[0]!) as bigint;
       return [0n, amount] as unknown as T;
     }
     case 'get_provider':

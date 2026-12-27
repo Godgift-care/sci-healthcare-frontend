@@ -2,14 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import useSWR from 'swr';
 
 import { AdminProtocolParametersSection } from '@/components/admin/AdminProtocolParametersSection';
 import { useToast } from '@/components/Toast';
-import { AdminBatchToolbar } from '@/components/AdminBatchToolbar';
-import { LoadMore, useInfiniteList } from '@/components/InfiniteScroll';
-import { ProviderReviewDetails } from '@/components/ProviderReviewDetails';
-import { LocalEstimate } from '@/components/LocalEstimate';
-import { SkeletonRow } from '@/components/Skeleton';
 import { Alert, Button, Card, Empty, ExplorerLink, Modal } from '@/components/ui';
 import { api, type Attester, type Provider, type Voucher } from '@/lib/api';
 import { formatCurrency, toAmountInput } from '@/lib/amounts';
@@ -17,17 +13,11 @@ import { buildVoucherCsvRows, downloadCsv } from '@/lib/csv';
 import { explorerTx } from '@/lib/config';
 import { disputeReasonLabel } from '@/lib/disputes';
 import { humaniseError, REGISTRY_ERRORS, VOUCHER_ERRORS } from '@/lib/errors';
-import {
-  invalidateProvider,
-  invalidateVouchers,
-  useAdminAccess,
-  useAdminDashboard,
-} from '@/lib/hooks';
+import { invalidateProvider, invalidateVouchers, useAdminAccess } from '@/lib/hooks';
 import { registry, voucher as voucherContract, type ProviderStanding } from '@/lib/protocol';
 import { parseSplitAmount, splitBreakdown } from '@/lib/split';
 import { useWallet } from '@/lib/wallet';
 import { useLocaleContext } from '@/i18n/LocaleContext';
-import { describeLag } from '@/lib/status';
 
 const PAGE_SIZE = 50;
 
@@ -45,13 +35,9 @@ export default function AdminPage() {
   const router = useRouter();
   const { address, signTransaction, connect } = useWallet();
   const { isAdmin, isLoading: checkingAdmin, error: accessError } = useAdminAccess(address);
-  const {
-    dashboard,
-    error: dashboardError,
-    isLoading: dashboardLoading,
-  } = useAdminDashboard(isAdmin);
   const { t } = useLocaleContext();
   const toast = useToast();
+  const [offsets, setOffsets] = useState({ providers: 0, vouchers: 0, attesters: 0 });
   const [action, setAction] = useState<AdminAction | null>(null);
   const [attesterAddress, setAttesterAddress] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,44 +63,20 @@ export default function AdminPage() {
     if (address && !checkingAdmin && !isAdmin) router.replace('/');
   }, [address, checkingAdmin, isAdmin, router]);
 
-  const {
-    items: loadedProviders,
-    total: providerTotal,
-    error: providerError,
-    mutate: mutateProviders,
-    isLoading: loadingProviders,
-    ...providerPages
-  } = useInfiniteList(
-    isAdmin ? 'admin-pending-providers' : null,
-    (offset) => api.providers({ status: 'Pending', limit: PAGE_SIZE, offset }),
-    (page) => page.providers,
-    PAGE_SIZE,
+  const providersKey = isAdmin ? ['admin-pending-providers', offsets.providers] : null;
+  const vouchersKey = isAdmin ? ['admin-disputed-vouchers', offsets.vouchers] : null;
+  const attestersKey = isAdmin ? ['admin-attesters', offsets.attesters] : null;
+  const { data: providerPage, error: providerError, mutate: mutateProviders } = useSWR(
+    providersKey,
+    () => api.providers({ status: 'Pending', limit: PAGE_SIZE, offset: offsets.providers }),
   );
-  const {
-    items: loadedVouchers,
-    total: voucherTotal,
-    error: voucherError,
-    mutate: mutateVouchers,
-    isLoading: loadingVouchers,
-    ...voucherPages
-  } = useInfiniteList(
-    isAdmin ? 'admin-disputed-vouchers' : null,
-    (offset) => api.vouchers({ status: 'Disputed', limit: PAGE_SIZE, offset }),
-    (page) => page.vouchers,
-    PAGE_SIZE,
+  const { data: voucherPage, error: voucherError, mutate: mutateVouchers } = useSWR(
+    vouchersKey,
+    () => api.vouchers({ status: 'Disputed', limit: PAGE_SIZE, offset: offsets.vouchers }),
   );
-  const {
-    items: loadedAttesters,
-    total: attesterTotal,
-    error: attesterError,
-    mutate: mutateAttesters,
-    isLoading: loadingAttesters,
-    ...attesterPages
-  } = useInfiniteList(
-    isAdmin ? 'admin-attesters' : null,
-    (offset) => api.attesters({ all: true, limit: PAGE_SIZE, offset }),
-    (page) => page.attesters,
-    PAGE_SIZE,
+  const { data: attesterPage, error: attesterError, mutate: mutateAttesters } = useSWR(
+    attestersKey,
+    () => api.attesters({ all: true, limit: PAGE_SIZE, offset: offsets.attesters }),
   );
 
   function openResolution(voucher: Voucher, refundFunder: boolean) {
@@ -389,16 +351,7 @@ export default function AdminPage() {
   }
 
   if (checkingAdmin) {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-xl font-semibold">Admin console</h1>
-        <div role="status" className="space-y-3">
-          <span className="sr-only">Checking contract administrator…</span>
-          <SkeletonRow />
-          <SkeletonRow />
-        </div>
-      </div>
-    );
+    return <p role="status" className="text-sm text-[var(--color-ink-soft)]">Checking contract administrator…</p>;
   }
 
   if (!isAdmin) return null;
@@ -488,158 +441,51 @@ export default function AdminPage() {
       {accessError && <Alert>{`Could not verify contract administrator: ${accessError}`}</Alert>}
       {errors.map((error) => <Alert key={String(error)}>{String(error)}</Alert>)}
 
-      <section aria-labelledby="system-health-heading" className="space-y-3">
-        <h2 id="system-health-heading" className="text-lg font-semibold">
-          System health overview
-        </h2>
-        {dashboardError && (
-          <Alert>{`Could not load the system health overview: ${dashboardError}`}</Alert>
-        )}
-        {dashboard?.ready.status === 'degraded' && (
-          <Alert>
-            The indexer reports degraded health. Check its readiness and ledger
-            lag before investigating missing or stale records.
-          </Alert>
-        )}
-        {dashboardLoading && !dashboard && (
-          <p role="status" className="text-sm text-[var(--color-ink-soft)]">
-            Loading system metrics…
-          </p>
-        )}
-        {dashboard && (
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                label: 'Active vouchers',
-                value: dashboard.activeVouchers.toLocaleString(),
-              },
-              {
-                label: 'Settlement rate',
-                value: settlementRate,
-                detail: `${dashboard.stats.settledVouchers.toLocaleString()} of ${dashboard.stats.vouchers.toLocaleString()} vouchers settled`,
-              },
-              {
-                label: 'Open disputes',
-                value: dashboard.disputedVouchers.toLocaleString(),
-              },
-              {
-                label: 'Indexer lag',
-                value: describeLag(dashboard.ready.checks.lagLedgers),
-              },
-            ].map((metric) => (
-              <Card key={metric.label} className="p-4">
-                <dt className="text-xs font-medium uppercase tracking-wide text-[var(--color-ink-soft)]">
-                  {metric.label}
-                </dt>
-                <dd className="mt-2 text-xl font-semibold">{metric.value}</dd>
-                {'detail' in metric && (
-                  <dd className="mt-1 text-xs text-[var(--color-ink-soft)]">
-                    {metric.detail}
-                  </dd>
-                )}
-              </Card>
-            ))}
-          </dl>
-        )}
-      </section>
-
       <section aria-labelledby="providers-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="providers-heading" className="text-lg font-semibold">Pending clinics</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{providerTotal} awaiting review</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{providerPage?.total ?? 0} awaiting review</span>
         </div>
-        <AdminBatchToolbar
-          selectedCount={visibleProviders.filter((p) => selectedProviders.has(p.address)).length}
-          busy={busy}
-          onApprove={() => void batchSetProviderStatus('Active')}
-          onReject={() => void batchSetProviderStatus('Suspended')}
-          onExport={exportSelectedProvidersCsv}
-          onDelete={() => {
-            setHiddenProviders((current) => new Set([...current, ...selectedProviders]));
-            setSelectedProviders(new Set());
-          }}
-          onClear={() => setSelectedProviders(new Set())}
-        />
-        {loadingProviders ? (
-          <SkeletonRow />
-        ) : !visibleProviders.length ? (
+        {!providerPage?.providers.length ? (
           <Empty>{providerError ? 'Clinic applications could not be loaded.' : 'No clinics are awaiting review.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {visibleProviders.map((provider) => (
+            {providerPage.providers.map((provider) => (
               <div key={provider.address} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={selectedProviders.has(provider.address)}
-                    disabled={busy}
-                    onChange={(event) => toggleSelection(setSelectedProviders, provider.address, event.target.checked)}
-                    aria-label={`Select clinic ${provider.name}`}
-                    className="mt-1 h-4 w-4 rounded border-[var(--color-line)]"
-                  />
-                  <div className="min-w-0">
-                    <h3 className="font-medium">{provider.name}</h3>
-                    <p className="text-sm text-[var(--color-ink-soft)]">{provider.country}</p>
-                    <code className="block break-all text-xs text-[var(--color-ink-soft)]">{provider.address}</code>
-                    <ProviderReviewDetails provider={provider} />
-                  </div>
+                <div className="min-w-0">
+                  <h3 className="font-medium">{provider.name}</h3>
+                  <p className="text-sm text-[var(--color-ink-soft)]">{provider.country}</p>
+                  <code className="block break-all text-xs text-[var(--color-ink-soft)]">{provider.address}</code>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button disabled={busy} onClick={() => setAction({ kind: 'provider', provider, status: 'Active' })}>Approve</Button>
-                  <Button variant="danger" disabled={busy} onClick={() => setAction({ kind: 'provider', provider, status: 'Suspended' })}>Reject</Button>
+                  <Button variant="danger" disabled={busy} onClick={() => setAction({ kind: 'provider', provider, status: 'Suspended' })}>Suspend</Button>
                 </div>
               </div>
             ))}
           </div>
         )}
-        <LoadMore
-          hasMore={providerPages.hasMore}
-          loading={providerPages.isLoadingMore}
-          failed={Boolean(providerError)}
-          onLoadMore={providerPages.loadMore}
+        <Pagination
+          offset={offsets.providers}
+          total={providerPage?.total ?? 0}
+          onChange={(offset) => setOffsets((value) => ({ ...value, providers: offset }))}
         />
       </section>
 
       <section aria-labelledby="disputes-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="disputes-heading" className="text-lg font-semibold">Disputed vouchers</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{voucherTotal} open disputes</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{voucherPage?.total ?? 0} open disputes</span>
         </div>
-        <AdminBatchToolbar
-          selectedCount={visibleVouchers.filter((v) => selectedVouchers.has(v.id)).length}
-          busy={busy}
-          onExport={exportSelectedVouchersCsv}
-          onDelete={() => {
-            setHiddenVouchers((current) => new Set([...current, ...selectedVouchers]));
-            setSelectedVouchers(new Set());
-          }}
-          onClear={() => setSelectedVouchers(new Set())}
-        />
-        {loadingVouchers ? (
-          <SkeletonRow />
-        ) : !visibleVouchers.length ? (
+        {!voucherPage?.vouchers.length ? (
           <Empty>{voucherError ? 'Disputed vouchers could not be loaded.' : 'No vouchers are currently disputed.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
             {visibleVouchers.map((voucher) => (
               <div key={voucher.id} className="space-y-3 py-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <div className="flex items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedVouchers.has(voucher.id)}
-                      disabled={busy}
-                      onChange={(event) => toggleSelection(setSelectedVouchers, voucher.id, event.target.checked)}
-                      aria-label={`Select voucher ${voucher.id}`}
-                      className="mt-1 h-4 w-4 rounded border-[var(--color-line)]"
-                    />
-                    <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Voucher</p><p className="font-medium">#{voucher.id}</p></div>
-                  </div>
-                  <div>
-                    <p className="text-xs uppercase text-[var(--color-ink-soft)]">Escrow</p>
-                    <p>{formatCurrency(voucher.amount)}</p>
-                    <LocalEstimate amount={voucher.amount} className="block" />
-                  </div>
+                  <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Voucher</p><p className="font-medium">#{voucher.id}</p></div>
+                  <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Escrow</p><p>{formatCurrency(voucher.amount)}</p></div>
                   <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Clinic</p><p className="break-words">{voucher.provider.name}</p><code className="break-all text-xs text-[var(--color-ink-soft)]">{shortAddress(voucher.provider.address)}</code></div>
                   <div><p className="text-xs uppercase text-[var(--color-ink-soft)]">Funder</p><code className="break-all text-xs">{shortAddress(voucher.funder)}</code></div>
                 </div>
@@ -660,18 +506,17 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-        <LoadMore
-          hasMore={voucherPages.hasMore}
-          loading={voucherPages.isLoadingMore}
-          failed={Boolean(voucherError)}
-          onLoadMore={voucherPages.loadMore}
+        <Pagination
+          offset={offsets.vouchers}
+          total={voucherPage?.total ?? 0}
+          onChange={(offset) => setOffsets((value) => ({ ...value, vouchers: offset }))}
         />
       </section>
 
       <section aria-labelledby="attesters-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="attesters-heading" className="text-lg font-semibold">Attesters</h2>
-          <span className="text-sm text-[var(--color-ink-soft)]">{attesterTotal} records</span>
+          <span className="text-sm text-[var(--color-ink-soft)]">{attesterPage?.total ?? 0} records</span>
         </div>
         <Card className="p-4">
           <form onSubmit={(event) => void addAttester(event)} className="flex flex-col gap-2 sm:flex-row">
@@ -687,36 +532,16 @@ export default function AdminPage() {
             <Button type="submit" disabled={busy || !attesterAddress.trim()}>Add attester</Button>
           </form>
         </Card>
-        <AdminBatchToolbar
-          selectedCount={visibleAttesters.filter((a) => selectedAttesters.has(a.address)).length}
-          busy={busy}
-          onExport={exportSelectedAttestersCsv}
-          onDelete={() => void batchRemoveAttesters()}
-          deleteLabel="Delete"
-          onClear={() => setSelectedAttesters(new Set())}
-        />
-        {loadingAttesters ? (
-          <SkeletonRow />
-        ) : !visibleAttesters.length ? (
+        {!attesterPage?.attesters.length ? (
           <Empty>{attesterError ? 'Attesters could not be loaded.' : 'No attesters are registered.'}</Empty>
         ) : (
           <div className="divide-y divide-[var(--color-line)] border-y border-[var(--color-line)]">
-            {visibleAttesters.map((attester) => (
+            {attesterPage.attesters.map((attester) => (
               <div key={attester.address} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={selectedAttesters.has(attester.address)}
-                    disabled={busy}
-                    onChange={(event) => toggleSelection(setSelectedAttesters, attester.address, event.target.checked)}
-                    aria-label={`Select attester ${attester.name || attester.organisation || attester.address}`}
-                    className="mt-1 h-4 w-4 rounded border-[var(--color-line)]"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-medium">{attester.name || attester.organisation || 'Attester'}</p>
-                    <code className="block break-all text-xs text-[var(--color-ink-soft)]">{attester.address}</code>
-                    <p className="text-xs text-[var(--color-ink-soft)]">{attester.active ? 'Active' : 'Inactive'} · {attester.attestations} attestations</p>
-                  </div>
+                <div className="min-w-0">
+                  <p className="font-medium">{attester.name || attester.organisation || 'Attester'}</p>
+                  <code className="block break-all text-xs text-[var(--color-ink-soft)]">{attester.address}</code>
+                  <p className="text-xs text-[var(--color-ink-soft)]">{attester.active ? 'Active' : 'Inactive'} · {attester.attestations} attestations</p>
                 </div>
                 {attester.active && (
                   <Button variant="danger" disabled={busy} onClick={() => setAction({ kind: 'remove-attester', attester })}>Remove</Button>
@@ -725,11 +550,10 @@ export default function AdminPage() {
             ))}
           </div>
         )}
-        <LoadMore
-          hasMore={attesterPages.hasMore}
-          loading={attesterPages.isLoadingMore}
-          failed={Boolean(attesterError)}
-          onLoadMore={attesterPages.loadMore}
+        <Pagination
+          offset={offsets.attesters}
+          total={attesterPage?.total ?? 0}
+          onChange={(offset) => setOffsets((value) => ({ ...value, attesters: offset }))}
         />
       </section>
 
@@ -842,6 +666,25 @@ export default function AdminPage() {
           <p className="text-xs text-[var(--color-ink-soft)]">Review the recipient and outcome carefully. This transaction is recorded on chain.</p>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+function Pagination({
+  offset,
+  total,
+  onChange,
+}: {
+  offset: number;
+  total: number;
+  onChange: (offset: number) => void;
+}) {
+  if (total <= PAGE_SIZE) return null;
+  return (
+    <div className="flex items-center justify-end gap-2 text-sm">
+      <Button variant="ghost" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - PAGE_SIZE))}>Previous</Button>
+      <span>{offset + 1}–{Math.min(offset + PAGE_SIZE, total)} of {total}</span>
+      <Button variant="ghost" disabled={offset + PAGE_SIZE >= total} onClick={() => onChange(offset + PAGE_SIZE)}>Next</Button>
     </div>
   );
 }

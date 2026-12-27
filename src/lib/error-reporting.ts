@@ -83,12 +83,6 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent | null {
   const normalized: ErrorEvent = {
     ...event,
     ...(commit ? { tags: { ...event.tags, app_commit: commit } } : {}),
-    ...(typeof event.request?.url === 'string'
-      ? { request: { ...event.request, url: normalizeUrl(event.request.url) } }
-      : {}),
-    ...(typeof event.transaction === 'string'
-      ? { transaction: normalizePath(event.transaction) }
-      : {}),
   };
   return scrubValue(normalized) as ErrorEvent;
 }

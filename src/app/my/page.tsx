@@ -61,27 +61,9 @@ import { SkeletonCard } from '@/components/Skeleton';
 import { VoucherRecommendations } from '@/components/VoucherRecommendations';
 import { ExpiryReminders } from '@/components/ExpiryReminders';
 import { TestUsdc } from '@/components/TestUsdc';
-import {
-  PatientCareHistory,
-  VoucherFolderControls,
-} from '@/components/my-vouchers';
+import { PatientCareHistory } from '@/components/my-vouchers';
 import { VoucherRow } from '@/components/VoucherRow';
-import { FunderAnalytics } from '@/components/my-vouchers/FunderAnalytics';
-import { VoucherFilterBar } from '@/components/my-vouchers/VoucherFilterBar';
-import { Alert, Button, Card, Empty, Field, StatusBadge } from '@/components/ui';
-
-function ImpactMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-[var(--color-ink-soft)]">
-        {label}
-      </dt>
-      <dd className="mt-1 text-lg font-semibold text-[var(--color-ink)]">
-        {value}
-      </dd>
-    </div>
-  );
-}
+import { Alert, Button, Card, Empty, Field } from '@/components/ui';
 
 export default function MyPage() {
   const { address, signTransaction, connect } = useWallet();

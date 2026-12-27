@@ -18,7 +18,6 @@ import {
   removeStorageItem,
   setStorageItem,
 } from './storage';
-import { subtleCrypto } from './web-crypto';
 
 export async function beneficiaryRef(identifier: string, key: string): Promise<string> {
   const id = identifier.trim().toLowerCase();
