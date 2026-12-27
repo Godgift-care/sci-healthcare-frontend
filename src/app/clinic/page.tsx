@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import Link from 'next/link';
 
@@ -9,8 +10,15 @@ import { Button, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
-import { Sep24Cashout } from '@/components/Sep24Cashout';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
+
+// Cashing out through an anchor is an occasional action on a page a clinic
+// keeps open all day, and the panel carries the whole SEP-24 flow with it,
+// so it is loaded only once it is rendered.
+const Sep24Cashout = dynamic(
+  () => import('@/components/Sep24Cashout').then((module) => module.Sep24Cashout),
+  { ssr: false },
+);
 import {
   ClinicAnalyticsSection,
   ClinicCapacitySection,
