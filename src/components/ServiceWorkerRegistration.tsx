@@ -7,6 +7,7 @@ import {
   isTransactionPending,
   subscribePendingTransactions,
 } from '@/lib/pending-tx';
+import { listQueuedTxs } from '@/lib/offline-tx';
 import { sameOriginScriptUrl } from '@/lib/trusted-types';
 
 /**
@@ -35,6 +36,22 @@ export function ServiceWorkerRegistration() {
   const updateRequested = useRef(false);
   const reloadAfterPending = useRef(false);
   const reloaded = useRef(false);
+
+  // Claims signed offline are sent as soon as the connection returns, from
+  // whichever page is open, not only the clinic desk. The claim code is loaded
+  // only when something is actually queued.
+  useEffect(() => {
+    const sync = () => {
+      if (!navigator.onLine || listQueuedTxs().length === 0) return;
+      // A failed run leaves the claims queued for the next reconnect.
+      void import('@/lib/claim-queue')
+        .then(({ flushClaimQueue }) => flushClaimQueue())
+        .catch(() => undefined);
+    };
+    sync();
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
+  }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;

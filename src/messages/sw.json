@@ -90,8 +90,8 @@
     },
     "demoTour": {
       "title": "Mgeni hapa? Fanya ziara ya mfano",
-      "introTestnet": "Hatua tatu kwenye bidhaa yote: pata USDC za majaribio, fadhili vocha, kisha ifuate hadi risiti.",
-      "introMainnet": "Hatua tatu kwenye bidhaa yote: unganisha pochi, fadhili vocha, kisha ifuate hadi risiti.",
+      "introTestnet": "Hatua tano kwenye bidhaa yote: pata USDC za majaribio, fadhili vocha, ione ikidaiwa kwenye dawati la kliniki, kisha ifuate hadi risiti.",
+      "introMainnet": "Hatua tano kwenye bidhaa yote: unganisha pochi, fadhili vocha, ione ikidaiwa kwenye dawati la kliniki, kisha ifuate hadi risiti.",
       "start": "Fanya ziara",
       "dismiss": "Ondoa ziara ya mfano",
       "stepTitle": "Ziara ya mfano — hatua {step} kati ya {total}",
@@ -109,6 +109,12 @@
         "fundTitle": "Fadhili huduma kwa kliniki",
         "fundBody": "Chagua kliniki iliyothibitishwa na huduma ambayo familia yako inahitaji. Fedha zinawekwa kwenye amana na mkataba, hazijatumwa kwa kliniki bado.",
         "fundCta": "Vinjari kliniki",
+        "claimTitle": "Kliniki inadai malipo",
+        "claimBody": "Baada ya matibabu, kliniki inadai vocha. Kipindi cha kupinga kinafunguliwa, na malipo hukamilika kinapofungwa.",
+        "claimCta": "Jinsi inavyofanya kazi",
+        "deskTitle": "Tumia dawati la kliniki",
+        "deskBody": "Kliniki hutafuta vocha na kudai malipo hapa. Dai lililotiwa sahihi bila mtandao husubiri kwenye dawati na hutumwa muunganisho ukirudi.",
+        "deskCta": "Fungua dawati la kliniki",
         "followTitle": "Fuatilia vocha",
         "followBody": "Kila vocha ina ukurasa wake wenye historia yake ya mtandaoni, risiti na hatua unazoweza kuchukua. Ni salama kuishiriki kwa kiungo.",
         "followCta": "Tazama vocha zako"

@@ -24,6 +24,7 @@ import { WhatsNew } from '@/components/WhatsNew';
 import { WalletProvider } from '@/lib/wallet';
 import { config, isTestnet } from '@/lib/config';
 
+import { messages } from '@/i18n/catalogs';
 import { LocaleProvider } from '@/i18n/LocaleContext';
 import { resolveLocale } from '@/i18n/detect';
 import { directionForLocale } from '@/i18n/direction';
@@ -133,7 +134,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SwrProvider>
             {/* Language for translated text (#5); starts from the locale the
                 server resolved and remembers the visitor's choice. */}
-            <LocaleProvider initialLocale={initialLocale}>
+            <LocaleProvider
+              initialLocale={initialLocale}
+              initialCatalog={
+                initialLocale === 'en' ? undefined : messages[initialLocale]
+              }
+            >
             <SkipToContent />
             <div className="print:hidden">
               <TestnetNotice />

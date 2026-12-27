@@ -1,7 +1,8 @@
+import en from '@/messages/en.json';
+
 import {
   defaultLocale,
   localeNumberFormats,
-  messages,
   type Locale,
   type Messages,
 } from './config';
@@ -15,6 +16,31 @@ import {
  */
 
 export type TranslateParams = Record<string, string | number>;
+
+/** English ships with the app; other catalogues arrive when first chosen. */
+const catalogs: Partial<Record<Locale, unknown>> = { en };
+
+const loaders: Record<Locale, () => Promise<{ default: unknown }>> = {
+  en: async () => ({ default: en }),
+  fr: () => import('@/messages/fr.json'),
+  ha: () => import('@/messages/ha.json'),
+  sw: () => import('@/messages/sw.json'),
+  yo: () => import('@/messages/yo.json'),
+};
+
+export function hasCatalog(locale: Locale): boolean {
+  return catalogs[locale] !== undefined;
+}
+
+export function registerCatalog(locale: Locale, catalog: unknown): void {
+  catalogs[locale] = catalog;
+}
+
+export async function loadCatalog(locale: Locale): Promise<void> {
+  if (!hasCatalog(locale)) {
+    registerCatalog(locale, (await loaders[locale]()).default);
+  }
+}
 
 function readPath(catalog: unknown, keys: string[]): unknown {
   let current: unknown = catalog;
@@ -80,9 +106,9 @@ export function translate(
 
   const value =
     readPath(feature?.[locale], keys) ??
-    readPath(messages[locale], keys) ??
+    readPath(catalogs[locale], keys) ??
     readPath(feature?.[defaultLocale], keys) ??
-    readPath(messages[defaultLocale], keys);
+    readPath(catalogs[defaultLocale], keys);
   if (value === undefined) return path;
 
   if (value && typeof value === 'object') {

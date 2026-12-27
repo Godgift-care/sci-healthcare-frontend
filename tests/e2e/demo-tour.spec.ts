@@ -29,6 +29,10 @@ test('tour can be stepped through and is remembered', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Next' }).click();
   await expect(dialog.getByText('Fund care for a clinic')).toBeVisible();
   await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByText('The clinic claims payment')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByText('Use the clinic desk')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Next' }).click();
   await expect(dialog.getByText('Follow the voucher')).toBeVisible();
   await dialog.getByRole('button', { name: 'Finish' }).click();
 
