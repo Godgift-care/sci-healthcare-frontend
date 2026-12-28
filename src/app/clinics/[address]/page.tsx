@@ -773,7 +773,7 @@ export default function ClinicPage({
           }
           trackEvent('voucher_funded');
         } catch (err) {
-          let failure = err;
+          const failure = err;
           // A timed-out transaction may still land on chain. If it has not,
           // offer to resubmit with a higher fee using the same sequence
           // number — only one transaction per sequence number can be
