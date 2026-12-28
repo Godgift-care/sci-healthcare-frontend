@@ -84,5 +84,13 @@ export function scrubSentryEvent(event: ErrorEvent): ErrorEvent | null {
     ...event,
     ...(commit ? { tags: { ...event.tags, app_commit: commit } } : {}),
   };
+  // Dynamic routes are reported as their template (`/clinics/[address]`),
+  // exactly like pageviews, before the generic scrubbing below runs.
+  if (event.request && typeof event.request.url === 'string') {
+    normalized.request = { ...event.request, url: normalizeUrl(event.request.url) };
+  }
+  if (typeof event.transaction === 'string') {
+    normalized.transaction = normalizePath(event.transaction);
+  }
   return scrubValue(normalized) as ErrorEvent;
 }
