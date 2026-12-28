@@ -25,6 +25,25 @@ export const GROUP_LIMIT = 6;
 /** Dispatched on the window to open the search from anywhere. */
 export const OPEN_SEARCH_EVENT = 'sci-open-search';
 
+/**
+ * The dialog's code is loaded lazily (#612), so a click can arrive before it
+ * is listening. The request is remembered until the dialog takes it.
+ */
+let openSearchPending = false;
+
+/** Opens the search now, or as soon as the dialog has loaded. */
+export function requestOpenSearch(): void {
+  openSearchPending = true;
+  window.dispatchEvent(new Event(OPEN_SEARCH_EVENT));
+}
+
+/** True once per request that has not yet been handled. */
+export function takePendingOpenSearch(): boolean {
+  const pending = openSearchPending;
+  openSearchPending = false;
+  return pending;
+}
+
 /** Lower case without accents, so "Ile-Ife" finds "Ilé-Ifẹ̀". */
 function fold(text: string): string {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
