@@ -621,12 +621,11 @@ export const voucher = {
     toProvider: bigint,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('resolve_split', {
-      admin,
-      voucher_id: BigInt(voucherId),
-      to_provider: toProvider,
-    });
+    const args = [
+      await arg.address(admin),
+      await arg.u64(BigInt(voucherId)),
+      await arg.i128(toProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'resolve_split',
@@ -643,12 +642,11 @@ export const voucher = {
     newProvider: string,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('redirect', {
-      funder,
-      voucher_id: BigInt(voucherId),
-      new_provider: newProvider,
-    });
+    const args = [
+      await arg.address(funder),
+      await arg.u64(BigInt(voucherId)),
+      await arg.address(newProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'redirect',
