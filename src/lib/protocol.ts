@@ -109,11 +109,9 @@ function createVoucherArgs(params: CreateVoucherParams): xdr.ScVal[] {
 }
 
 /**
- * `create_voucher_with_options` arguments.
- *
- * The options struct is built by hand rather than through the generated
- * spec because the extra fields are optional on the contract side and the
- * app only ever sets the two it supports.
+ * `create_voucher_with_options` arguments, encoded against the contract's
+ * published ABI. Built here rather than through the checked-in voucher
+ * bindings because those predate the options method.
  */
 async function createVoucherOptionsArgs(
   params: CreateVoucherParams,
@@ -614,7 +612,11 @@ export const voucher = {
     );
   },
 
-  /** resolve_split(admin, voucher_id, to_provider): admin splits escrow, routing `to_provider` to the clinic. */
+  /**
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
+   */
   async resolveSplit(
     admin: string,
     voucherId: string,
@@ -635,7 +637,10 @@ export const voucher = {
     );
   },
 
-  /** redirect(funder, voucher_id, new_provider): move a funded voucher to another clinic (#287). */
+  /**
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
+   */
   async redirect(
     funder: string,
     voucherId: string,

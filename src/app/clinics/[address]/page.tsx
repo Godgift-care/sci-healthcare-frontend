@@ -773,7 +773,7 @@ export default function ClinicPage({
           }
           trackEvent('voucher_funded');
         } catch (err) {
-          const failure = err;
+          let failure = err;
           // A timed-out transaction may still land on chain. If it has not,
           // offer to resubmit with a higher fee using the same sequence
           // number — only one transaction per sequence number can be
@@ -812,14 +812,11 @@ export default function ClinicPage({
               trackEvent('voucher_funded');
               continue;
             } catch (retryErr) {
-              failed.push({
-                label: service.label,
-                error: humaniseError(retryErr, VOUCHER_ERRORS),
-              });
+              failure = retryErr;
             }
           }
 
-          const message = humaniseError(err, VOUCHER_ERRORS);
+          const message = humaniseError(failure, VOUCHER_ERRORS);
           failed.push({
             label: service.label,
             error: message,
