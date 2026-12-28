@@ -198,6 +198,8 @@ export default function ClinicDeskPage() {
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }
