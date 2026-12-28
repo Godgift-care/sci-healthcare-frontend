@@ -108,6 +108,41 @@ function createVoucherArgs(params: CreateVoucherParams): xdr.ScVal[] {
   });
 }
 
+/**
+ * `create_voucher_with_options` arguments.
+ *
+ * The options struct is built by hand rather than through the generated
+ * spec because the extra fields are optional on the contract side and the
+ * app only ever sets the two it supports.
+ */
+async function createVoucherOptionsArgs(
+  params: CreateVoucherParams,
+  options: { presenceCommitment?: string; disputeWindow?: number },
+): Promise<xdr.ScVal[]> {
+  const clean = params.beneficiaryRef.startsWith('0x')
+    ? params.beneficiaryRef.slice(2)
+    : params.beneficiaryRef;
+  const commitment = options.presenceCommitment
+    ? await arg.bytes32(options.presenceCommitment)
+    : null;
+  return [
+    await arg.address(params.funder),
+    await arg.bytes32(clean),
+    await arg.address(params.provider),
+    await arg.u32(params.serviceCode),
+    await arg.i128(params.amount),
+    await arg.u64(params.expiresAt),
+    await arg.struct({
+      presence_commitment: await arg.option(commitment),
+      dispute_window: await arg.option(
+        options.disputeWindow === undefined
+          ? null
+          : await arg.u64(options.disputeWindow),
+      ),
+    }),
+  ];
+}
+
 export const voucher = {
   /** get_config() -> Config */
   async admin(): Promise<string> {
