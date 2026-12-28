@@ -273,11 +273,14 @@ export default function ClinicDeskPage() {
       )}
 
       {d.standing === 'Active' && d.provider?.country && (
-        <Sep24Cashout
-          account={d.address}
-          country={d.provider.country}
-          signTransaction={d.signTransaction!}
-        />
+        // Lazily loaded, so a failed download must stay inside this panel (#511).
+        <WidgetBoundary label="Cash out">
+          <Sep24Cashout
+            account={d.address}
+            country={d.provider.country}
+            signTransaction={d.signTransaction!}
+          />
+        </WidgetBoundary>
       )}
 
       <ClinicVoucherQueueSection
