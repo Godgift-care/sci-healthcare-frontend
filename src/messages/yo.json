@@ -631,8 +631,8 @@
     },
     "demoTour": {
       "title": "Tuntun síbí? Ṣe ìrìn-àjò àfihàn",
-      "introTestnet": "Ìgbésẹ̀ mẹ́ta nínú gbogbo ọjà: gba USDC ìdánwò, dáwó lé vóṣà, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
-      "introMainnet": "Ìgbésẹ̀ mẹ́ta nínú gbogbo ọjà: so àpò pọ̀, dáwó lé vóṣà, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
+      "introTestnet": "Ìgbésẹ̀ márùn-ún nínú gbogbo ọjà: gba USDC ìdánwò, dáwó lé vóṣà, wo bí wọ́n ṣe gbà á ní tábìlì kílíníkì, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
+      "introMainnet": "Ìgbésẹ̀ márùn-ún nínú gbogbo ọjà: so àpò pọ̀, dáwó lé vóṣà, wo bí wọ́n ṣe gbà á ní tábìlì kílíníkì, lẹ́yìn náà tẹ̀lé e títí dé rísíìtì.",
       "start": "Ṣe ìrìn-àjò náà",
       "dismiss": "Fagilé ìrìn-àjò àfihàn",
       "stepTitle": "Ìrìn-àjò àfihàn — ìgbésẹ̀ {step} nínú {total}",

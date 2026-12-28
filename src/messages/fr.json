@@ -90,8 +90,8 @@
     },
     "demoTour": {
       "title": "Nouveau ici ? Faites la visite de démonstration",
-      "introTestnet": "Trois étapes pour découvrir tout le produit : obtenir des USDC de test, financer un bon, puis le suivre jusqu'au reçu.",
-      "introMainnet": "Trois étapes pour découvrir tout le produit : connecter un portefeuille, financer un bon, puis le suivre jusqu'au reçu.",
+      "introTestnet": "Cinq étapes pour découvrir tout le produit : obtenir des USDC de test, financer un bon, le voir réclamé au guichet de la clinique, puis le suivre jusqu'au reçu.",
+      "introMainnet": "Cinq étapes pour découvrir tout le produit : connecter un portefeuille, financer un bon, le voir réclamé au guichet de la clinique, puis le suivre jusqu'au reçu.",
       "start": "Faire la visite",
       "dismiss": "Ignorer la visite de démonstration",
       "stepTitle": "Visite de démonstration — étape {step} sur {total}",
