@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import { toBaseUnits } from '@/lib/amounts';
 import { registry } from '@/lib/protocol';
 import { Button, Empty } from '@/components/ui';
@@ -33,8 +35,17 @@ import {
   useClinicDesk,
 } from '@/components/clinic-desk';
 
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
