@@ -108,6 +108,39 @@ function createVoucherArgs(params: CreateVoucherParams): xdr.ScVal[] {
   });
 }
 
+/**
+ * `create_voucher_with_options` arguments, encoded against the contract's
+ * published ABI. Built here rather than through the checked-in voucher
+ * bindings because those predate the options method.
+ */
+async function createVoucherOptionsArgs(
+  params: CreateVoucherParams,
+  options: { presenceCommitment?: string; disputeWindow?: number },
+): Promise<xdr.ScVal[]> {
+  const clean = params.beneficiaryRef.startsWith('0x')
+    ? params.beneficiaryRef.slice(2)
+    : params.beneficiaryRef;
+  const commitment = options.presenceCommitment
+    ? await arg.bytes32(options.presenceCommitment)
+    : null;
+  return [
+    await arg.address(params.funder),
+    await arg.bytes32(clean),
+    await arg.address(params.provider),
+    await arg.u32(params.serviceCode),
+    await arg.i128(params.amount),
+    await arg.u64(params.expiresAt),
+    await arg.struct({
+      presence_commitment: await arg.option(commitment),
+      dispute_window: await arg.option(
+        options.disputeWindow === undefined
+          ? null
+          : await arg.u64(options.disputeWindow),
+      ),
+    }),
+  ];
+}
+
 export const voucher = {
   /** get_config() -> Config */
   async admin(): Promise<string> {
@@ -579,19 +612,22 @@ export const voucher = {
     );
   },
 
-  /** resolve_split(admin, voucher_id, to_provider): admin splits escrow, routing `to_provider` to the clinic. */
+  /**
+   * resolve_split(admin, voucher_id, to_provider): admin splits escrow,
+   * routing `to_provider` to the clinic (#289). The vendored bindings predate
+   * this method, so its arguments are encoded directly.
+   */
   async resolveSplit(
     admin: string,
     voucherId: string,
     toProvider: bigint,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('resolve_split', {
-      admin,
-      voucher_id: BigInt(voucherId),
-      to_provider: toProvider,
-    });
+    const args = [
+      await arg.address(admin),
+      await arg.u64(BigInt(voucherId)),
+      await arg.i128(toProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'resolve_split',
@@ -601,19 +637,21 @@ export const voucher = {
     );
   },
 
-  /** redirect(funder, voucher_id, new_provider): move a funded voucher to another clinic (#287). */
+  /**
+   * redirect(funder, voucher_id, new_provider): move a funded voucher to
+   * another clinic (#287). Encoded directly, as for `resolveSplit`.
+   */
   async redirect(
     funder: string,
     voucherId: string,
     newProvider: string,
     sign: SignFn,
   ) {
-    const client = getVoucherClient();
-    const args = client.spec.funcArgsToScVals('redirect', {
-      funder,
-      voucher_id: BigInt(voucherId),
-      new_provider: newProvider,
-    });
+    const args = [
+      await arg.address(funder),
+      await arg.u64(BigInt(voucherId)),
+      await arg.address(newProvider),
+    ];
     return invokeContract(
       config.contracts.voucher,
       'redirect',

@@ -4,6 +4,8 @@ import { BASE_FEE, StrKey } from '@stellar/stellar-sdk';
 import { DetailLink } from '@/components/DetailLink';
 import { LocalEstimate } from '@/components/LocalEstimate';
 import { notFound, useSearchParams } from 'next/navigation';
+import { use, useEffect, useMemo, useState } from 'react';
+import useSWR from 'swr';
 
 import { ApiError, type Service } from '@/lib/api';
 import {
@@ -76,9 +78,6 @@ import {
   type CheckoutDraft,
 } from '@/lib/checkout-draft';
 import { setTransactionStatus, useTransactionStatus } from '@/lib/pending-tx';
-import { useLocaleContext } from '@/i18n/LocaleContext';
-import { clinicDirectionsLinks } from '@/lib/maps';
-import type { RestoreFootprintSignContext } from '@/lib/stellar';
 
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   Active: {
@@ -813,14 +812,11 @@ export default function ClinicPage({
               trackEvent('voucher_funded');
               continue;
             } catch (retryErr) {
-              failed.push({
-                label: service.label,
-                error: humaniseError(retryErr, VOUCHER_ERRORS),
-              });
+              failure = retryErr;
             }
           }
 
-          const message = humaniseError(err, VOUCHER_ERRORS);
+          const message = humaniseError(failure, VOUCHER_ERRORS);
           failed.push({
             label: service.label,
             error: message,

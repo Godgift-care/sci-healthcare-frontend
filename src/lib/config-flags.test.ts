@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 import { config, flags } from './config';
 
@@ -53,7 +53,11 @@ describe('Feature Flags module', () => {
       return results;
     }
 
-    const files = collectFiles(srcDir);
+    // join() uses backslashes on Windows, so the '/path' exemptions
+    // below would never match. Compare on posix-style paths.
+    const files = collectFiles(srcDir).map((file) =>
+      file.split(sep).join('/'),
+    );
     const violations: Array<{ file: string; line: number; text: string }> = [];
 
     for (const file of files) {

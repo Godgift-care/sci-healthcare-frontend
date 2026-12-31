@@ -10,7 +10,12 @@
  * QR the patient brings) and never leaves it.
  */
 
-import { getRawStorageItem, setRawStorageItem } from './storage';
+import {
+  STORAGE_KEY_PREFIXES,
+  getRawStorageItem,
+  setRawStorageItem,
+} from './storage';
+import { subtleCrypto } from './web-crypto';
 
 const SECRET_BYTES = 16;
 const SECRET_STORAGE_PREFIX = STORAGE_KEY_PREFIXES.PRESENCE_SECRET;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocaleContext } from '@/i18n/LocaleContext';
-import { OPEN_SEARCH_EVENT } from '@/lib/global-search';
+import { requestOpenSearch } from '@/lib/global-search';
 
 /**
  * Opens the global search (#513). The dialog lives in the root layout, next
@@ -14,7 +14,7 @@ export function SearchButton() {
       type="button"
       aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K"
-      onClick={() => window.dispatchEvent(new Event(OPEN_SEARCH_EVENT))}
+      onClick={requestOpenSearch}
       className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--color-line)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-canvas)] max-sm:h-11 max-sm:w-11 max-sm:px-0"
     >
       <svg

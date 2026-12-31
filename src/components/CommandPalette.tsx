@@ -13,6 +13,7 @@ import {
   searchClinics,
   searchServices,
   searchVouchers,
+  takePendingOpenSearch,
   voucherNumber,
   type SearchGroup,
 } from '@/lib/global-search';
@@ -298,8 +299,19 @@ export function CommandPalette() {
   }, []);
 
   useEffect(() => {
-    window.addEventListener(OPEN_SEARCH_EVENT, openSearch);
-    return () => window.removeEventListener(OPEN_SEARCH_EVENT, openSearch);
+    const onOpen = () => {
+      takePendingOpenSearch();
+      openSearch();
+    };
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    // A click that came before this code loaded (#612).
+    const frame = window.requestAnimationFrame(() => {
+      if (takePendingOpenSearch()) openSearch();
+    });
+    return () => {
+      window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+      window.cancelAnimationFrame(frame);
+    };
   }, [openSearch]);
 
   useEffect(() => {

@@ -1,10 +1,13 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import Link from 'next/link';
+
 import { toBaseUnits } from '@/lib/amounts';
 import { registry } from '@/lib/protocol';
 import { Button, Empty } from '@/components/ui';
 import { ClinicChecklist } from '@/components/ClinicChecklist';
-import { QrScannerModal } from '@/components/QrScannerModal';
 import { OfflineClaimQueue } from '@/components/OfflineClaimQueue';
 import { RecentVouchers } from '@/components/RecentVouchers';
 import { WidgetBoundary } from '@/components/WidgetBoundary';
@@ -33,8 +36,17 @@ import {
   useClinicDesk,
 } from '@/components/clinic-desk';
 
+type ClinicTab = 'desk' | 'analytics' | 'documents';
+
+const CLINIC_TABS: Array<{ id: ClinicTab; labelKey: string }> = [
+  { id: 'desk', labelKey: 'clinic.tabs.desk' },
+  { id: 'analytics', labelKey: 'clinic.tabs.analytics' },
+  { id: 'documents', labelKey: 'clinic.tabs.documents' },
+];
+
 export default function ClinicDeskPage() {
   const d = useClinicDesk();
+  const [tab, setTab] = useState<ClinicTab>('desk');
 
   if (!d.address) {
     return <Empty>{d.t('clinic.connectWallet')}</Empty>;
@@ -48,6 +60,28 @@ export default function ClinicDeskPage() {
           <p className="mt-1 text-sm text-[var(--color-ink-soft)]">
             {d.standing === null ? d.t('clinic.checking') : STANDING_TEXT[d.standing]}
           </p>
+          {d.standing !== null &&
+            d.standing !== 'Unregistered' &&
+            d.capacity !== undefined && (
+              <p
+                className={`mt-1 text-sm font-medium ${
+                  d.full
+                    ? 'text-[var(--color-danger)]'
+                    : 'text-[var(--color-brand)]'
+                }`}
+              >
+                {d.full
+                  ? d.t('clinic.capacityFull')
+                  : d.capacity === 0
+                    ? d.t('clinic.capacityUnlimitedShort', {
+                        open: d.outstanding ?? 0,
+                      })
+                    : d.t('clinic.capacityOutstanding', {
+                        open: d.outstanding ?? 0,
+                        max: d.capacity,
+                      })}
+              </p>
+            )}
         </div>
         <div>
           <ClinicScanControl />
@@ -106,17 +140,36 @@ export default function ClinicDeskPage() {
       <OfflineClaimQueue />
 
       {d.standing !== null && d.standing !== 'Unregistered' && (
-        <ClinicEarningsSection
-          clinicStats={d.stats}
-          earnings={d.earnings}
-          earningsReady={!d.loadingEarnings && d.earnings !== null}
+        <ClinicDailySummarySection
+          dailyEarnings={d.dailyEarnings}
           earningsLoading={d.loadingEarnings}
-          statsError={d.statsError}
+          receiptsLoading={d.receiptsLoading}
           earningsError={d.earningsError}
-          months={d.months}
+          receiptsError={d.receiptsError}
+          now={d.now}
+          timeZone={d.timeZone}
           locale={d.locale}
           t={d.t}
         />
+      )}
+
+      {d.standing !== null && d.standing !== 'Unregistered' && (
+        <div className="space-y-3">
+          <ClinicEarningsSection
+            clinicStats={d.stats}
+            earnings={d.earnings}
+            earningsReady={!d.loadingEarnings && d.earnings !== null}
+            earningsLoading={d.loadingEarnings}
+            statsError={d.statsError}
+            earningsError={d.earningsError}
+            months={d.months}
+            locale={d.locale}
+            t={d.t}
+          />
+          <Link href="/clinic/earnings" className="inline-block text-sm underline">
+            {d.t('earningsPage.viewHistory')}
+          </Link>
+        </div>
       )}
 
       {d.standing === 'Unregistered' && (
@@ -127,10 +180,18 @@ export default function ClinicDeskPage() {
           setCountry={d.setCountry}
           submitting={d.busy}
           registerClinic={() =>
-            void d.submit(() =>
-              registry.registerProvider(d.address!, d.name, d.country, d.signTransaction!),
-            )
+            void d.submit(async () => {
+              const res = await registry.registerProvider(
+                d.address!,
+                d.name,
+                d.country,
+                d.signTransaction!,
+              );
+              d.resetRegistrationForm();
+              return res;
+            })
           }
+          draftSaved={d.draftSaved}
           t={d.t}
         />
       )}
@@ -166,17 +227,60 @@ export default function ClinicDeskPage() {
           }
           edit={d.edit}
           resetServiceForm={d.resetServiceForm}
+          draftSaved={d.draftSaved}
           locale={d.locale}
           t={d.t}
         />
       )}
 
-      {d.standing === 'Active' && d.provider?.country && (
-        <Sep24Cashout
-          account={d.address}
-          country={d.provider.country}
-          signTransaction={d.signTransaction!}
+      {d.standing === 'Active' && (
+        <ClinicCapacitySection
+          capacity={d.capacity}
+          submitting={d.busy}
+          onSave={(maxOutstanding) =>
+            void d.submit(() =>
+              registry.setCapacity(
+                d.address!,
+                maxOutstanding,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
         />
+      )}
+
+      {d.standing === 'Active' && (
+        <ClinicPriceScheduleSection
+          services={(d.provider?.services ?? []).filter(
+            (service) => service.active !== false,
+          )}
+          now={d.now}
+          submitting={d.busy}
+          onSchedule={(code, price, effectiveAt) =>
+            void d.submit(() =>
+              registry.scheduleServicePrice(
+                d.address!,
+                code,
+                price,
+                effectiveAt,
+                d.signTransaction!,
+              ),
+            )
+          }
+          t={d.t}
+        />
+      )}
+
+      {d.standing === 'Active' && d.provider?.country && (
+        // Lazily loaded, so a failed download must stay inside this panel (#511).
+        <WidgetBoundary label="Cash out">
+          <Sep24Cashout
+            account={d.address}
+            country={d.provider.country}
+            signTransaction={d.signTransaction!}
+          />
+        </WidgetBoundary>
       )}
 
       <ClinicVoucherQueueSection
@@ -193,11 +297,14 @@ export default function ClinicDeskPage() {
         search={d.search}
         setSearch={d.setSearch}
         filtering={d.filtering}
+        advancedFilters={d.advancedFilters}
         clearFilters={d.clearFilters}
         onSettleAll={() => void d.settleAll()}
         onDone={d.refreshAll}
         t={d.t}
       />
+        </>
+      )}
     </div>
   );
 }
