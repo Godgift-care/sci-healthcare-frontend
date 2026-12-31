@@ -67,7 +67,7 @@
     "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "fast-check": "^4.10.3",
+    "fast-check": "^5.0.1",
     "jsdom": "^31.3.0",
     "storybook": "^11.1.0",
     "tailwindcss": "4.3.5",
